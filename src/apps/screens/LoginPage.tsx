@@ -1,0 +1,317 @@
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert} from 'react-native';
+import LoginForm from '../screens/logincomponents/LoginForm';
+//import { Colors } from '@shared/components/layout/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';  // ← ADD THIS IMPORT
+
+const { height, width } = Dimensions.get('window');
+
+export default function LoginScreen() {
+  const router = useRouter();  // ← ADD THIS
+  const [sidebarVisible, setSidebarVisible] = useState(false);
+  const [sidebarAnim] = useState(() => new Animated.Value(-width * 0.6));
+  const [helpCenterExpanded, setHelpCenterExpanded] = useState(false);
+
+  const toggleSidebar = () => {
+    if (sidebarVisible) {
+      Animated.timing(sidebarAnim, {
+        toValue: -width * 0.6,
+        duration: 300,
+        useNativeDriver: false,
+      }).start(() => setSidebarVisible(false));
+    } else {
+      setSidebarVisible(true);
+      Animated.timing(sidebarAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: false,
+      }).start();
+    }
+  };
+
+  const toggleHelpCenter = () => {
+    setHelpCenterExpanded(!helpCenterExpanded);
+  };
+
+  const handleCall = async () => {
+    const phoneNumber = 'tel:+60123456789';
+    try {
+      const supported = await Linking.canOpenURL(phoneNumber);
+      if (supported) {
+        await Linking.openURL(phoneNumber);
+      } else {
+        Alert.alert('Error', 'Phone calls not supported');
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to open phone dialer');
+    }
+  };
+
+  const handleEmail = async () => {
+    const email = 'support@juruwilai.com';
+    const mailtoUrl = `mailto:${email}?subject=Help Request`;
+    try {
+      const supported = await Linking.canOpenURL(mailtoUrl);
+      if (supported) {
+        await Linking.openURL(mailtoUrl);
+      } else {
+        Alert.alert('Error', 'No email app found');
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to open email app');
+    }
+  };
+
+  // ← ADD THIS FUNCTION
+  const goToBranchLocator = () => {
+    router.push('/branch-locator');  // Navigate to branch locator screen
+    toggleSidebar();  // Close sidebar after navigation
+  };
+  
+  return (
+    <ImageBackground
+      source={require('../assets/sso-login-bg.jpg')}
+      style={styles.backgroundImage}
+      resizeMode="cover"
+    >
+      <View style={styles.mainContainer}>
+        
+        <View style={styles.topSection}>
+          <TouchableOpacity style={styles.menuIcon} onPress={toggleSidebar}>
+            <Ionicons name="menu" size={28} color="white" />
+          </TouchableOpacity>
+
+          <View style={styles.logoContainer}>
+            <Image
+              source={require('../assets/jb-small-logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+        </View>
+
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.bottomSection}
+        >
+          <ScrollView 
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.formContent}>
+              <Text style={styles.title}>Let's Get You Started -</Text>
+              <Text style={styles.title}>Sign In Here</Text>
+              
+              <View style={styles.formWrapper}>
+                <LoginForm />
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Sidebar */}
+        <Animated.View style={[styles.sidebar, { left: sidebarAnim }]}>
+          <Text style={styles.sidebarTitle}>Quick Menu</Text>
+
+          {/* Help Center - Expandable */}
+          <View>
+            <TouchableOpacity 
+              style={styles.menuItemRow} 
+              onPress={toggleHelpCenter}
+            >
+              <Image 
+                source={require('../assets/quick-help.png')} 
+                style={styles.menuIconImage} 
+              />
+              <Text style={styles.menuText}>Help Center</Text>
+              <Ionicons 
+                name={helpCenterExpanded ? 'chevron-up' : 'chevron-down'} 
+                size={20} 
+                color="#000"
+                style={styles.arrowIcon}
+              />
+            </TouchableOpacity>
+
+            {helpCenterExpanded && (
+              <View style={styles.dropdownContainer}>
+                <TouchableOpacity 
+                  style={styles.dropdownItem}
+                  onPress={handleCall}
+                >
+                  <Ionicons 
+                    name="call-outline" 
+                    size={20} 
+                    color="#1E3A8A" 
+                    style={styles.dropdownIcon}
+                  />
+                  <Text style={styles.dropdownText}>Call</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity 
+                  style={styles.dropdownItem}
+                  onPress={handleEmail}
+                >
+                  <Ionicons 
+                    name="mail-outline" 
+                    size={20} 
+                    color="#1E3A8A" 
+                    style={styles.dropdownIcon}
+                  />
+                  <Text style={styles.dropdownText}>Email</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+
+          {/* Branch Locator - ← UPDATE THIS */}
+          <TouchableOpacity 
+            style={styles.menuItemRow}
+            onPress={goToBranchLocator}  // ← ADD THIS
+          >
+            <Image 
+              source={require('../assets/branch-locator.png')} 
+              style={styles.menuIconImage} 
+            />
+            <Text style={styles.menuText}>Branch Locator</Text>
+          </TouchableOpacity>
+
+        </Animated.View>
+
+        {sidebarVisible && (
+          <TouchableOpacity 
+            style={styles.overlay} 
+            onPress={toggleSidebar} 
+          />
+        )}
+      </View>
+    </ImageBackground>
+  );
+}
+
+// Keep all your existing styles...
+const styles = StyleSheet.create({
+  // ... (all your existing styles stay the same)
+  mainContainer: {
+    flex: 1,
+    flexDirection: 'column',
+    backgroundColor: 'transparent',
+  },
+  topSection: {
+    height: height * 0.45,
+    width: '100%',
+  },
+  backgroundImage: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+  },
+  menuIcon: {
+    position: 'absolute',
+    top: 50,
+    left: 20,
+    zIndex: 10,
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    padding: 8,
+    borderRadius: 8,
+  },
+  logoContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 50,
+  },
+  logo: {
+    width: 120,
+    height: 120,
+    borderRadius: 15,
+  },
+  bottomSection: {
+    flex: 1,
+    backgroundColor: '#1E3A8A',
+    borderTopRightRadius: 40,
+    borderTopLeftRadius: 40,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  formContent: {
+    padding: 24,
+    paddingTop: 32,
+  },
+  formWrapper: {
+    marginTop: 24,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    lineHeight: 32,
+  },
+  sidebar: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: width * 0.6,
+    backgroundColor: '#fff',
+    paddingTop: 60,
+    paddingHorizontal: 20,
+    zIndex: 20,
+  },
+  sidebarTitle: {
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 30,
+    color: '#000',
+  },
+  menuItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 25,
+  },
+  menuIconImage: {
+    width: 40,
+    height: 40,
+    marginRight: 12,
+  },
+  menuText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#000',
+    flex: 1,
+  },
+  arrowIcon: {
+    marginLeft: 'auto',
+  },
+  dropdownContainer: {
+    marginLeft: 52,
+    marginTop: -15,
+    marginBottom: 15,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+    paddingVertical: 8,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+  },
+  dropdownIcon: {
+    marginRight: 12,
+  },
+  dropdownText: {
+    fontSize: 16,
+    color: '#000',
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    zIndex: 15,
+  },
+});
