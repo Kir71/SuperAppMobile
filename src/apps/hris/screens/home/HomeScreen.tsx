@@ -1,17 +1,51 @@
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
-import { useRouter } from "expo-router";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert} from "react-native";
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from "@expo/vector-icons";
+import { RootStackParamList } from '../../../../shared/navigation/MainTabNavigator';
+import { useAuthStore } from '../../store/authstores';
+
+
+type HomeNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
 
 export default function HomePage() {
-  const router = useRouter();
+  const navigation = useNavigation<HomeNavigationProp>();
+  const { logout, user } = useAuthStore();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Logout',
+          onPress: async () => {
+            // Clear auth state
+            await logout();
+            
+            // Navigate back to Login and clear stack
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'Login' }],
+            });
+          },
+          style: 'destructive',
+        },
+      ],
+    );
+  };
 
   return (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Home</Text>
-        <TouchableOpacity onPress={() => router.replace("/")}>
+        <TouchableOpacity onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={24} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
@@ -19,7 +53,7 @@ export default function HomePage() {
       {/* Content Area */}
       <ScrollView style={styles.content}>
         {/* Welcome Text */}
-        <Text style={styles.welcomeText}>Welcome back!</Text>
+        <Text style={styles.welcomeText}>Welcome back {user?.username} !</Text>
         <Text style={styles.subtitle}>Here's what you can do today</Text>
 
         {/* 3 Cards in One Row */}
@@ -30,7 +64,7 @@ export default function HomePage() {
             <View style={styles.iconCircle}>
               <Ionicons name="document-text" size={30} color="#1E3A8A" />
             </View>
-            <Text style={styles.cardTitle}>Reports</Text>
+            <Text style={styles.cardTitle}>Request Leave</Text>
             <Text style={styles.cardCount}>12</Text>
           </TouchableOpacity>
 
@@ -39,7 +73,7 @@ export default function HomePage() {
             <View style={styles.iconCircle}>
               <Ionicons name="people" size={30} color="#10B981" />
             </View>
-            <Text style={styles.cardTitle}>Team</Text>
+            <Text style={styles.cardTitle}>Leave Status</Text>
             <Text style={styles.cardCount}>48</Text>
           </TouchableOpacity>
 
@@ -48,7 +82,38 @@ export default function HomePage() {
             <View style={styles.iconCircle}>
               <Ionicons name="calendar" size={30} color="#F59E0B" />
             </View>
-            <Text style={styles.cardTitle}>Events</Text>
+            <Text style={styles.cardTitle}>Leave Balance</Text>
+            <Text style={styles.cardCount}>5</Text>
+          </TouchableOpacity>
+
+        </View>
+
+        <View style={styles.cardRow}>
+          
+          {/* Card 1 */}
+          <TouchableOpacity style={styles.card}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="document-text" size={30} color="#1E3A8A" />
+            </View>
+            <Text style={styles.cardTitle}>Staff Status</Text>
+            <Text style={styles.cardCount}>12</Text>
+          </TouchableOpacity>
+
+          {/* Card 2 */}
+          <TouchableOpacity style={styles.card}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="people" size={30} color="#10B981" />
+            </View>
+            <Text style={styles.cardTitle}>Directory</Text>
+            <Text style={styles.cardCount}>48</Text>
+          </TouchableOpacity>
+
+          {/* Card 3 */}
+          <TouchableOpacity style={styles.card}>
+            <View style={styles.iconCircle}>
+              <Ionicons name="calendar" size={30} color="#F59E0B" />
+            </View>
+            <Text style={styles.cardTitle}>More</Text>
             <Text style={styles.cardCount}>5</Text>
           </TouchableOpacity>
 
@@ -58,15 +123,7 @@ export default function HomePage() {
         <View style={styles.additionalContent}>
           <Text style={styles.sectionTitle}>Quick Actions</Text>
           
-          {/* Full width action button */}
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={() => router.push('/branch-locator')}
-          >
-            <Ionicons name="location" size={24} color="#1E3A8A" />
-            <Text style={styles.actionButtonText}>Find Branch</Text>
-            <Ionicons name="chevron-forward" size={20} color="#999" />
-          </TouchableOpacity>
+          
         </View>
       </ScrollView>
     </View>

@@ -4,9 +4,15 @@ import { useRouter } from 'expo-router';
 import Input from '../../../shared/components/ui/loginInput';
 import Button from '../../../shared/components/ui/loginButton';
 import { useAuthStore } from '../../hris/store/authstores';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../../shared/navigation/MainTabNavigator';
 
-export default function LoginForm() {
-  const router = useRouter();
+type LoginNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
+
+// REMOVED duplicate export default - keeping only one at the end
+function LoginForm() {
+  const navigation = useNavigation<LoginNavigationProp>();
   
   // Local state for form inputs
   const [username, setUsername] = useState('');
@@ -70,7 +76,8 @@ export default function LoginForm() {
       Alert.alert('Success', 'Login successful!');
       
       // Navigate to main screen
-      router.replace('/HomeScreen'); // Change to your main route
+      //router.replace('/HomeScreen'); // Change to your main route
+      navigation.navigate('Home');
     } else {
       console.log('❌ Login failed:', result.error);
       Alert.alert('Error', result.error || 'Login failed. Please try again.');
@@ -114,3 +121,4 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 });
+export default LoginForm;

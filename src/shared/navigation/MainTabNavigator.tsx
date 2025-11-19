@@ -1,26 +1,42 @@
-// import { NavigationContainer } from "@react-navigation/native";
-// import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-// // import LoginForm from "../apps/screens/logincomponents/loginForm";
-// // import Homepage from "../apps/hris/screens/home/HomeScreen";
+// Import your screens
+import LoginPage from '../../apps/screens/LoginPage';
+import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 
-// const Stack = createNativeStackNavigator();
+// Define the types for your navigation stack
+export type RootStackParamList = {
+  Login: undefined;
+  Home: undefined;
+};
 
-// export default function AppNavigator() {
-//   return (
-//     <NavigationContainer>
-//       <Stack.Navigator initialRouteName="Login">
-//         <Stack.Screen 
-//           name="Login" 
-//           component={LoginForm} 
-//           options={{ headerShown: false }}
-//         />
-//         <Stack.Screen 
-//           name="Home" 
-//           component={HomeScreen} 
-//           options={{ headerShown: true }}
-//         />
-//       </Stack.Navigator>
-//     </NavigationContainer>
-//   );
-// }
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const MainTabNavigator = () => {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        initialRouteName="Login"
+        screenOptions={{
+          headerShown: false, // Hide headers if you want custom ones
+        }}
+      >
+        <Stack.Screen 
+          name="Login" 
+          component={LoginPage}
+          options={{ title: 'Login' }}
+        />
+        <Stack.Screen 
+          name="Home" 
+          component={HomeScreen}
+          options={{ title: 'Home' }}
+        />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+};
+
+export default MainTabNavigator;

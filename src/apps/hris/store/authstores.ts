@@ -28,8 +28,6 @@ interface AuthState {
   setUser: (user: User) => void;
   loadToken: () => Promise<void>;
   
-  // Debug helper
-  debugStore: () => void;
 }
 
 // Zustand Store
@@ -48,12 +46,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // ============================================
   login: async (username: string, password: string) => {
     set({ isLoading: true });
-    console.log('🔵 Starting login...', { username });
+    //console.log('🔵 Starting login...', { username });
     
     try {
       // Call API service
       const data = await loginAPI(username, password);
-      console.log('✅ API Response:', data);
+      //console.log('✅ API Response:', data);
 
       // Decode the JWT token to get user info
       const decodedToken = decodeToken(data.token);
@@ -126,7 +124,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Logout Action
   // ============================================
   logout: async () => {
-    console.log('🚪 Logging out...');
+    //console.log('🚪 Logging out...');
     
     try {
       // Remove all auth data from AsyncStorage
@@ -227,18 +225,4 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
   
-  // ============================================
-  // Debug Helper
-  // ============================================
-  debugStore: () => {
-    const state = get();
-    console.log('=== 🔍 Auth Store Debug ===');
-    console.log('isAuthenticated:', state.isAuthenticated);
-    console.log('isLoading:', state.isLoading);
-    console.log('user:', state.user);
-    console.log('token (first 50 chars):', state.token?.substring(0, 50) + '...');
-    console.log('tokenPayload:', state.tokenPayload);
-    console.log('expiresIn:', state.expiresIn);
-    console.log('===========================');
-  },
 }));
