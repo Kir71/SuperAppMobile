@@ -1,10 +1,10 @@
 {
   "expo": {
-    "name": "frontend_superapp",
+    "name": "",
     "slug": "frontend_superapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./src/shared/assets/image/jb-small-logo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {

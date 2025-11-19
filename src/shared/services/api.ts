@@ -1,6 +1,7 @@
+import { EXPO_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const API_BASE_URL = 'https://your-api.com';
+export const API_BASE_URL = EXPO_API_BASE_URL;
 
 // ============================================
 // Types

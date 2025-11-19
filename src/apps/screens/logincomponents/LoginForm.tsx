@@ -70,7 +70,7 @@ export default function LoginForm() {
       Alert.alert('Success', 'Login successful!');
       
       // Navigate to main screen
-      router.replace('/(tabs)'); // Change to your main route
+      router.replace('/HomeScreen'); // Change to your main route
     } else {
       console.log('❌ Login failed:', result.error);
       Alert.alert('Error', result.error || 'Login failed. Please try again.');

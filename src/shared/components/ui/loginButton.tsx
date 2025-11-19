@@ -42,7 +42,7 @@ export default function Button({
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.white,
     padding: 16,
     borderRadius: 25,
     alignItems: 'center',
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.white,
   },
   buttonText: {
-    color: Colors.white,
+    color: Colors.primary,
     fontSize: 16,
     fontWeight: '700',
   },
