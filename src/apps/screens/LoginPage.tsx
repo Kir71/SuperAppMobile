@@ -71,7 +71,7 @@ export default function LoginScreen() {
   
   return (
     <ImageBackground
-      source={require('../assets/sso-login-bg.jpg')}
+      source={require('../../shared/assets/image/sso-login-bg.jpg')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
@@ -84,7 +84,7 @@ export default function LoginScreen() {
 
           <View style={styles.logoContainer}>
             <Image
-              source={require('../assets/jb-small-logo.png')}
+              source={require('../../shared/assets/image/jb-small-logo.png')}
               style={styles.logo}
               resizeMode="contain"
             />
@@ -121,7 +121,7 @@ export default function LoginScreen() {
               onPress={toggleHelpCenter}
             >
               <Image 
-                source={require('../assets/quick-help.png')} 
+                source={require('../../shared/assets/image/quick-help.png')} 
                 style={styles.menuIconImage} 
               />
               <Text style={styles.menuText}>Help Center</Text>
@@ -170,7 +170,7 @@ export default function LoginScreen() {
             onPress={goToBranchLocator}  // ← ADD THIS
           >
             <Image 
-              source={require('../assets/branch-locator.png')} 
+              source={require('../../shared/assets/image/branch-locator.png')} 
               style={styles.menuIconImage} 
             />
             <Text style={styles.menuText}>Branch Locator</Text>
