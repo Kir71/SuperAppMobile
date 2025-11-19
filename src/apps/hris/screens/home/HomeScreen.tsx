@@ -5,6 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from "@expo/vector-icons";
 import { RootStackParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useAuthStore } from '../../store/authstores';
+import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 
 
 type HomeNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
@@ -121,8 +122,7 @@ export default function HomePage() {
 
         {/* Additional Content Area */}
         <View style={styles.additionalContent}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-          
+          <AnnouncementsCarousel />
           
         </View>
       </ScrollView>
