@@ -6,11 +6,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 // Import your screens
 import LoginPage from '../../apps/screens/LoginPage';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
+import Profile from '../../apps/hris/screens/profile/Profile';
 
 // Define the types for your navigation stack
 export type RootStackParamList = {
   Login: undefined;
   Home: undefined;
+  Profile: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -34,6 +36,11 @@ const MainTabNavigator = () => {
           component={HomeScreen}
           options={{ title: 'Home' }}
         />
+        <Stack.Screen 
+        name="Profile" 
+        component={Profile} 
+        />
+
       </Stack.Navigator>
     </NavigationContainer>
   );

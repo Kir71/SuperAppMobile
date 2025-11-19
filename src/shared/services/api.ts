@@ -65,6 +65,47 @@ export const loginAPI = async (
   }
 };
 
+//----------------------
+//User Profile API
+//____________________________
+// export const getProfileAPI = async (userId: string) => {
+//   try {
+//     // Call the authenticated API helper
+//     const data = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`,'GET');
+
+//     return data; // should return your user profile object
+//   } catch (error) {
+//     console.error('❌ getProfileAPI error:', error);
+//     throw error;
+//   }
+// };
+
+//----------------------
+//User Profile API
+//----------------------
+export const getProfileAPI = async (userId: string) => {
+  try {
+    // Call the authenticated API helper
+    const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET');
+
+    console.log('📦 Full API Response:', response);
+
+    // Extract the complete employee object from response
+    if (response?.data?.employee) {
+      return response.data.employee; // ✅ Returns the entire employee object
+    } else {
+      throw {
+        message: 'Profile data not found',
+        statusCode: 404,
+      } as ApiError;
+    }
+  } catch (error) {
+    console.error('❌ getProfileAPI error:', error);
+    throw error;
+  }
+};
+
+
 // ============================================
 // Authenticated API Helper
 // ============================================
@@ -97,9 +138,16 @@ export const authenticatedAPI = async (
       options.body = JSON.stringify(body);
     }
 
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, options);
-    const data = await response.json();
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method,
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
 
+    const data = await response.json();
     console.log('📡 Response:', { status: response.status, data });
 
     if (!response.ok) {

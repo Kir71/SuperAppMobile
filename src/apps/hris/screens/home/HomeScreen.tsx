@@ -54,8 +54,16 @@ export default function HomePage() {
       {/* Content Area */}
       <ScrollView style={styles.content}>
         {/* Welcome Text */}
-        <Text style={styles.welcomeText}>Welcome back {user?.username} !</Text>
-        <Text style={styles.subtitle}>Here's what you can do today</Text>
+        <View style={styles.welcomeRow}>
+            <Text style={styles.welcomeText}>Welcome back {user?.username}!</Text>
+
+            <TouchableOpacity
+                style={styles.profileIcon}
+                onPress={() => navigation.navigate('Profile')} // <-- navigate to ProfileScreen
+            >
+                <Ionicons name="person-circle" size={40} color="#1E3A8A" />
+            </TouchableOpacity>
+            </View>
 
         {/* 3 Cards in One Row */}
         <View style={styles.cardRow}>
@@ -152,6 +160,18 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#FFFFFF",
   },
+
+
+  welcomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between', // push icon to the right
+    marginBottom: 5,
+},
+
+    profileIcon: {
+    marginLeft: 10,
+},
 
   // Content area
   content: {
