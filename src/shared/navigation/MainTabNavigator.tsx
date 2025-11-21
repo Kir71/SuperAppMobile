@@ -7,12 +7,20 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import LoginPage from '../../apps/screens/LoginPage';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 import Profile from '../../apps/hris/screens/profile/Profile';
+import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
+import ProfileOverview from '../../apps/hris/screens/profile/profileOverview';
+import ProfilePersonal from '../../apps/hris/screens/profile/ProfilePersonal';
+import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment';
 
 // Define the types for your navigation stack
 export type RootStackParamList = {
   Login: undefined;
   Home: undefined;
   Profile: undefined;
+  ProfileMain: undefined;
+  profileOverview: undefined;
+  ProfilePersonal: undefined;
+  ProfileEmployment: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -39,6 +47,30 @@ const MainTabNavigator = () => {
         <Stack.Screen 
         name="Profile" 
         component={Profile} 
+        />
+
+        <Stack.Screen 
+          name="ProfileMain" 
+          component={ProfileMain} 
+          options={{ headerShown: false }} // or your preferred options
+        />
+
+        <Stack.Screen 
+          name="profileOverview" 
+          component={ProfileOverview}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen 
+          name="ProfilePersonal" 
+          component={ProfilePersonal}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen 
+          name="ProfileEmployment" 
+          component={ProfileEmployment}
+          options={{ headerShown: false }}
         />
 
       </Stack.Navigator>

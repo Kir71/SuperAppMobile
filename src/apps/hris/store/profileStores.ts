@@ -156,7 +156,7 @@ export const useProfileStore = create<ProfileState>((set) => ({
 
   fetchProfile: async () => {
     const userId = useAuthStore.getState().user?.userId;
-    console.log("🔍 Extracted userId:", userId);
+    //console.log("🔍 Extracted userId:", userId);
 
     if (!userId) {
       set({ error: 'User not logged in' });
@@ -168,14 +168,14 @@ export const useProfileStore = create<ProfileState>((set) => ({
     try {
       // ===== Call API =====
       const response = await getProfileAPI(userId);
-      console.log("📦 Full API Response:", response);
+      //console.log("📦 Full API Response:", response);
 
       // ===== The response is already the employee object =====
       if (!response) {
         throw new Error('Employee data not found');
       }
 
-      console.log("✅ Employee Data:", response);
+      //console.log("✅ Employee Data:", response);
 
       // Store the complete employee object
       set({ employee: response, loading: false });

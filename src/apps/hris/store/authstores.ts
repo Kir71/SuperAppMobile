@@ -55,7 +55,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // Decode the JWT token to get user info
       const decodedToken = decodeToken(data.token);
-      console.log('🔓 Decoded Token:', decodedToken);
+      //console.log('🔓 Decoded Token:', decodedToken);
 
       if (!decodedToken) {
         throw new Error('Failed to decode token');
@@ -63,7 +63,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       
       // Check if token is already expired
       if (isTokenExpired(data.token)) {
-        console.log('⏰ Token is expired!');
+        //console.log('⏰ Token is expired!');
         throw new Error('Token is expired');
       }
       
@@ -76,7 +76,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: decodedToken.role,
       };
       
-      console.log('👤 User Data:', userData);
+     // console.log('👤 User Data:', userData);
       
       // Save to AsyncStorage
       await AsyncStorage.multiSet([
@@ -86,7 +86,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ['token_payload', JSON.stringify(decodedToken)],
       ]);
       
-      console.log('💾 Saved to AsyncStorage');
+      //console.log('💾 Saved to AsyncStorage');
       
       // Update Zustand store
       set({
@@ -98,13 +98,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
       });
       
-      console.log('🎉 Login successful!');
-      console.log('📊 Store state:', {
-        hasToken: true,
-        hasUser: true,
-        username: userData.username,
-        isAuthenticated: true,
-      });
+     // console.log('🎉 Login successful!');
+      // console.log('📊 Store state:', {
+      //   hasToken: true,
+      //   hasUser: true,
+      //   username: userData.username,
+      //   isAuthenticated: true,
+      // });
       
       return { success: true };
       
@@ -144,7 +144,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: false,
       });
       
-      console.log('✅ Logout successful');
+      //console.log('✅ Logout successful');
     } catch (error) {
       console.error('❌ Logout error:', error);
     }
@@ -154,7 +154,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Set User Action
   // ============================================
   setUser: (user: User) => {
-    console.log('👤 Updating user:', user);
+    //console.log('👤 Updating user:', user);
     set({ user });
     AsyncStorage.setItem('user_data', JSON.stringify(user));
   },
@@ -163,7 +163,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Load Token from Storage
   // ============================================
   loadToken: async () => {
-    console.log('🔍 Loading token from storage...');
+    //console.log('🔍 Loading token from storage...');
     
     try {
       // Get all stored data
@@ -179,12 +179,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const storedUserData = values[2][1];
       const storedTokenPayload = values[3][1];
       
-      console.log('📦 Found in storage:', {
-        hasToken: !!storedToken,
-        hasUserData: !!storedUserData,
-        hasTokenPayload: !!storedTokenPayload,
-        expiry: storedExpiry,
-      });
+      // console.log('📦 Found in storage:', {
+      //   hasToken: !!storedToken,
+      //   hasUserData: !!storedUserData,
+      //   hasTokenPayload: !!storedTokenPayload,
+      //   expiry: storedExpiry,
+      // });
       
       if (!storedToken || !storedUserData) {
         console.log('❌ No stored auth data found');
@@ -193,7 +193,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       
       // Check if token is expired
       if (isTokenExpired(storedToken)) {
-        console.log('⏰ Token expired, logging out');
+        //console.log('⏰ Token expired, logging out');
         await get().logout();
         return;
       }
@@ -213,11 +213,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: true,
       });
       
-      console.log('✅ Auth state restored:', {
-        username: userData.username,
-        userId: userData.userId,
-        isAuthenticated: true,
-      });
+      // console.log('✅ Auth state restored:', {
+      //   username: userData.username,
+      //   userId: userData.userId,
+      //   isAuthenticated: true,
+      // });
       
     } catch (error) {
       console.error('❌ Load token error:', error);

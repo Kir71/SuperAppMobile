@@ -26,7 +26,7 @@ export const loginAPI = async (
   username: string,
   password: string
 ): Promise<LoginResponse> => {
-  console.log('📡 Calling login API...', { username });
+  //console.log('📡 Calling login API...', { username });
   
   try {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -40,10 +40,10 @@ export const loginAPI = async (
       }),
     });
 
-    console.log('📡 API Response status:', response.status);
+    //console.log('📡 API Response status:', response.status);
 
     const data = await response.json();
-    console.log('📡 API Response data:', data);
+    //console.log('📡 API Response data:', data);
 
     if (!response.ok) {
       throw {
@@ -88,7 +88,7 @@ export const getProfileAPI = async (userId: string) => {
     // Call the authenticated API helper
     const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET');
 
-    console.log('📦 Full API Response:', response);
+    //console.log('📦 Full API Response:', response);
 
     // Extract the complete employee object from response
     if (response?.data?.employee) {
@@ -114,7 +114,7 @@ export const authenticatedAPI = async (
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
   body?: any
 ) => {
-  console.log(`📡 Calling ${method} ${endpoint}...`);
+  //console.log(`📡 Calling ${method} ${endpoint}...`);
   
   try {
     const token = await AsyncStorage.getItem('auth_token');
@@ -148,7 +148,7 @@ export const authenticatedAPI = async (
     });
 
     const data = await response.json();
-    console.log('📡 Response:', { status: response.status, data });
+    //console.log('📡 Response:', { status: response.status, data });
 
     if (!response.ok) {
       throw {

@@ -1,10 +1,11 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert} from "react-native";
+import React, { useEffect } from 'react'; 
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image} from "react-native";
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from "@expo/vector-icons";
 import { RootStackParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useAuthStore } from '../../store/authstores';
+import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 
 
@@ -13,6 +14,12 @@ type HomeNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
 export default function HomePage() {
   const navigation = useNavigation<HomeNavigationProp>();
   const { logout, user } = useAuthStore();
+  const { employee, fetchProfile } = useProfileStore();
+
+// ✅ Fetch profile when component mounts
+  useEffect(() => {
+    fetchProfile();
+  }, []);
 
   const handleLogout = () => {
     Alert.alert(
@@ -55,15 +62,25 @@ export default function HomePage() {
       <ScrollView style={styles.content}>
         {/* Welcome Text */}
         <View style={styles.welcomeRow}>
-            <Text style={styles.welcomeText}>Welcome back {user?.username}!</Text>
+            <Text style={styles.welcomeText}>Welcome back {employee?.basicInfo.first_name}!</Text>
+            
 
             <TouchableOpacity
-                style={styles.profileIcon}
-                onPress={() => navigation.navigate('Profile')} // <-- navigate to ProfileScreen
+              style={styles.profileIcon}
+              onPress={() => navigation.navigate('ProfileMain')}
             >
+              {employee?.personalInfo?.img_url ? (
+                <Image 
+                  source={{ uri: employee.personalInfo.img_url }} 
+                  style={styles.avatar}
+                />
+              ) : (
                 <Ionicons name="person-circle" size={40} color="#1E3A8A" />
+              )}
             </TouchableOpacity>
-            </View>
+
+        </View>
+        <Text style={styles.subtitle}>Here what can you do today!</Text>
 
         {/* 3 Cards in One Row */}
         <View style={styles.cardRow}>
@@ -71,28 +88,34 @@ export default function HomePage() {
           {/* Card 1 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="document-text" size={30} color="#1E3A8A" />
+              <Image
+                  source={require('../../../../shared/assets/image/request_leave.png')} 
+                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>Request Leave</Text>
-            <Text style={styles.cardCount}>12</Text>
           </TouchableOpacity>
 
           {/* Card 2 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="people" size={30} color="#10B981" />
+              <Image
+                  source={require('../../../../shared/assets/image/leave_status.png')} 
+                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>Leave Status</Text>
-            <Text style={styles.cardCount}>48</Text>
           </TouchableOpacity>
 
           {/* Card 3 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="calendar" size={30} color="#F59E0B" />
+              <Image
+                  source={require('../../../../shared/assets/image/leave_balance.png')} 
+                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>Leave Balance</Text>
-            <Text style={styles.cardCount}>5</Text>
           </TouchableOpacity>
 
         </View>
@@ -102,28 +125,34 @@ export default function HomePage() {
           {/* Card 1 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="document-text" size={30} color="#1E3A8A" />
+              <Image
+                  source={require('../../../../shared/assets/image/staff_status.png')} 
+                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>Staff Status</Text>
-            <Text style={styles.cardCount}>12</Text>
           </TouchableOpacity>
 
           {/* Card 2 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="people" size={30} color="#10B981" />
+              <Image
+                  source={require('../../../../shared/assets/image/directory.png')} 
+                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>Directory</Text>
-            <Text style={styles.cardCount}>48</Text>
           </TouchableOpacity>
 
           {/* Card 3 */}
           <TouchableOpacity style={styles.card}>
             <View style={styles.iconCircle}>
-              <Ionicons name="calendar" size={30} color="#F59E0B" />
+              <Image
+                  source={require('../../../../shared/assets/image/staff_status.png')} 
+                  style={{ width: 45, height: 45, resizeMode: 'contain' }}
+                />
             </View>
             <Text style={styles.cardTitle}>More</Text>
-            <Text style={styles.cardCount}>5</Text>
           </TouchableOpacity>
 
         </View>
@@ -143,7 +172,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#F0F4F8", // Light blue-gray background
   },
-
   // Header styles
   header: {
     backgroundColor: "#1E3A8A",
@@ -166,7 +194,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between', // push icon to the right
-    marginBottom: 5,
+    marginBottom: 2,
 },
 
     profileIcon: {
@@ -183,13 +211,13 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: "bold",
     color: "#1E3A8A",
-    marginBottom: 5,
+    marginBottom: 2,
   },
 
   subtitle: {
     fontSize: 16,
     color: "#64748B",
-    marginBottom: 25,
+    marginBottom: 10,
   },
 
   // Card Row - 3 cards horizontally
@@ -269,4 +297,10 @@ const styles = StyleSheet.create({
     color: "#1E3A8A",
     marginLeft: 12,
   },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+  },
+ 
 });

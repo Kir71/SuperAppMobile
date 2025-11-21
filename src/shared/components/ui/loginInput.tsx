@@ -10,6 +10,7 @@ interface InputProps {
   onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
   label?: string;
+  labelColor?: string; 
   error?: string;
   autoCapitalize?: string;
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
@@ -22,6 +23,7 @@ export default function Input({
   secureTextEntry = false,
   label,
   error,
+  labelColor,
   keyboardType = 'default', 
 }: InputProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -32,7 +34,10 @@ export default function Input({
 
   return (
     <View style={styles.container}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      <Text style={[styles.label, { color: labelColor || '#ffffffff' }]}>
+        {label}
+      </Text>
+
       <View style={styles.inputContainer}>
         <TextInput
           style={[styles.input, error && styles.inputError]}

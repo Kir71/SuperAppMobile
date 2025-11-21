@@ -9,9 +9,11 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../shared/navigation/MainTabNavigator';
 
 type LoginNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
-
+type Props = {
+  labelColor?: string; // 👈 added
+};
 // REMOVED duplicate export default - keeping only one at the end
-function LoginForm() {
+function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const navigation = useNavigation<LoginNavigationProp>();
   
   // Local state for form inputs
@@ -88,6 +90,7 @@ function LoginForm() {
     <View style={styles.form}>
       <Input
         label="Username"
+        labelColor={labelColor}
         placeholder="Enter your username"
         value={username}
         onChangeText={setUsername}
@@ -101,6 +104,7 @@ function LoginForm() {
         onChangeText={setPassword}
         secureTextEntry
         error={errors.password}
+        labelColor={labelColor}
       />
       <View style={styles.buttonContainer}>
         <Button 
