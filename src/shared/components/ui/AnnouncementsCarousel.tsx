@@ -1,13 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Dimensions,
-  TouchableOpacity,
-  Animated,
-} from 'react-native';
+import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -24,10 +16,38 @@ interface Announcement {
 }
 
 const announcements: Announcement[] = [
-  { id: '1', title: 'Company Holiday', description: 'Office will be closed on December 25th for Christmas celebration.', icon: 'calendar', color: '#F59E0B', date: 'Dec 20, 2024' },
-  { id: '2', title: 'New Policy Update', description: 'Updated remote work policy effective January 1st, 2025.', icon: 'document-text', color: '#1E3A8A', date: 'Dec 18, 2024' },
-  { id: '3', title: 'Team Building Event', description: 'Join us for the annual team building event next month!', icon: 'people', color: '#10B981', date: 'Dec 15, 2024' },
-  { id: '4', title: 'System Maintenance', description: 'Scheduled maintenance on Saturday, 2:00 AM - 6:00 AM.', icon: 'construct', color: '#EF4444', date: 'Dec 22, 2024' },
+  { 
+    id: '1', 
+    title: 'Company Holiday', 
+    description: 'Office will be closed on December 25th for Christmas celebration.', 
+    icon: 'calendar', 
+    color: '#F59E0B', 
+    date: 'Dec 20, 2024' 
+  },
+  { 
+    id: '2',
+     title: 'New Policy Update', 
+     description: 'Updated remote work policy effective January 1st, 2025.', 
+     icon: 'document-text', 
+     color: '#1E3A8A', 
+     date: 'Dec 18, 2024'   
+  },
+  { 
+    id: '3', 
+    title: 'Team Building Event', 
+    description: 'Join us for the annual team building event next month!', 
+    icon: 'people', 
+    color: '#10B981', 
+    date: 'Dec 15, 2024' 
+  },
+  { 
+    id: '4', 
+    title: 'System Maintenance', 
+    description: 'Scheduled maintenance on Saturday, 2:00 AM - 6:00 AM.', 
+    icon: 'construct', 
+    color: '#EF4444', 
+    date: 'Dec 22, 2024' 
+  },
 ];
 
 export default function AnnouncementsCarousel() {
@@ -142,18 +162,93 @@ export default function AnnouncementsCarousel() {
 }
 
 const styles = StyleSheet.create({
-  container: { marginTop: 10 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 15, paddingHorizontal: 20 },
-  sectionTitle: { fontSize: 18, fontWeight: 'bold', color: '#1E3A8A' },
-  viewAllText: { fontSize: 14, color: '#1E3A8A', fontWeight: '600' },
-  scrollContent: { paddingHorizontal: 20 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 16, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 3 },
-  cardContent: { flexDirection: 'row', alignItems: 'flex-start' },
-  iconContainer: { width: 70, height: 70, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  textContent: { flex: 1 },
-  cardTitle: { fontSize: 16, fontWeight: 'bold', color: '#1E3A8A', marginBottom: 4 },
-  cardDescription: { fontSize: 14, color: '#64748B', lineHeight: 20, marginBottom: 8 },
-  dateText: { fontSize: 12, color: '#94A3B8', fontWeight: '500' },
-  pagination: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 15, gap: 6 },
-  dot: { height: 8, borderRadius: 4 },
+  container: { 
+    marginTop: 10 
+  },
+
+  header: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: 15, 
+    paddingHorizontal: 20 
+  },
+
+  sectionTitle: { 
+    fontSize: 18, 
+    fontWeight: 'bold', 
+    color: '#1E3A8A' 
+  },
+
+  viewAllText: { 
+    fontSize: 14, 
+    color: '#1E3A8A', 
+    fontWeight: '600' 
+  },
+
+  scrollContent: { 
+    paddingHorizontal: 20 
+  },
+
+  card: { 
+    backgroundColor: '#FFFFFF', 
+    borderRadius: 12, 
+    padding: 16, 
+    shadowColor: '#000', 
+    shadowOffset: { width: 0, height: 2 }, 
+    shadowOpacity: 0.1, 
+    shadowRadius: 4, 
+    elevation: 3 
+  },
+
+  cardContent: { 
+    flexDirection: 'row', 
+    alignItems: 'flex-start' 
+  },
+
+  iconContainer: { 
+    width: 70, 
+    height: 70, 
+    borderRadius: 12, 
+    justifyContent: 'center', 
+    alignItems: 'center', 
+    marginRight: 12 
+  },
+
+  textContent: { 
+    flex: 1 
+  },
+
+  cardTitle: { 
+    fontSize: 16, 
+    fontWeight: 'bold', 
+    color: '#1E3A8A', 
+    marginBottom: 4 
+  },
+
+  cardDescription: { 
+    fontSize: 14, 
+    color: '#64748B', 
+    lineHeight: 20, 
+    marginBottom: 8 
+  },
+
+  dateText: { 
+    fontSize: 12, 
+    color: '#94A3B8', 
+    fontWeight: '500' 
+  },
+
+  pagination: { 
+    flexDirection: 'row', 
+    justifyContent: 'center',
+     alignItems: 'center', 
+     marginTop: 15, 
+     gap: 6 
+    },
+
+  dot: { 
+    height: 8, 
+    borderRadius: 4 
+  },
 });

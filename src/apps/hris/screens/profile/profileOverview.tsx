@@ -52,7 +52,7 @@ export default function ProfileOverview() {
           style={styles.backButton}
           onPress={() => navigation.navigate('ProfileMain' as never)}
         >
-          <Ionicons name="arrow-back" size={24} color="#1E3A8A" />
+          <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Overview</Text>
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   headerTitle: { 
     fontSize: 18, 
     fontWeight: '600', 
-    color: '#1F2937' 
+    color: '#ffff' 
   },
 
   topHeader: {
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#1E3A8A",
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
   },

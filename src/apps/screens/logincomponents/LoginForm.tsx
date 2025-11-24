@@ -6,19 +6,19 @@ import Button from '../../../shared/components/ui/loginButton';
 import { useAuthStore } from '../../hris/store/authstores';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../shared/navigation/MainTabNavigator';
+import { RootStackParamList } from '../../../shared/navigation/StackNavigator';
 
 type LoginNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 type Props = {
-  labelColor?: string; // 👈 added
+  labelColor?: string; 
 };
 // REMOVED duplicate export default - keeping only one at the end
 function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const navigation = useNavigation<LoginNavigationProp>();
   
   // Local state for form inputs
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('MSH');
+  const [password, setPassword] = useState('1234Pass@');
   const [errors, setErrors] = useState({ username: '', password: '' });
 
   // Get login function and loading state from Zustand store
@@ -46,7 +46,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   const handleLogin = async () => {
-    console.log('🔵 Login button pressed');
+    //console.log('🔵 Login button pressed');
     
     // Reset errors
     setErrors({ username: '', password: '' });
@@ -57,29 +57,30 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       return;
     }
 
-    console.log('✅ Validation passed, calling login...');
+    //console.log('✅ Validation passed, calling login...');
 
     // Call Zustand login action
     const result = await login(username, password);
 
     if (result.success) {
-      console.log('🎉 Login successful!');
+      //console.log('🎉 Login successful!');
       
       // Debug: Check store state
       const state = useAuthStore.getState();
-      console.log('📊 Current Store State:', {
-        hasToken: !!state.token,
-        hasUser: !!state.user,
-        username: state.user?.username,
-        userId: state.user?.userId,
-        isAuthenticated: state.isAuthenticated
-      });
+      // console.log('📊 Current Store State:', {
+      //   hasToken: !!state.token,
+      //   hasUser: !!state.user,
+      //   username: state.user?.username,
+      //   userId: state.user?.userId,
+      //   isAuthenticated: state.isAuthenticated
+      // });
       
       Alert.alert('Success', 'Login successful!');
       
       // Navigate to main screen
       //router.replace('/HomeScreen'); // Change to your main route
-      navigation.navigate('Home');
+      //navigation.navigate('Home');
+      navigation.replace('MainTabs');
     } else {
       console.log('❌ Login failed:', result.error);
       Alert.alert('Error', result.error || 'Login failed. Please try again.');

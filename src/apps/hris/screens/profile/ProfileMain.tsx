@@ -85,9 +85,9 @@ export default function ProfileMain() {
       <View style={styles.topHeader}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.navigate('Home' as never)}
+          onPress={() => navigation.navigate('MainTabs' as never)}
         >
-          <Ionicons name="arrow-back" size={24} color="#1E3A8A" />
+          <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>My Profile</Text>
         <View style={styles.backButton} />
@@ -146,12 +146,12 @@ const styles = StyleSheet.create({
   },
   
   topHeader: {
+    backgroundColor: "#1E3A8A",
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     paddingVertical: 15,
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E5E7EB',
   },
@@ -164,9 +164,9 @@ const styles = StyleSheet.create({
   },
 
   headerTitle: { 
-    fontSize: 18, 
-    fontWeight: '600', 
-    color: '#1F2937' 
+    fontSize:22, 
+    fontWeight: 'bold', 
+    color: '#ffff' 
   },
 
   scrollContent: { 

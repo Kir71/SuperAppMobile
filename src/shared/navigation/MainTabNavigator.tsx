@@ -1,80 +1,92 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
-
-// Import your screens
-import LoginPage from '../../apps/screens/LoginPage';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
-import Profile from '../../apps/hris/screens/profile/Profile';
+import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
+import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
+import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusScreen';
+import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
-import ProfileOverview from '../../apps/hris/screens/profile/profileOverview';
-import ProfilePersonal from '../../apps/hris/screens/profile/ProfilePersonal';
-import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment';
 
-// Define the types for your navigation stack
-export type RootStackParamList = {
-  Login: undefined;
+export type MainTabParamList = {
   Home: undefined;
-  Profile: undefined;
+  Notifications: undefined;
+  Leave: undefined;
+  StaffStatus: undefined;
+  DirectoryScreen: undefined;
   ProfileMain: undefined;
-  profileOverview: undefined;
-  ProfilePersonal: undefined;
-  ProfileEmployment: undefined;
 };
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const MainTabNavigator = () => {
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Login"
-        screenOptions={{
-          headerShown: false, // Hide headers if you want custom ones
-        }}
-      >
-        <Stack.Screen 
-          name="Login" 
-          component={LoginPage}
-          options={{ title: 'Login' }}
-        />
-        <Stack.Screen 
-          name="Home" 
-          component={HomeScreen}
-          options={{ title: 'Home' }}
-        />
-        <Stack.Screen 
-        name="Profile" 
-        component={Profile} 
-        />
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
+          let iconName: keyof typeof Ionicons.glyphMap;
 
-        <Stack.Screen 
-          name="ProfileMain" 
-          component={ProfileMain} 
-          options={{ headerShown: false }} // or your preferred options
-        />
+          if (route.name === 'Home') {
+            iconName = focused ? 'home' : 'home-outline';
+          } else if (route.name === 'Notifications') {
+            iconName = focused ? 'notifications' : 'notifications-outline';
+          } else if (route.name === 'Leave') {
+            iconName = focused ? 'calendar' : 'calendar-outline';
+          } else if (route.name === 'StaffStatus') {
+            iconName = focused ? 'people' : 'people-outline';
+          } else if (route.name === 'DirectoryScreen') {
+            iconName = focused ? 'book' : 'book-outline';
+          } else if (route.name === 'ProfileMain') {
+            iconName = focused ? 'person' : 'person-outline';
+          }
+          else {
+            iconName = 'help-outline';
+          }
 
-        <Stack.Screen 
-          name="profileOverview" 
-          component={ProfileOverview}
-          options={{ headerShown: false }}
-        />
-
-        <Stack.Screen 
-          name="ProfilePersonal" 
-          component={ProfilePersonal}
-          options={{ headerShown: false }}
-        />
-
-        <Stack.Screen 
-          name="ProfileEmployment" 
-          component={ProfileEmployment}
-          options={{ headerShown: false }}
-        />
-
-      </Stack.Navigator>
-    </NavigationContainer>
+          return <Ionicons name={iconName} size={size} color={color} />;
+        },
+        tabBarActiveTintColor: '#007AFF',
+        tabBarInactiveTintColor: 'gray',
+        tabBarStyle: {
+          paddingBottom: 5,
+          paddingTop: 5,
+          height: 60,
+        },
+        headerShown: false,
+      })}
+    >
+      <Tab.Screen 
+        name="Home" 
+        component={HomeScreen}
+        options={{ tabBarLabel: 'Home' }}
+      />
+      <Tab.Screen 
+        name="Leave" 
+        component={LeaveScreen}
+        options={{ tabBarLabel: 'Leave' }}
+      />
+      <Tab.Screen 
+        name="Notifications" 
+        component={NotificationsScreen}
+        options={{ tabBarLabel: 'Notifications' }}
+      />
+      
+      <Tab.Screen 
+        name="StaffStatus" 
+        component={StaffStatusScreen}
+        options={{ tabBarLabel: 'Staff Status' }}
+      /> 
+    <Tab.Screen 
+        name="DirectoryScreen" 
+        component={DirectoryScreen}
+        options={{ tabBarLabel: 'Directory' }}
+      /> 
+      <Tab.Screen 
+        name="ProfileMain" 
+        component={ProfileMain}
+        options={{ tabBarLabel: 'Profile' }}
+      />
+    </Tab.Navigator>
   );
 };
 

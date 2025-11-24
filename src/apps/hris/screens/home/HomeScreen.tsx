@@ -2,21 +2,27 @@ import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image} from "react-native";
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { CompositeNavigationProp } from '@react-navigation/native';
 import { Ionicons } from "@expo/vector-icons";
-import { RootStackParamList } from '../../../../shared/navigation/MainTabNavigator';
+import { RootStackParamList } from '../../../../shared/navigation/StackNavigator';
+import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 
-type HomeNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
+type HomeNavigationProp = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabParamList, 'Home'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
 export default function HomePage() {
   const navigation = useNavigation<HomeNavigationProp>();
   const { logout, user } = useAuthStore();
   const { employee, fetchProfile } = useProfileStore();
 
-// ✅ Fetch profile when component mounts
   useEffect(() => {
     fetchProfile();
   }, []);
@@ -37,7 +43,7 @@ export default function HomePage() {
             await logout();
             
             // Navigate back to Login and clear stack
-            navigation.reset({
+            navigation.getParent()?.reset({
               index: 0,
               routes: [{ name: 'Login' }],
             });
@@ -48,13 +54,38 @@ export default function HomePage() {
     );
   };
 
+  const handleRequestLeave = () => {
+    // Navigate to Leave tab
+    navigation.navigate('Leave');
+  };
+
+  const handleLeaveStatus = () => {
+    // Navigate to Leave tab
+    navigation.navigate('Leave');
+  };
+
+  const handleLeaveBalance = () => {
+    // Navigate to Leave tab
+    navigation.navigate('Leave');
+  };
+
+  const handleStaffStatus = () => {
+    // Navigate to Staff Status tab
+    navigation.navigate('StaffStatus');
+  };
+
+  const handleDirectory = () => {
+    // Navigate to Directory tab
+    navigation.navigate('DirectoryScreen');
+  };
+
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Home</Text>
+        <Text style={styles.headerTitle}>HRIS</Text>
         <TouchableOpacity onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={24} color="#FFFFFF" />
+          <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
         </TouchableOpacity>
       </View>
 
@@ -86,36 +117,39 @@ export default function HomePage() {
         <View style={styles.cardRow}>
           
           {/* Card 1 */}
-          <TouchableOpacity style={styles.card}>
+          <TouchableOpacity style={styles.card} onPress={handleRequestLeave}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/request_leave.png')} 
-                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
-            <Text style={styles.cardTitle}>Request Leave</Text>
+            <Text style={styles.cardTitle}>Request</Text>
+            <Text style={styles.cardTitle}>Leave</Text>
           </TouchableOpacity>
 
           {/* Card 2 */}
-          <TouchableOpacity style={styles.card}>
+          <TouchableOpacity style={styles.card} onPress={handleLeaveStatus}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/leave_status.png')} 
-                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
-            <Text style={styles.cardTitle}>Leave Status</Text>
+            <Text style={styles.cardTitle}>Leave</Text>
+            <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
           {/* Card 3 */}
-          <TouchableOpacity style={styles.card}>
+          <TouchableOpacity style={styles.card} onPress={handleLeaveBalance}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/leave_balance.png')} 
-                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
-            <Text style={styles.cardTitle}>Leave Balance</Text>
+            <Text style={styles.cardTitle}>Leave</Text>
+            <Text style={styles.cardTitle}>Balance</Text>
           </TouchableOpacity>
 
         </View>
@@ -123,24 +157,26 @@ export default function HomePage() {
         <View style={styles.cardRow}>
           
           {/* Card 1 */}
-          <TouchableOpacity style={styles.card}>
+          <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/staff_status.png')} 
-                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
-            <Text style={styles.cardTitle}>Staff Status</Text>
+            <Text style={styles.cardTitle}>Staff</Text>
+            <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
           {/* Card 2 */}
-          <TouchableOpacity style={styles.card}>
+          <TouchableOpacity style={styles.card} onPress={handleDirectory}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/directory.png')} 
-                  style={{ width: 50, height: 50, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
+            <Text style={styles.cardTitle}>Staff</Text>
             <Text style={styles.cardTitle}>Directory</Text>
           </TouchableOpacity>
 
@@ -149,21 +185,22 @@ export default function HomePage() {
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/staff_status.png')} 
-                  style={{ width: 45, height: 45, resizeMode: 'contain' }}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
                 />
             </View>
             <Text style={styles.cardTitle}>More</Text>
+            <Text style={styles.cardTitle}>View</Text>
           </TouchableOpacity>
 
         </View>
 
         {/* Additional Content Area */}
         <View style={styles.additionalContent}>
-          <AnnouncementsCarousel />
+          <AnnouncementsCarousel/>
           
         </View>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -175,9 +212,9 @@ const styles = StyleSheet.create({
   // Header styles
   header: {
     backgroundColor: "#1E3A8A",
-    paddingTop: 50,
+    paddingTop: 15,
     paddingBottom: 15,
-    paddingHorizontal: 20,
+    paddingHorizontal: 10,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
@@ -186,6 +223,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 24,
     fontWeight: "bold",
+    paddingLeft: 15,
     color: "#FFFFFF",
   },
 
@@ -198,7 +236,8 @@ const styles = StyleSheet.create({
 },
 
     profileIcon: {
-    marginLeft: 10,
+    flex: 3,   // 30%
+    alignItems: 'flex-end',
 },
 
   // Content area
@@ -212,6 +251,7 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#1E3A8A",
     marginBottom: 2,
+    flex: 7,
   },
 
   subtitle: {

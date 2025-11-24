@@ -1,0 +1,89 @@
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+// Import your screens
+import LoginPage from '../../apps/screens/LoginPage';
+import TabNavigator from '../../shared/navigation/MainTabNavigator';
+import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
+import Profile from '../../apps/hris/screens/profile/Profile';
+import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
+import ProfileOverview from '../../apps/hris/screens/profile/profileOverview';
+import ProfilePersonal from '../../apps/hris/screens/profile/ProfilePersonal';
+import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment';
+
+// Define the types for your navigation stack
+export type RootStackParamList = {
+  Login: undefined;
+  Home: undefined;
+  Profile: undefined;
+  ProfileMain: undefined;
+  profileOverview: undefined;
+  ProfilePersonal: undefined;
+  ProfileEmployment: undefined;
+  MainTabs: undefined;
+};
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const MainTabNavigator = () => {
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        initialRouteName="Login"
+        screenOptions={{
+          headerShown: false, // Hide headers if you want custom ones
+        }}
+      >
+        <Stack.Screen 
+          name="Login" 
+          component={LoginPage}
+          options={{ title: 'Login' }}
+        />
+        <Stack.Screen 
+          name="Home" 
+          component={HomeScreen}
+          options={{ title: 'Home' }}
+        />
+        <Stack.Screen 
+        name="Profile" 
+        component={Profile} 
+        />
+
+        <Stack.Screen 
+          name="ProfileMain" 
+          component={ProfileMain} 
+          options={{ headerShown: false }} // or your preferred options
+        />
+
+        {/* Main App - With Bottom Tabs */}
+        <Stack.Screen 
+          name="MainTabs"
+          component={TabNavigator} // ✅ Using renamed import
+        />
+
+        <Stack.Screen 
+          name="profileOverview" 
+          component={ProfileOverview}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen 
+          name="ProfilePersonal" 
+          component={ProfilePersonal}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen 
+          name="ProfileEmployment" 
+          component={ProfileEmployment}
+          options={{ headerShown: false }}
+        />
+
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+};
+
+export default MainTabNavigator;
