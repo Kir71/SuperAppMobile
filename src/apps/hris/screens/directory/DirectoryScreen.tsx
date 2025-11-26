@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
+import { RootStackParamList } from '../../../../shared/navigation/StackNavigator';
 
 interface Employee {
   id: string;
@@ -16,7 +17,7 @@ interface Employee {
   avatar: string;
 }
 
-type DirectoryNavigationProp = BottomTabNavigationProp<MainTabParamList, 'DirectoryScreen'>;
+type DirectoryNavigationProp = BottomTabNavigationProp<RootStackParamList, 'DirectoryScreen'>;
 
 const DirectoryScreen = () => {
   const navigation = useNavigation<DirectoryNavigationProp>();

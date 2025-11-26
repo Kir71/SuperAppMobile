@@ -18,7 +18,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   
   // Local state for form inputs
   const [username, setUsername] = useState('MSH');
-  const [password, setPassword] = useState('1234Pass@');
+  const [password, setPassword] = useState('1234pass');
   const [errors, setErrors] = useState({ username: '', password: '' });
 
   // Get login function and loading state from Zustand store

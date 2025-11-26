@@ -17,10 +17,10 @@ export interface JWTPayload {
 export const decodeToken = (token: string): JWTPayload | null => {
   try {
     const decoded = jwtDecode<JWTPayload>(token);
-    console.log('🔓 Token decoded successfully');
+    //console.log('🔓 Token decoded successfully');
     return decoded;
   } catch (error) {
-    console.error('❌ Failed to decode token:', error);
+    //console.error('❌ Failed to decode token:', error);
     return null;
   }
 };
@@ -33,7 +33,7 @@ export const isTokenExpired = (token: string): boolean => {
     const decoded = jwtDecode<JWTPayload>(token);
     
     if (!decoded.exp) {
-      console.log('⚠️ Token has no expiration date');
+      //console.log('⚠️ Token has no expiration date');
       return false; // No expiration in token
     }
     
@@ -42,15 +42,15 @@ export const isTokenExpired = (token: string): boolean => {
     const isExpired = decoded.exp < currentTime;
     
     if (isExpired) {
-      console.log('⏰ Token is expired');
+      //console.log('⏰ Token is expired');
     } else {
       const expiresIn = decoded.exp - currentTime;
-      console.log(`✅ Token is valid. Expires in ${Math.floor(expiresIn / 60)} minutes`);
+      //console.log(`✅ Token is valid. Expires in ${Math.floor(expiresIn / 60)} minutes`);
     }
     
     return isExpired;
   } catch (error) {
-    console.error('❌ Error checking token expiration:', error);
+    //console.error('❌ Error checking token expiration:', error);
     return true; // If can't decode, consider it expired
   }
 };
@@ -68,7 +68,7 @@ export const getTokenExpiration = (token: string): Date | null => {
     
     return new Date(decoded.exp * 1000);
   } catch (error) {
-    console.error('❌ Error getting token expiration:', error);
+    //console.error('❌ Error getting token expiration:', error);
     return null;
   }
 };

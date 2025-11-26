@@ -12,6 +12,9 @@ import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
 import ProfileOverview from '../../apps/hris/screens/profile/profileOverview';
 import ProfilePersonal from '../../apps/hris/screens/profile/ProfilePersonal';
 import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment';
+import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
+import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
+import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 
 // Define the types for your navigation stack
 export type RootStackParamList = {
@@ -22,7 +25,10 @@ export type RootStackParamList = {
   profileOverview: undefined;
   ProfilePersonal: undefined;
   ProfileEmployment: undefined;
+  ProfileCareer: undefined;
   MainTabs: undefined;
+  DirectoryScreen: undefined;
+  ProfileDocuments: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -74,6 +80,24 @@ const MainTabNavigator = () => {
           component={ProfilePersonal}
           options={{ headerShown: false }}
         />
+
+        <Stack.Screen 
+          name="ProfileCareer" 
+          component={ProfileCareer}
+          options={{ headerShown: false }}
+        />
+
+        <Stack.Screen 
+          name="ProfileDocuments" 
+          component={ProfileDocuments}
+          options={{ headerShown: false }}
+        />
+
+       <Stack.Screen 
+          name="DirectoryScreen" 
+          component={DirectoryScreen}
+          options={{ headerShown: false}}
+        />   
 
         <Stack.Screen 
           name="ProfileEmployment" 

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform,Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 //import DateTimePicker from '@react-native-community/datetimepicker';
 import RequestLeaveForm, { LeaveFormData } from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
+import { useLeaveStore } from '../../store/leaveStore';
 
 interface LeaveRequest {
   id: string;
@@ -22,17 +23,11 @@ interface LeaveEntitlement {
   color: string;
 }
 
+
+
 const LeaveScreen = () => {
   // Form states
-  const [leaveType, setLeaveType] = useState('');
-  const [startDate, setStartDate] = useState(new Date());
-  const [endDate, setEndDate] = useState(new Date());
-  const [reason, setReason] = useState('');
-  const [showStartPicker, setShowStartPicker] = useState(false);
-  const [showEndPicker, setShowEndPicker] = useState(false);
-  const [leaveDuration, setLeaveDuration] = useState("Full Day");
   const [showForm, setShowForm] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
   const [selectedTab, setSelectedTab] = useState("Leave Status");
 
   // Leave entitlements data
@@ -79,6 +74,24 @@ const LeaveScreen = () => {
     },
   ]);
 
+  const tabsData = [
+    { 
+      name: "Leave Status", 
+      image: require('../../../../shared/assets/image/leave-status-overview.png'),
+      imageActive: require('../../../../shared/assets/image/leave-status-overview.png')
+    },
+    { 
+      name: "Leave Entitlement", 
+      image: require('../../../../shared/assets/image/leave-entitlement.png'),
+      imageActive: require('../../../../shared/assets/image/leave-entitlement.png')
+    },
+    { 
+      name: "Leave History", 
+      image: require('../../../../shared/assets/image/leave-history.png'),
+      imageActive: require('../../../../shared/assets/image/leave-history.png')
+    },
+  ];
+
   // Handle form submission from RequestLeaveForm component
   const handleLeaveSubmit = (leaveData: LeaveFormData) => {
     console.log('Leave submitted:', leaveData);
@@ -119,7 +132,6 @@ const LeaveScreen = () => {
   // Render Leave Status Content
   const renderLeaveStatus = () => (
     <>
-     
 
       {/* Apply Leave Button */}
       <TouchableOpacity
@@ -271,28 +283,34 @@ const LeaveScreen = () => {
         <TouchableOpacity onPress={() => setShowForm(false)}>
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Leave Management</Text>
+        <Text style={styles.headerTitle}>Leave Overview</Text>
         <View style={{ width: 24 }} />
       </View>
 
-      {/* Top Selection Tabs */}
+      {/* Top Selection Tabs with Icons */}
       <View style={styles.tabRow}>
-        {["Leave Status", "Leave Entitlement", "Leave History"].map((tab) => (
+        {tabsData.map((tab) => (
           <TouchableOpacity
-            key={tab}
+            key={tab.name}
             style={[
               styles.tabButton,
-              selectedTab === tab && styles.tabButtonActive,
+              selectedTab === tab.name && styles.tabButtonActive,
             ]}
-            onPress={() => setSelectedTab(tab)}
+            onPress={() => setSelectedTab(tab.name)}
           >
+            <Image
+              source={selectedTab === tab.name ? tab.imageActive : tab.image}
+              style={styles.tabImage}
+            />
+            
+            {/* Text */}
             <Text
               style={[
                 styles.tabText,
-                selectedTab === tab && styles.tabTextActive,
+                selectedTab === tab.name && styles.tabTextActive,
               ]}
             >
-              {tab}
+              {tab.name}
             </Text>
           </TouchableOpacity>
         ))}
@@ -323,7 +341,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e0e0e0',
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#ffff',
   },
@@ -347,16 +365,31 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
     borderRadius: 20,
     backgroundColor: "#f0f0f0",
-    alignItems: "center",
+    alignItems: "center",      // ← Centers icon and text horizontally
+    justifyContent: "center",  // ← Centers content vertically
+  },
+
+  tabIcon: {
+    marginBottom: 6,  // ← Space between icon and text
+  },
+
+  tabImage: {
+    width: 40,
+    height: 40,
+    marginBottom: 2,
+    resizeMode: 'contain',
+  },
+
+  tabText: {
+    color: "#666",
+    fontSize: 12,
+    fontWeight: "500",
+    textAlign: "center",  // ← Centers text
   },
   tabButtonActive: {
     backgroundColor: "#007AFF",
   },
-  tabText: {
-    color: "#333",
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  
   tabTextActive: {
     color: "#fff",
     fontWeight: "700",

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,} from 'react-native';
+import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Modal,FlatList} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -53,6 +53,7 @@ const announcements: Announcement[] = [
 export default function AnnouncementsCarousel() {
   const scrollViewRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [modalVisible, setModalVisible] = useState(false);
   const scrollX = useRef(new Animated.Value(0)).current;
 
   // Animated values for dots
@@ -108,7 +109,7 @@ export default function AnnouncementsCarousel() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.sectionTitle}>Announcements</Text>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => setModalVisible(true)}>
           <Text style={styles.viewAllText}>View All</Text>
         </TouchableOpacity>
       </View>
@@ -157,6 +158,37 @@ export default function AnnouncementsCarousel() {
           );
         })}
       </View>
+      {/* Modal for All Announcements */}
+      <Modal visible={modalVisible} animationType="slide">
+        <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: 50 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 20 }}>
+            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E3A8A' }}>All Announcements</Text>
+            <TouchableOpacity onPress={() => setModalVisible(false)}>
+              <Ionicons name="close" size={30} color="#1E3A8A" />
+            </TouchableOpacity>
+          </View>
+
+          <FlatList
+            data={announcements}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={{ paddingHorizontal: 20 }}
+            renderItem={({ item }) => (
+              <View style={[styles.card, { marginBottom: 12 }]}>
+                <View style={styles.cardContent}>
+                  <View style={[styles.iconContainer, { backgroundColor: item.color + '20' }]}>
+                    <Ionicons name={item.icon} size={40} color={item.color} />
+                  </View>
+                  <View style={styles.textContent}>
+                    <Text style={styles.cardTitle}>{item.title}</Text>
+                    <Text style={styles.cardDescription}>{item.description}</Text>
+                    <Text style={styles.dateText}>{item.date}</Text>
+                  </View>
+                </View>
+              </View>
+            )}
+          />
+        </View>
+      </Modal>
     </View>
   );
 }

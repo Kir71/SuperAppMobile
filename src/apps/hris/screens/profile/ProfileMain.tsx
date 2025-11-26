@@ -28,13 +28,13 @@ const profileSections = [
     title: 'Career', 
     icon: 'document-text-outline', 
     color: '#8B5CF6', 
-    screen: 'Documents' 
+    screen: 'ProfileCareer' 
   },
   { id: 5, 
     title: 'Documents', 
     icon: 'documents', 
     color: '#EF4444', 
-    screen: 'EmergencyContacts' 
+    screen: 'ProfileDocuments' 
   },
 ];
 

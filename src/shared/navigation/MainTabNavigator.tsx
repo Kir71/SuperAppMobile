@@ -13,7 +13,7 @@ export type MainTabParamList = {
   Notifications: undefined;
   Leave: undefined;
   StaffStatus: undefined;
-  DirectoryScreen: undefined;
+  //DirectoryScreen: undefined;
   ProfileMain: undefined;
 };
 
@@ -34,8 +34,6 @@ const MainTabNavigator = () => {
             iconName = focused ? 'calendar' : 'calendar-outline';
           } else if (route.name === 'StaffStatus') {
             iconName = focused ? 'people' : 'people-outline';
-          } else if (route.name === 'DirectoryScreen') {
-            iconName = focused ? 'book' : 'book-outline';
           } else if (route.name === 'ProfileMain') {
             iconName = focused ? 'person' : 'person-outline';
           }
@@ -76,11 +74,11 @@ const MainTabNavigator = () => {
         component={StaffStatusScreen}
         options={{ tabBarLabel: 'Staff Status' }}
       /> 
-    <Tab.Screen 
+     {/* <Tab.Screen 
         name="DirectoryScreen" 
         component={DirectoryScreen}
         options={{ tabBarLabel: 'Directory' }}
-      /> 
+      />   */}
       <Tab.Screen 
         name="ProfileMain" 
         component={ProfileMain}
