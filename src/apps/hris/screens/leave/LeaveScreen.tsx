@@ -1,78 +1,65 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform,Image, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator,Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-//import DateTimePicker from '@react-native-community/datetimepicker';
 import RequestLeaveForm, { LeaveFormData } from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { useLeaveStore } from '../../store/leaveStore';
+import { useAuthStore } from '../../store/authstores';
+import { useProfileStore } from '../../store/profileStores';
 
-interface LeaveRequest {
-  id: string;
-  type: string;
-  startDate: string;
-  endDate: string;
-  status: 'approved' | 'pending' | 'rejected';
-  days: number;
-}
-
-interface LeaveEntitlement {
-  type: string;
-  total: number;
-  used: number;
-  remaining: number;
-  color: string;
-}
-
-
+const LEAVE_TYPE_COLORS: Record<string, string> = {
+  'AL': '#007AFF',
+  'ML': '#FF9800',
+  'HL': '#F44336',
+  'CL': '#9C27B0',
+  'PAT': '#4CAF50',
+  'MAT': '#E91E63',
+  'HAJ': '#00BCD4',
+  'UL': '#FFC107',
+};
 
 const LeaveScreen = () => {
-  // Form states
   const [showForm, setShowForm] = useState(false);
   const [selectedTab, setSelectedTab] = useState("Leave Status");
+  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  // Leave entitlements data
-  const [entitlements] = useState<LeaveEntitlement[]>([
-    { type: 'Annual Leave', total: 14, used: 2, remaining: 12, color: '#007AFF' },
-    { type: 'Sick Leave', total: 14, used: 6, remaining: 8, color: '#FF9800' },
-    { type: 'Personal Leave', total: 5, used: 2, remaining: 3, color: '#4CAF50' },
-    { type: 'Emergency Leave', total: 3, used: 0, remaining: 3, color: '#F44336' },
-  ]);
+  const { user } = useAuthStore();
+  const { 
+    employee, 
+    loading: profileLoading, 
+    error: profileError,
+    fetchProfile 
+  } = useProfileStore();
 
-  // Leave history
-  const [leaveHistory] = useState<LeaveRequest[]>([
-    {
-      id: '1',
-      type: 'Annual Leave',
-      startDate: 'Dec 25, 2024',
-      endDate: 'Dec 26, 2024',
-      status: 'approved',
-      days: 2,
-    },
-    {
-      id: '2',
-      type: 'Sick Leave',
-      startDate: 'Nov 15, 2024',
-      endDate: 'Nov 15, 2024',
-      status: 'pending',
-      days: 1,
-    },
-    {
-      id: '3',
-      type: 'Personal Leave',
-      startDate: 'Oct 10, 2024',
-      endDate: 'Oct 11, 2024',
-      status: 'approved',
-      days: 2,
-    },
-    {
-      id: '4',
-      type: 'Annual Leave',
-      startDate: 'Sep 5, 2024',
-      endDate: 'Sep 8, 2024',
-      status: 'rejected',
-      days: 4,
-    },
-  ]);
+  const { 
+    leaveHistory,
+    isLoading: leaveHistoryLoading,
+    error: leaveHistoryError,
+    fetchLeaveHistory,
+    submitLeaveRequest,
+  } = useLeaveStore();
+
+  useEffect(() => {
+    // Fetch profile data which includes leave entitlements and balances
+    fetchProfile();
+    
+    // Fetch leave history separately
+    if (user?.userId) {
+      const userIdNum = parseInt(user.userId, 10);
+      fetchLeaveHistory(userIdNum);
+    }
+  }, [user?.userId]);
+
+  // Get leave data from profile
+  const leaveBalances = employee?.leaveBalances || [];
+  const leaveEntitlements = employee?.leaveEntitlements || [];
+
+  // Get current year balances
+  const getCurrentYearBalances = () => {
+    return leaveBalances.find(balance => balance.year === selectedYear) || 
+           leaveBalances[0] || 
+           null;
+  };
 
   const tabsData = [
     { 
@@ -92,182 +79,388 @@ const LeaveScreen = () => {
     },
   ];
 
-  // Handle form submission from RequestLeaveForm component
-  const handleLeaveSubmit = (leaveData: LeaveFormData) => {
-    console.log('Leave submitted:', leaveData);
-    
-    Alert.alert(
-      'Success',
-      'Leave request submitted successfully!',
-      [{ text: 'OK', onPress: () => setShowForm(false) }]
-    );
-
-    // Here you would typically send the data to your API
-    // Example: await submitLeaveRequest(leaveData);
-  };
-
-  // Handle closing the form
-  const handleCloseForm = () => {
-    setShowForm(false);
-  };
- 
-
-  const getStatusColor = (status: LeaveRequest['status']) => {
-    switch (status) {
-      case 'approved':
-        return '#4CAF50';
-      case 'pending':
-        return '#FF9800';
-      case 'rejected':
-        return '#F44336';
-      default:
-        return '#999';
+  const handleLeaveSubmit = async (leaveData: LeaveFormData) => {
+    try {
+      await submitLeaveRequest(leaveData);
+      
+      Alert.alert(
+        'Success',
+        'Leave request submitted successfully!',
+        [{ text: 'OK', onPress: () => setShowForm(false) }]
+      );
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        'Failed to submit leave request. Please try again.',
+        [{ text: 'OK' }]
+      );
     }
   };
 
-  const getStatusText = (status: LeaveRequest['status']) => {
+  const handleCloseForm = () => {
+    setShowForm(false);
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'approved': return '#4CAF50';
+      case 'pending': return '#FF9800';
+      case 'rejected': return '#F44336';
+      default: return '#999';
+    }
+  };
+
+  const getStatusText = (status: string) => {
     return status.charAt(0).toUpperCase() + status.slice(1);
   };
 
   // Render Leave Status Content
-  const renderLeaveStatus = () => (
-    <>
+  const renderLeaveStatus = () => {
+    const currentYearBalances = getCurrentYearBalances();
 
-      {/* Apply Leave Button */}
-      <TouchableOpacity
-        style={styles.applyButton}
-        onPress={() => setShowForm(true)}
-      >
-        <Ionicons name="add-circle-outline" size={24} color="#fff" />
-        <Text style={styles.applyButtonText}>Apply for Leave</Text>
-      </TouchableOpacity>
+    if (profileLoading) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+          <Text style={styles.loadingText}>Loading leave data...</Text>
+        </View>
+      );
+    }
 
-      {/* Recent Leave Requests */}
-      <View style={styles.historyCard}>
-        <Text style={styles.sectionTitle}>Recent Requests</Text>
-
-        {leaveHistory.slice(0, 2).map((leave) => (
-          <View key={leave.id} style={styles.leaveItem}>
-            <View style={styles.leaveInfo}>
-              <Text style={styles.leaveType}>{leave.type}</Text>
-              <Text style={styles.leaveDates}>
-                {leave.startDate} - {leave.endDate}
-              </Text>
-              <Text style={styles.leaveDays}>{leave.days} day(s)</Text>
-            </View>
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: getStatusColor(leave.status) + '20' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusText,
-                  { color: getStatusColor(leave.status) },
-                ]}
-              >
-                {getStatusText(leave.status)}
-              </Text>
+    return (
+      <>
+        {/* Summary Card */}
+        {currentYearBalances && (
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryTitle}>Leave Summary {selectedYear}</Text>
+            <View style={styles.summaryStats}>
+              <View style={styles.summaryItem}>
+                <Text style={styles.summaryValue}>{currentYearBalances.total_entitled_days}</Text>
+                <Text style={styles.summaryLabel}>Total Entitled</Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryValue, { color: '#FF9800' }]}>
+                  {currentYearBalances.total_used_days}
+                </Text>
+                <Text style={styles.summaryLabel}>Used</Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryItem}>
+                <Text style={[styles.summaryValue, { color: '#4CAF50' }]}>
+                  {currentYearBalances.total_balance_days}
+                </Text>
+                <Text style={styles.summaryLabel}>Remaining</Text>
+              </View>
             </View>
           </View>
-        ))}
-      </View>
-    </>
-  );
+        )}
+
+        {/* Apply Leave Button */}
+        <TouchableOpacity
+          style={styles.applyButton}
+          onPress={() => setShowForm(true)}
+        >
+          <Ionicons name="add-circle-outline" size={24} color="#fff" />
+          <Text style={styles.applyButtonText}>Apply for Leave</Text>
+        </TouchableOpacity>
+
+        {/* Recent Leave Requests */}
+        <View style={styles.historyCard}>
+          <Text style={styles.sectionTitle}>Recent Requests</Text>
+
+          {leaveHistory.length === 0 ? (
+            <Text style={styles.emptyText}>No leave requests yet</Text>
+          ) : (
+            leaveHistory.slice(0, 2).map((leave) => (
+              <View key={leave.id} style={styles.leaveItem}>
+                <View style={styles.leaveInfo}>
+                  <Text style={styles.leaveType}>{leave.type}</Text>
+                  <Text style={styles.leaveDates}>
+                    {leave.startDate} - {leave.endDate}
+                  </Text>
+                  <Text style={styles.leaveDays}>{leave.days} day(s)</Text>
+                </View>
+                <View
+                  style={[
+                    styles.statusBadge,
+                    { backgroundColor: getStatusColor(leave.status) + '20' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.statusText,
+                      { color: getStatusColor(leave.status) },
+                    ]}
+                  >
+                    {getStatusText(leave.status)}
+                  </Text>
+                </View>
+              </View>
+            ))
+          )}
+        </View>
+      </>
+    );
+  };
 
   // Render Leave Entitlement Content
-  const renderLeaveEntitlement = () => (
-    <View style={styles.entitlementContainer}>
-      <Text style={styles.sectionTitle}>Your Leave Entitlements</Text>
-      
-      {entitlements.map((item, index) => (
-        <View key={index} style={styles.entitlementCard}>
-          <View style={styles.entitlementHeader}>
-            <Text style={styles.entitlementType}>{item.type}</Text>
-            <Text style={[styles.entitlementRemaining, { color: item.color }]}>
-              {item.remaining} days left
-            </Text>
-          </View>
+  const renderLeaveEntitlement = () => {
+    if (profileLoading && leaveBalances.length === 0) {
+      return (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+          <Text style={styles.loadingText}>Loading entitlements...</Text>
+        </View>
+      );
+    }
 
-          {/* Progress Bar */}
-          <View style={styles.progressBarContainer}>
-            <View 
-              style={[
-                styles.progressBar, 
-                { 
-                  width: `${(item.used / item.total) * 100}%`,
-                  backgroundColor: item.color 
-                }
-              ]} 
-            />
-          </View>
+    if (profileError) {
+      return (
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={48} color="#F44336" />
+          <Text style={styles.errorText}>{profileError}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => fetchProfile()}
+          >
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
 
-          {/* Stats Row */}
-          <View style={styles.entitlementStats}>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Total</Text>
-              <Text style={styles.statValue}>{item.total}</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Used</Text>
-              <Text style={[styles.statValue, { color: item.color }]}>{item.used}</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statLabel}>Remaining</Text>
-              <Text style={[styles.statValue, { color: item.color }]}>{item.remaining}</Text>
-            </View>
+    const currentYearBalances = getCurrentYearBalances();
+
+    if (!currentYearBalances || currentYearBalances.balances_array.length === 0) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="document-outline" size={48} color="#999" />
+          <Text style={styles.emptyText}>No leave entitlements found for {selectedYear}</Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.entitlementContainer}>
+        <View style={styles.yearSelectorContainer}>
+          <Text style={styles.sectionTitle}>Leave Entitlements</Text>
+          <View style={styles.yearSelector}>
+            {leaveBalances.map((yearData) => (
+              <TouchableOpacity
+                key={yearData.year}
+                style={[
+                  styles.yearButton,
+                  selectedYear === yearData.year && styles.yearButtonActive
+                ]}
+                onPress={() => setSelectedYear(yearData.year)}
+              >
+                <Text style={[
+                  styles.yearButtonText,
+                  selectedYear === yearData.year && styles.yearButtonTextActive
+                ]}>
+                  {yearData.year}
+                </Text>
+              </TouchableOpacity>
+            ))}
           </View>
         </View>
-      ))}
-    </View>
-  );
+        
+        {currentYearBalances.balances_array.map((balance) => {
+          const color = LEAVE_TYPE_COLORS[balance.leave_type_code] || '#999';
+          const usagePercentage = balance.entitled_days > 0 
+            ? (balance.used_days / balance.entitled_days) * 100 
+            : 0;
+
+          return (
+            <View key={balance.id} style={styles.entitlementCard}>
+              <View style={styles.entitlementHeader}>
+                <View>
+                  <Text style={styles.entitlementType}>{balance.leave_type_name}</Text>
+                  <Text style={styles.entitlementCode}>({balance.leave_type_code})</Text>
+                </View>
+                <Text style={[styles.entitlementRemaining, { color }]}>
+                  {balance.balance_days} days left
+                </Text>
+              </View>
+
+              {/* Progress Bar */}
+              <View style={styles.progressBarContainer}>
+                <View 
+                  style={[
+                    styles.progressBar, 
+                    { 
+                      width: `${usagePercentage}%`,
+                      backgroundColor: color 
+                    }
+                  ]} 
+                />
+              </View>
+
+              {/* Stats Row */}
+              <View style={styles.entitlementStats}>
+                <View style={styles.statItem}>
+                  <Text style={styles.statLabel}>Entitled</Text>
+                  <Text style={styles.statValue}>{balance.entitled_days}</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statLabel}>Used</Text>
+                  <Text style={[styles.statValue, { color }]}>
+                    {balance.used_days}
+                  </Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statLabel}>Balance</Text>
+                  <Text style={[styles.statValue, { color }]}>
+                    {balance.balance_days}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Additional Info */}
+              <View style={styles.entitlementFooter}>
+                {balance.requires_medical_cert && (
+                  <View style={styles.infoChip}>
+                    <Ionicons name="medical" size={12} color="#666" />
+                    <Text style={styles.infoChipText}>MC Required</Text>
+                  </View>
+                )}
+                {balance.is_paid && (
+                  <View style={styles.infoChip}>
+                    <Ionicons name="cash-outline" size={12} color="#666" />
+                    <Text style={styles.infoChipText}>Paid Leave</Text>
+                  </View>
+                )}
+                <View style={styles.infoChip}>
+                  <Ionicons name="calendar-outline" size={12} color="#666" />
+                  <Text style={styles.infoChipText}>Max {balance.max_consecutive_days} days</Text>
+                </View>
+              </View>
+            </View>
+          );
+        })}
+
+        {/* Last Updated */}
+        <Text style={styles.lastUpdated}>
+          Last updated: {new Date(currentYearBalances.last_calculated_at).toLocaleString()}
+        </Text>
+      </View>
+    );
+  };
+
+   // Helper function to get leave type details
+  const getLeaveTypeDetails = (leaveTypeCode: string) => {
+    const currentYearBalances = getCurrentYearBalances();
+    if (!currentYearBalances) return null;
+    
+    return currentYearBalances.balances_array.find(
+      balance => balance.leave_type_code === leaveTypeCode
+    );
+  };
 
   // Render Leave History Content
-  const renderLeaveHistory = () => (
-    <View style={styles.historyContainer}>
-      <Text style={styles.sectionTitle}>Leave History</Text>
+  const renderLeaveHistory = () => {
+    // Get all years for the year selector
+    const availableYears = leaveBalances.map(balance => balance.year);
+    
+    return (
+      <View style={styles.historyContainer}>
+        <View style={styles.historyHeader}>
+          <Text style={styles.sectionTitle}>Leave History</Text>
       
-      {leaveHistory.map((leave) => (
-        <View key={leave.id} style={styles.historyItemCard}>
-          <View style={styles.historyItemHeader}>
-            <Text style={styles.historyItemType}>{leave.type}</Text>
-            <View
-              style={[
-                styles.statusBadge,
-                { backgroundColor: getStatusColor(leave.status) + '20' },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.statusText,
-                  { color: getStatusColor(leave.status) },
-                ]}
-              >
-                {getStatusText(leave.status)}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.historyItemDetails}>
-            <View style={styles.historyDetailRow}>
-              <Ionicons name="calendar-outline" size={16} color="#666" />
-              <Text style={styles.historyDetailText}>
-                {leave.startDate} - {leave.endDate}
-              </Text>
-            </View>
-            <View style={styles.historyDetailRow}>
-              <Ionicons name="time-outline" size={16} color="#666" />
-              <Text style={styles.historyDetailText}>{leave.days} day(s)</Text>
-            </View>
-          </View>
+          {}
         </View>
-      ))}
-    </View>
-  );
+        
+        {leaveHistoryLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#007AFF" />
+            <Text style={styles.loadingText}>Loading history...</Text>
+          </View>
+        ) : leaveHistory.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Ionicons name="time-outline" size={48} color="#999" />
+            <Text style={styles.emptyText}>No leave history found</Text>
+          </View>
+        ) : (
+          leaveHistory.map((leave) => {
+            // Get leave type details from entitlements
+            const leaveTypeDetails = getLeaveTypeDetails(leave.type);
+            const color = LEAVE_TYPE_COLORS[leave.type] || '#999';
+            
+            return (
+              <View key={leave.id} style={styles.historyItemCard}>
+                <View style={styles.historyItemHeader}>
+                  <View style={styles.historyItemTitleContainer}>
+                    <View style={[styles.leaveTypeIndicator, { backgroundColor: color }]} />
+                    <View>
+                      <Text style={styles.historyItemType}>
+                        {leaveTypeDetails?.leave_type_name || leave.type}
+                      </Text>
+                      <Text style={styles.historyItemCode}>({leave.type})</Text>
+                    </View>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: getStatusColor(leave.status) + '20' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        { color: getStatusColor(leave.status) },
+                      ]}
+                    >
+                      {getStatusText(leave.status)}
+                    </Text>
+                  </View>
+                </View>
 
-  // Request Leave Form
-   if (showForm) {
+                <View style={styles.historyItemDetails}>
+                  <View style={styles.historyDetailRow}>
+                    <Ionicons name="calendar-outline" size={16} color="#666" />
+                    <Text style={styles.historyDetailText}>
+                      {leave.startDate} - {leave.endDate}
+                    </Text>
+                  </View>
+                  <View style={styles.historyDetailRow}>
+                    <Ionicons name="time-outline" size={16} color="#666" />
+                    <Text style={styles.historyDetailText}>{leave.days} day(s)</Text>
+                  </View>
+                  
+                  {/* Show entitlement details if available */}
+                  {leaveTypeDetails && (
+                    <View style={styles.historyEntitlementInfo}>
+                      {leaveTypeDetails.is_paid && (
+                        <View style={styles.historyInfoChip}>
+                          <Ionicons name="cash-outline" size={12} color="#4CAF50" />
+                          <Text style={styles.historyInfoChipText}>Paid</Text>
+                        </View>
+                      )}
+                      {leaveTypeDetails.requires_medical_cert && (
+                        <View style={styles.historyInfoChip}>
+                          <Ionicons name="medical" size={12} color="#FF9800" />
+                          <Text style={styles.historyInfoChipText}>MC Required</Text>
+                        </View>
+                      )}
+                      <View style={styles.historyInfoChip}>
+                        <Ionicons name="albums-outline" size={12} color="#666" />
+                        <Text style={styles.historyInfoChipText}>
+                          Max {leaveTypeDetails.max_consecutive_days} days
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              </View>
+            );
+          })
+        )}
+      </View>
+    );
+  };
+
+  if (showForm) {
     return (
       <RequestLeaveForm 
         onClose={handleCloseForm}
@@ -276,7 +469,6 @@ const LeaveScreen = () => {
     );
   }
 
-  // Main Screen
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -287,7 +479,6 @@ const LeaveScreen = () => {
         <View style={{ width: 24 }} />
       </View>
 
-      {/* Top Selection Tabs with Icons */}
       <View style={styles.tabRow}>
         {tabsData.map((tab) => (
           <TouchableOpacity
@@ -302,8 +493,6 @@ const LeaveScreen = () => {
               source={selectedTab === tab.name ? tab.imageActive : tab.image}
               style={styles.tabImage}
             />
-            
-            {/* Text */}
             <Text
               style={[
                 styles.tabText,
@@ -316,7 +505,6 @@ const LeaveScreen = () => {
         ))}
       </View>
 
-      {/* Conditional Rendering Based on Selected Tab */}
       <ScrollView style={styles.content}>
         {selectedTab === "Leave Status" && renderLeaveStatus()}
         {selectedTab === "Leave Entitlement" && renderLeaveEntitlement()}
@@ -361,40 +549,33 @@ const styles = StyleSheet.create({
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     marginHorizontal: 5,
-    borderRadius: 20,
+    borderRadius: 8,
     backgroundColor: "#f0f0f0",
-    alignItems: "center",      // ← Centers icon and text horizontally
-    justifyContent: "center",  // ← Centers content vertically
+    alignItems: "center",
+    justifyContent: "center",
   },
-
-  tabIcon: {
-    marginBottom: 6,  // ← Space between icon and text
-  },
-
   tabImage: {
     width: 40,
     height: 40,
     marginBottom: 2,
     resizeMode: 'contain',
   },
-
   tabText: {
     color: "#666",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "500",
-    textAlign: "center",  // ← Centers text
+    textAlign: "center",
   },
   tabButtonActive: {
     backgroundColor: "#007AFF",
   },
-  
   tabTextActive: {
     color: "#fff",
     fontWeight: "700",
   },
-  balanceCard: {
+  summaryCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
     padding: 20,
@@ -405,29 +586,35 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
-  sectionTitle: {
-    fontSize: 18,
+  summaryTitle: {
+    fontSize: 16,
     fontWeight: '600',
     color: '#333',
     marginBottom: 15,
   },
-  balanceContainer: {
+  summaryStats: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-  },
-  balanceItem: {
     alignItems: 'center',
   },
-  balanceNumber: {
-    fontSize: 32,
+  summaryItem: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  summaryValue: {
+    fontSize: 28,
     fontWeight: 'bold',
     color: '#007AFF',
   },
-  balanceLabel: {
+  summaryLabel: {
     fontSize: 12,
     color: '#666',
     marginTop: 5,
-    textAlign: 'center',
+  },
+  summaryDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: '#e0e0e0',
   },
   applyButton: {
     flexDirection: 'row',
@@ -494,7 +681,36 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  // Entitlement Styles
+  yearSelectorContainer: {
+    marginBottom: 20,
+  },
+  yearSelector: {
+    flexDirection: 'row',
+    marginTop: 10,
+    gap: 10,
+  },
+  yearButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    backgroundColor: '#f0f0f0',
+  },
+  yearButtonActive: {
+    backgroundColor: '#007AFF',
+  },
+  yearButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  yearButtonTextActive: {
+    color: '#fff',
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+  },
   entitlementContainer: {
     flex: 1,
   },
@@ -513,12 +729,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 12,
   },
   entitlementType: {
     fontSize: 16,
     fontWeight: '600',
     color: '#333',
+  },
+  entitlementCode: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
   },
   entitlementRemaining: {
     fontSize: 14,
@@ -538,6 +759,7 @@ const styles = StyleSheet.create({
   entitlementStats: {
     flexDirection: 'row',
     justifyContent: 'space-around',
+    marginBottom: 15,
   },
   statItem: {
     alignItems: 'center',
@@ -552,9 +774,40 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
   },
-  // History Styles
+  entitlementFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 15,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  infoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f5',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    gap: 4,
+  },
+  infoChipText: {
+    fontSize: 11,
+    color: '#666',
+  },
+  lastUpdated: {
+    fontSize: 12,
+    color: '#999',
+    textAlign: 'center',
+    marginTop: 10,
+    fontStyle: 'italic',
+  },
   historyContainer: {
     flex: 1,
+  },
+  historyHeader: {
+    marginBottom: 15,
   },
   historyItemCard: {
     backgroundColor: '#fff',
@@ -578,6 +831,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
   },
+  historyItemCode: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
+  },
   historyItemDetails: {
     gap: 8,
   },
@@ -590,137 +848,95 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
   },
-  // Form Styles
-  formContainer: {
-    flex: 1,
-    padding: 20,
+   historyItemTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  section: {
-    marginBottom: 20,
+  leaveTypeIndicator: {
+    width: 4,
+    height: 40,
+    borderRadius: 2,
   },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 10,
-  },
-  rowContainer: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 20,
-  },
-  durationRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-  durationChip: {
-    flex: 1,
-    paddingVertical: 10,
-    marginRight: 8,
-    borderRadius: 10,
-    backgroundColor: "#f2f2f2",
-    alignItems: "center",
-  },
-  durationChipSelected: {
-    backgroundColor: "#007AFF",
-  },
-  durationChipText: {
-    color: "#333",
-    fontSize: 14,
-    fontWeight: "500",
-  },
-  durationChipTextSelected: {
-    color: "#fff",
-    fontWeight: "600",
-  },
-  dropdownButton: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    padding: 15,
-    borderRadius: 10,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  dropdownButtonText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  dropdownList: {
-    backgroundColor: "#fff",
-    borderWidth: 1,
-    borderColor: "#e0e0e0",
-    borderRadius: 10,
+  historyEntitlementInfo: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
     marginTop: 8,
-    overflow: "hidden",
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
   },
-  dropdownItem: {
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f0f0f0",
-  },
-  dropdownItemText: {
-    fontSize: 16,
-    color: "#333",
-  },
-  dateButton: {
+  historyInfoChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
-    padding: 15,
+    backgroundColor: '#f8f8f8',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
+    gap: 4,
   },
-  dateText: {
-    fontSize: 16,
-    color: '#333',
-    marginLeft: 10,
+  historyInfoChipText: {
+    fontSize: 11,
+    color: '#666',
   },
-  daysContainer: {
-    flexDirection: 'row',
+   yearButtonSmall: {
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: '#f0f0f0',
+  },
+  yearButtonTextSmall: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#666',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#f0f8ff',
-    padding: 15,
-    borderRadius: 10,
+    padding: 40,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#F44336',
+    textAlign: 'center',
+    marginTop: 10,
     marginBottom: 20,
   },
-  daysLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-  },
-  daysValue: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#007AFF',
-  },
-  textArea: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
-    borderRadius: 10,
-    padding: 15,
-    fontSize: 16,
-    minHeight: 100,
-  },
-  submitButton: {
+  retryButton: {
     backgroundColor: '#007AFF',
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 10,
-    marginBottom: 30,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
   },
-  submitButtonText: {
+  retryButtonText: {
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#999',
+    textAlign: 'center',
+    marginTop: 10,
   },
 });
 

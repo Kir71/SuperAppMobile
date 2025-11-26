@@ -132,6 +132,125 @@ interface SystemAccess {
   role_description: string;
 }
 
+// --- Career History ---
+interface CareerHistory {
+  id: number;
+  employee_id: number;
+  position: string;
+  department: string;
+  start_date: string;
+  end_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// --- Education History ---
+interface EducationHistory {
+  id: number;
+  employee_id: number;
+  institution: string;
+  qualification: string;
+  level: string;
+  start_date: string;
+  end_date: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// --- Family Members ---
+interface FamilyMember {
+  id: number;
+  employee_id: number;
+  name: string;
+  relationship: string;
+  date_of_birth: string;
+  contact_no: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// --- Work Model Assignments ---
+interface WorkModelAssignment {
+  id: number;
+  employee_id: number;
+  work_model_id: number;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// --- Leave Entitlements ---
+interface LeaveEntitlementDetails {
+  leave_type_id: number;
+  leave_type_name: string;
+  is_paid: boolean;
+  max_consecutive_days: number;
+  requires_medical_cert: boolean;
+  entitled_days: number;
+}
+
+interface LeaveEntitlementArrayItem {
+  id: number;
+  leave_type_id: number;
+  leave_type_code: string;
+  leave_type_name: string;
+  is_paid: boolean;
+  max_consecutive_days: number;
+  requires_medical_cert: boolean;
+  entitled_days: number;
+  created_at: string;
+  updated_at: string;
+  created_by: number;
+  updated_by: number;
+}
+
+interface LeaveEntitlementYear {
+  year: number;
+  entitlements: Record<string, LeaveEntitlementDetails>;
+  entitlements_array: LeaveEntitlementArrayItem[];
+  total_entitled_days: number;
+}
+
+// --- Leave Balances ---
+interface LeaveBalanceDetails {
+  leave_type_id: number;
+  leave_type_name: string;
+  is_paid: boolean;
+  max_consecutive_days: number;
+  requires_medical_cert: boolean;
+  entitled_days: number;
+  used_days: number;
+  balance_days: number;
+}
+
+interface LeaveBalanceArrayItem {
+  id: number;
+  leave_type_id: number;
+  leave_type_code: string;
+  leave_type_name: string;
+  is_paid: boolean;
+  max_consecutive_days: number;
+  requires_medical_cert: boolean;
+  entitled_days: number;
+  used_days: number;
+  balance_days: number;
+  last_calculated_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface LeaveBalanceYear {
+  year: number;
+  balances: Record<string, LeaveBalanceDetails>;
+  balances_array: LeaveBalanceArrayItem[];
+  total_entitled_days: number;
+  total_used_days: number;
+  total_balance_days: number;
+  last_calculated_at: string;
+}
+
 interface Employee {
   basicInfo: BasicInfo;
   personalInfo: PersonalInfo;
@@ -139,6 +258,12 @@ interface Employee {
   documents: any[]; // You can create a Document interface if needed
   emergencyContacts: any[]; // You can create an EmergencyContact interface if needed
   systemAccess: SystemAccess;
+  careerHistory: CareerHistory[];
+  educationHistory: EducationHistory[];
+  familyMembers: FamilyMember[];
+  workModelAssignments: WorkModelAssignment[];
+  leaveEntitlements: LeaveEntitlementYear[];
+  leaveBalances: LeaveBalanceYear[];
 }
 
 interface ProfileState {
@@ -147,9 +272,12 @@ interface ProfileState {
   error: string | null;
   fetchProfile: () => Promise<void>;
   clearProfile: () => void;
+  getLeaveBalances: () => LeaveBalanceYear[];
+  getLeaveEntitlements: () => LeaveEntitlementYear[];
+  getCurrentYearBalance: () => LeaveBalanceYear | null;
 }
 
-export const useProfileStore = create<ProfileState>((set) => ({
+export const useProfileStore = create<ProfileState>((set,get) => ({
   employee: null,
   loading: false,
   error: null,
@@ -186,4 +314,28 @@ export const useProfileStore = create<ProfileState>((set) => ({
   },
 
   clearProfile: () => set({ employee: null, error: null, loading: false }),
+
+  // Helper method to get leave balances
+  getLeaveBalances: () => {
+    const employee = get().employee;
+    return employee?.leaveBalances || [];
+  },
+
+  // Helper method to get leave entitlements
+  getLeaveEntitlements: () => {
+    const employee = get().employee;
+    return employee?.leaveEntitlements || [];
+  },
+
+  // Helper method to get current year balance
+  getCurrentYearBalance: () => {
+    const employee = get().employee;
+    const currentYear = new Date().getFullYear();
+    
+    if (!employee?.leaveBalances) return null;
+    
+    return employee.leaveBalances.find(balance => balance.year === currentYear) || 
+           employee.leaveBalances[0] || 
+           null;
+  },
 }));

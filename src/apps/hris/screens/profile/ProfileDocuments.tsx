@@ -1,75 +1,182 @@
 // Documents.tsx
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Ionicons } from "@expo/vector-icons";
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useProfileStore } from '../../store/profileStores';
 
+// Define Document type based on your API structure
 type Document = {
-  id: string;
-  type: string;
-  docNo: string;
-  fileName: string;
-  uploadedDate: string;
+  id: number;
+  employee_id: number;
+  document_type_id: number;
+  document_type?: string;
+  document_no: string;
+  file_name: string;
+  file_url: string;
+  uploaded_date: string;
+  expiry_date?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 const Documents = () => {
-  const [documents, setDocuments] = useState<Document[]>([
-    { 
-        id: '1', 
-        type: 'Passport', 
-        docNo: 'P123456', 
-        fileName: 'passport.pdf', 
-        uploadedDate: '2025-11-20' 
-    },
-    { 
-        id: '2', 
-        type: 'License', 
-        docNo: 'L987654', 
-        fileName: 'license.pdf', 
-        uploadedDate: '2025-11-21' 
-    },
-    { 
-        id: '3', 
-        type: 'ID Card', 
-        docNo: 'ID112233', 
-        fileName: 'idcard.pdf', 
-        uploadedDate: '2025-11-22' 
-    },
-  ]);
-
   const navigation = useNavigation();
+  const { employee, loading, error, fetchProfile } = useProfileStore();
+  
+  // Get documents from profile store
+  const documents = employee?.documents || [];
+
+  useEffect(() => {
+    // Fetch profile data if not already loaded
+    if (!employee) {
+      fetchProfile();
+    }
+  }, []);
+
   const handleView = (item: Document) => {
-    console.log('View document:', item.fileName);
-    // Implement your view logic here
+    console.log('View document:', item.file_name);
+    
+    if (item.file_url) {
+      // You can implement navigation to a document viewer or open URL
+      Alert.alert(
+        'View Document',
+        `Opening: ${item.file_name}`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { 
+            text: 'Open', 
+            onPress: () => {
+              // Implement your document viewing logic here
+              // For example: Linking.openURL(item.file_url)
+              console.log('Opening URL:', item.file_url);
+            }
+          }
+        ]
+      );
+    } else {
+      Alert.alert('Error', 'Document URL not available');
+    }
   };
 
-  const handleDelete = (id: string) => {
-    setDocuments(prev => prev.filter(doc => doc.id !== id));
+  const handleDelete = (id: number) => {
+    Alert.alert(
+      'Delete Document',
+      'Are you sure you want to delete this document?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive',
+          onPress: () => {
+            // Implement delete API call here
+            console.log('Delete document with ID:', id);
+            // After successful deletion, refresh profile
+            // await deleteDocumentAPI(id);
+            // fetchProfile();
+          }
+        }
+      ]
+    );
   };
 
-  const renderItem = ({ item }: { item: Document }) => (
-    <View style={styles.row}>
-      <Text style={[styles.cell, { flex: 2 }]}>{item.type}</Text>
-      <Text style={[styles.cell, { flex: 2 }]}>{item.docNo}</Text>
-      <Text style={[styles.cell, { flex: 3 }]}>{item.fileName}</Text>
-      <Text style={[styles.cell, { flex: 2 }]}>{item.uploadedDate}</Text>
-      <View style={[styles.cell, { flex: 2, flexDirection: 'row' }]}>
-        <TouchableOpacity style={styles.actionBtn} onPress={() => handleView(item)}>
-          <Text style={styles.actionText}>View</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[styles.actionBtn, { backgroundColor: '#F87171' }]} onPress={() => handleDelete(item.id)}>
-          <Text style={styles.actionText}>Delete</Text>
-        </TouchableOpacity>
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-MY', {
+      year: 'numeric',
+      month: 'short',
+      day: '2-digit'
+    });
+  };
+
+  const getDocumentIcon = (docType: string) => {
+    const type = docType?.toLowerCase() || '';
+    if (type.includes('passport')) return 'airplane-outline';
+    if (type.includes('license') || type.includes('licence')) return 'card-outline';
+    if (type.includes('id') || type.includes('identity')) return 'person-outline';
+    if (type.includes('certificate')) return 'ribbon-outline';
+    if (type.includes('contract')) return 'document-text-outline';
+    return 'document-outline';
+  };
+
+  const getDocumentColor = (docType: string) => {
+    const type = docType?.toLowerCase() || '';
+    if (type.includes('passport')) return '#3B82F6';
+    if (type.includes('license') || type.includes('licence')) return '#10B981';
+    if (type.includes('id') || type.includes('identity')) return '#8B5CF6';
+    if (type.includes('certificate')) return '#F59E0B';
+    if (type.includes('contract')) return '#EF4444';
+    return '#6B7280';
+  };
+
+  const renderItem = ({ item }: { item: Document }) => {
+    const iconName = getDocumentIcon(item.document_type || '');
+    const iconColor = getDocumentColor(item.document_type || '');
+    
+    return (
+      <View style={styles.card}>
+        {/* Header Row */}
+        <View style={styles.cardHeader}>
+          <View style={styles.typeContainer}>
+            <View style={[styles.iconContainer, { backgroundColor: iconColor + '15' }]}>
+              <Ionicons name={iconName as any} size={24} color={iconColor} />
+            </View>
+            <View style={styles.typeInfo}>
+              <Text style={styles.documentType}>{item.document_type || 'Document'}</Text>
+              <Text style={styles.documentNo}>No: {item.document_no || '-'}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* File Name Row */}
+        <View style={styles.fileNameContainer}>
+          <Ionicons name="document-text-outline" size={16} color="#6B7280" />
+          <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>
+        </View>
+
+        {/* Footer Row */}
+        <View style={styles.cardFooter}>
+          <View style={styles.dateContainer}>
+            <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
+            <Text style={styles.dateText}>
+              {formatDate(item.uploaded_date || item.created_at)}
+            </Text>
+          </View>
+
+          <View style={styles.actionButtons}>
+            <TouchableOpacity 
+              style={[styles.actionBtn, { backgroundColor: '#3B82F6' }]} 
+              onPress={() => handleView(item)}
+            >
+              <Ionicons name="eye-outline" size={16} color="#fff" />
+              <Text style={styles.actionText}>View</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={[styles.actionBtn, { backgroundColor: '#EF4444' }]} 
+              onPress={() => handleDelete(item.id)}
+            >
+              <Ionicons name="trash-outline" size={16} color="#fff" />
+              <Text style={styles.actionText}>Delete</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
+    );
+  };
+
+  const renderEmpty = () => (
+    <View style={styles.emptyContainer}>
+      <Ionicons name="folder-open-outline" size={80} color="#D1D5DB" />
+      <Text style={styles.emptyText}>No documents found</Text>
+      <Text style={styles.emptySubtext}>Your uploaded documents will appear here</Text>
     </View>
   );
 
   return (
-
-     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
-      
-      {/* FIXED: Header sits at TOP */}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
+      {/* Header */}
       <View style={styles.topHeader}>
         <TouchableOpacity 
           style={styles.backButton}
@@ -78,29 +185,61 @@ const Documents = () => {
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
 
-        <Text style={styles.headerTitleTop}>Documents</Text>
+        <Text style={styles.headerTitleTop}>My Documents</Text>
 
-        <View style={styles.backButton} />
-      </View>
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={[styles.row, styles.header]}>
-        <Text style={[styles.cell, { flex: 2, fontWeight: 'bold' }]}>Type of Docs</Text>
-        <Text style={[styles.cell, { flex: 2, fontWeight: 'bold' }]}>Document No.</Text>
-        <Text style={[styles.cell, { flex: 3, fontWeight: 'bold' }]}>File Name</Text>
-        <Text style={[styles.cell, { flex: 2, fontWeight: 'bold' }]}>Uploaded Date</Text>
-        <Text style={[styles.cell, { flex: 2, fontWeight: 'bold' }]}>Actions</Text>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => {
+            Alert.alert('Add Document', 'Document upload feature coming soon');
+          }}
+        >
+          <Ionicons name="add-circle-outline" size={28} color="#ffff" />
+        </TouchableOpacity>
       </View>
 
-      {/* List */}
-      <FlatList
-        data={documents}
-        keyExtractor={item => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={{ paddingBottom: 20 }}
-      />
-    </View>
-   </SafeAreaView>
+      {/* Loading State */}
+      {loading && documents.length === 0 ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#1E3A8A" />
+          <Text style={styles.loadingText}>Loading documents...</Text>
+        </View>
+      ) : error ? (
+        /* Error State */
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={64} color="#EF4444" />
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => fetchProfile()}
+          >
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        /* Documents List */
+        <View style={styles.container}>
+          {/* Document Count */}
+          {documents.length > 0 && (
+            <View style={styles.countContainer}>
+              <Ionicons name="documents-outline" size={20} color="#6B7280" />
+              <Text style={styles.countText}>
+                {documents.length} document{documents.length !== 1 ? 's' : ''} found
+              </Text>
+            </View>
+          )}
+
+          {/* List */}
+          <FlatList
+            data={documents}
+            keyExtractor={item => item.id.toString()}
+            renderItem={renderItem}
+            ListEmptyComponent={renderEmpty}
+            contentContainerStyle={{ paddingBottom: 20, flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+          />
+        </View>
+      )}
+    </SafeAreaView>
   );
 };
 
@@ -110,36 +249,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 16,
-    backgroundColor: '#fff',
+    backgroundColor: '#f5f5f5',
   },
-  row: {
-    flexDirection: 'row',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    alignItems: 'center',
-  },
-  cell: {
-    fontSize: 14,
-    color: '#111827',
-    paddingHorizontal: 4,
-  },
-  header: {
-    backgroundColor: '#F3F4F6',
-  },
-  actionBtn: {
-    backgroundColor: '#3B82F6',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  actionText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-
   topHeader: {
     backgroundColor: "#1E3A8A",
     flexDirection: 'row',
@@ -147,27 +258,184 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 15,
     paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 4,
   },
-
   backButton: { 
     width: 40, 
     height: 40, 
     justifyContent: 'center', 
     alignItems: 'center' 
   },
-
   headerTitleTop: { 
     fontSize: 22, 
     fontWeight: 'bold', 
     color: '#ffff' 
   },
-
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 20,
+  countContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 4,
+    gap: 8,
+  },
+  countText: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '600',
+  },
+  card: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  typeInfo: {
+    flex: 1,
+  },
+  documentType: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+    marginBottom: 2,
+  },
+  documentNo: {
+    fontSize: 12,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+  fileNameContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  fileName: {
+    flex: 1,
+    fontSize: 14,
+    color: '#374151',
+    fontWeight: '500',
+    lineHeight: 20,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  dateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  dateText: {
+    fontSize: 13,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 4,
+  },
+  actionText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+    backgroundColor: '#f5f5f5',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: '#6B7280',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+    backgroundColor: '#f5f5f5',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#EF4444',
+    textAlign: 'center',
+    marginTop: 12,
     marginBottom: 20,
+  },
+  retryButton: {
+    backgroundColor: '#1E3A8A',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 80,
+  },
+  emptyText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#6B7280',
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#9CA3AF',
+    marginTop: 8,
   },
 });

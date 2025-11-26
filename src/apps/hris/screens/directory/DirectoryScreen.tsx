@@ -30,7 +30,7 @@ const DirectoryScreen = () => {
       department: 'Engineering',
       email: 'john.smith@company.com',
       phone: '+1 234 567 8901',
-      avatar: 'https://i.pravatar.cc/150?img=1',
+      avatar: 'https://i.pravatar.cc/150?img=17',
     },
     {
       id: '2',
@@ -48,7 +48,7 @@ const DirectoryScreen = () => {
       department: 'Sales',
       email: 'mike.davis@company.com',
       phone: '+1 234 567 8903',
-      avatar: 'https://i.pravatar.cc/150?img=3',
+      avatar: 'https://i.pravatar.cc/150?img=33',
     },
     {
       id: '4',
