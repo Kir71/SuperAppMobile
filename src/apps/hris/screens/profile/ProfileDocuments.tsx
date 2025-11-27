@@ -1,26 +1,14 @@
 // Documents.tsx
 import React, { useState, useEffect } from 'react';
 import { Ionicons } from "@expo/vector-icons";
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, FlatList, StyleSheet, TouchableOpacity, ActivityIndicator, Alert,Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useProfileStore } from '../../store/profileStores';
+import type { Document } from '../../store/profileStores';
 
 // Define Document type based on your API structure
-type Document = {
-  id: number;
-  employee_id: number;
-  document_type_id: number;
-  document_type?: string;
-  document_no: string;
-  file_name: string;
-  file_url: string;
-  uploaded_date: string;
-  expiry_date?: string | null;
-  notes?: string | null;
-  created_at: string;
-  updated_at: string;
-};
+
 
 const Documents = () => {
   const navigation = useNavigation();
@@ -38,20 +26,34 @@ const Documents = () => {
 
   const handleView = (item: Document) => {
     console.log('View document:', item.file_name);
+    console.log('Document URL:', item.document_url);
     
-    if (item.file_url) {
+    if (item.document_url) {
       // You can implement navigation to a document viewer or open URL
       Alert.alert(
         'View Document',
-        `Opening: ${item.file_name}`,
+        `Opening: ${item.document_url}`,
         [
           { text: 'Cancel', style: 'cancel' },
+          // { 
+          //   text: 'Open', 
+          //   onPress: () => {
+          //     // Implement your document viewing logic here
+          //     // For example: Linking.openURL(item.file_url)
+          //     console.log('Opening URL:', item.document_url);
+          //   }
+          // }
           { 
             text: 'Open', 
-            onPress: () => {
-              // Implement your document viewing logic here
-              // For example: Linking.openURL(item.file_url)
-              console.log('Opening URL:', item.file_url);
+            onPress: async () => {
+              try {
+                // 👇 OPENING THE DOCUMENT URL
+                console.log('Opening URL:', item.document_url);
+                await Linking.openURL(item.document_url);
+              } catch (error) {
+                Alert.alert('Error', 'Unable to open document');
+                console.error('Error opening document:', error);
+              }
             }
           }
         ]
@@ -61,26 +63,6 @@ const Documents = () => {
     }
   };
 
-  const handleDelete = (id: number) => {
-    Alert.alert(
-      'Delete Document',
-      'Are you sure you want to delete this document?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Delete', 
-          style: 'destructive',
-          onPress: () => {
-            // Implement delete API call here
-            console.log('Delete document with ID:', id);
-            // After successful deletion, refresh profile
-            // await deleteDocumentAPI(id);
-            // fetchProfile();
-          }
-        }
-      ]
-    );
-  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -91,29 +73,42 @@ const Documents = () => {
     });
   };
 
-  const getDocumentIcon = (docType: string) => {
-    const type = docType?.toLowerCase() || '';
-    if (type.includes('passport')) return 'airplane-outline';
-    if (type.includes('license') || type.includes('licence')) return 'card-outline';
-    if (type.includes('id') || type.includes('identity')) return 'person-outline';
-    if (type.includes('certificate')) return 'ribbon-outline';
-    if (type.includes('contract')) return 'document-text-outline';
+   const getDocumentIcon = (docType: string) => {
+    const type = docType?.toUpperCase() || '';
+    if (type.includes('PASSPORT')) return 'airplane-outline';
+    if (type.includes('LICENSE') || type.includes('LICENCE')) return 'card-outline';
+    if (type.includes('ID') || type.includes('IDENTITY') || type.includes('IC')) return 'person-outline';
+    if (type.includes('CERTIFICATE') || type.includes('CERT')) return 'ribbon-outline';
+    if (type.includes('CONTRACT') || type.includes('EMPLOYMENT')) return 'document-text-outline';
+    if (type.includes('MEDICAL')) return 'medical-outline';
+    if (type.includes('EDUCATION')) return 'school-outline';
     return 'document-outline';
   };
 
   const getDocumentColor = (docType: string) => {
-    const type = docType?.toLowerCase() || '';
-    if (type.includes('passport')) return '#3B82F6';
-    if (type.includes('license') || type.includes('licence')) return '#10B981';
-    if (type.includes('id') || type.includes('identity')) return '#8B5CF6';
-    if (type.includes('certificate')) return '#F59E0B';
-    if (type.includes('contract')) return '#EF4444';
+    const type = docType?.toUpperCase() || '';
+    if (type.includes('PASSPORT')) return '#3B82F6';
+    if (type.includes('LICENSE') || type.includes('LICENCE')) return '#10B981';
+    if (type.includes('ID') || type.includes('IDENTITY') || type.includes('IC')) return '#8B5CF6';
+    if (type.includes('CERTIFICATE') || type.includes('CERT')) return '#F59E0B';
+    if (type.includes('CONTRACT') || type.includes('EMPLOYMENT')) return '#EF4444';
+    if (type.includes('MEDICAL')) return '#EC4899';
+    if (type.includes('EDUCATION')) return '#06B6D4';
     return '#6B7280';
+  };
+
+  const formatDocumentType = (docType: string) => {
+    // Convert EMPLOYMENT_CONTRACT to "Employment Contract"
+    return docType
+      .split('_')
+      .map(word => word.charAt(0) + word.slice(1).toLowerCase())
+      .join(' ');
   };
 
   const renderItem = ({ item }: { item: Document }) => {
     const iconName = getDocumentIcon(item.document_type || '');
     const iconColor = getDocumentColor(item.document_type || '');
+    const formattedType = formatDocumentType(item.document_type || 'Document');
     
     return (
       <View style={styles.card}>
@@ -136,12 +131,34 @@ const Documents = () => {
           <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>
         </View>
 
+         {/* File Info
+        <View style={styles.fileInfoContainer}>
+          <View style={styles.fileInfoChip}>
+            <Ionicons name="code-outline" size={12} color="#6B7280" />
+            <Text style={styles.fileInfoText}>{item.file_type.toUpperCase()}</Text>
+          </View>
+          <View style={styles.fileInfoChip}>
+            <Ionicons name="download-outline" size={12} color="#6B7280" />
+            <Text style={styles.fileInfoText}>
+              {(parseInt(item.file_size) / 1024).toFixed(2)} KB
+            </Text>
+          </View>
+          {item.expiry_date && (
+            <View style={styles.fileInfoChip}>
+              <Ionicons name="time-outline" size={12} color="#F59E0B" />
+              <Text style={styles.fileInfoText}>
+                Expires: {formatDate(item.expiry_date)}
+              </Text>
+            </View>
+          )}
+        </View> */}
+
         {/* Footer Row */}
         <View style={styles.cardFooter}>
           <View style={styles.dateContainer}>
             <Ionicons name="calendar-outline" size={14} color="#9CA3AF" />
             <Text style={styles.dateText}>
-              {formatDate(item.uploaded_date || item.created_at)}
+              {formatDate(item.uploaded_at || item.created_at)}
             </Text>
           </View>
 
@@ -152,13 +169,6 @@ const Documents = () => {
             >
               <Ionicons name="eye-outline" size={16} color="#fff" />
               <Text style={styles.actionText}>View</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={[styles.actionBtn, { backgroundColor: '#EF4444' }]} 
-              onPress={() => handleDelete(item.id)}
-            >
-              <Ionicons name="trash-outline" size={16} color="#fff" />
-              <Text style={styles.actionText}>Delete</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -187,14 +197,7 @@ const Documents = () => {
 
         <Text style={styles.headerTitleTop}>My Documents</Text>
 
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => {
-            Alert.alert('Add Document', 'Document upload feature coming soon');
-          }}
-        >
-          <Ionicons name="add-circle-outline" size={28} color="#ffff" />
-        </TouchableOpacity>
+        <View style={styles.backButton} />
       </View>
 
       {/* Loading State */}
@@ -349,6 +352,28 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     lineHeight: 20,
   },
+
+  fileInfoContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  fileInfoChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    gap: 4,
+  },
+  fileInfoText: {
+    fontSize: 11,
+    color: '#6B7280',
+    fontWeight: '500',
+  },
+
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -114,6 +114,34 @@ interface EmploymentInfo {
   manager_employee_no: string;
 }
 
+export interface Document {
+  id: number;
+  created_at: string;
+  updated_at: string;
+  created_by: number;
+  updated_by: number;
+  employee_id: number;
+  document_type: string;
+  document_no: string;
+  issue_date: string;
+  expiry_date: string | null;
+  document_url: string;
+  is_active: boolean;
+  version_number: number;
+  notes: string | null;
+  document_category: string;
+  file_name: string;
+  file_size: string;
+  file_type: string;
+  uploaded_by: number;
+  uploaded_at: string;
+  is_verified: boolean;
+  verified_by: number | null;
+  verified_at: string | null;
+  tags: string | null;
+  document_type_id: number | null;
+}
+
 interface SystemAccess {
   id: number;
   employee_id: number;
@@ -255,7 +283,7 @@ interface Employee {
   basicInfo: BasicInfo;
   personalInfo: PersonalInfo;
   employmentInfo: EmploymentInfo;
-  documents: any[]; // You can create a Document interface if needed
+  documents: Document[];
   emergencyContacts: any[]; // You can create an EmergencyContact interface if needed
   systemAccess: SystemAccess;
   careerHistory: CareerHistory[];
@@ -303,7 +331,6 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
         throw new Error('Employee data not found');
       }
 
-      //console.log("✅ Employee Data:", response);
 
       // Store the complete employee object
       set({ employee: response, loading: false });
