@@ -160,16 +160,39 @@ interface SystemAccess {
   role_description: string;
 }
 
-// --- Career History ---
-interface CareerHistory {
+
+export interface CareerHistory {
   id: number;
   employee_id: number;
-  position: string;
-  department: string;
+  company_id: number;
+  external_company_name: string | null;
+  job_title_id: number;
+  custom_job_title: string | null;
+  employment_type_id: number;
+  work_model_id: number | null;
+  department_id: number;
+  division_id: number;
+  branch_id: number;
   start_date: string;
   end_date: string | null;
-  created_at: string;
-  updated_at: string;
+  is_current: boolean;
+  is_internal: boolean;
+  responsibilities: string | null;
+  achievements: string | null;
+  reason_for_leaving: string | null;
+  company_name: string;
+  company_code: string;
+  job_title: string;
+  grade_level: string | null;
+  employment_type: string;
+  work_model: string | null;
+  work_model_code: string | null;
+  department_name: string;
+  department_code: string;
+  division_name: string;
+  division_code: string;
+  branch_name: string;
+  branch_code: string;
 }
 
 // --- Education History ---
@@ -279,6 +302,89 @@ interface LeaveBalanceYear {
   last_calculated_at: string;
 }
 
+// --- Birthday / Anniversary Interfaces ---
+export interface BirthdayPerson {
+  id: number;
+  employee_no: string;
+  first_name: string;
+  last_name: string;
+  dob: string;
+  img_url: string | null;
+  birth_month: string;
+  birth_day: string;
+  job_title: string;
+  branch_name: string;
+  department_name: string;
+  division_name: string;
+  region_name: string;
+  state_name: string;
+  days_until_birthday: number;
+  current_age: number;
+  next_birthday_date: string;
+}
+
+export interface BirthdayList {
+  count: number;
+  data: BirthdayPerson[];
+}
+
+export interface AnniversaryPerson {
+  id: number;
+  employee_no: string;
+  first_name: string;
+  last_name: string;
+  joined_date: string;
+  img_url: string | null;
+  joined_month: string;
+  joined_day: string;
+  job_title: string;
+  branch_name: string;
+  department_name: string;
+  division_name: string;
+  region_name: string;
+  state_name: string;
+  years_of_service: number;
+  days_until_anniversary: number;
+  next_anniversary_date: string;
+}
+
+export interface AnniversaryList {
+  count: number;
+  data: AnniversaryPerson[];
+}
+
+// --- Celebrations container ---
+export interface Celebrations {
+  birthdays: BirthdayList;
+  anniversaries: AnniversaryList;
+}
+
+// --- Announcements ---
+export interface AnnouncementItem {
+  id: number;
+  created_at: string;
+  updated_at: string;
+  created_by: number;
+  updated_by: number;
+  company_id: number;
+  title: string;
+  description: string;
+  img_url: string | null;
+  date_release: string;
+  date_expiry: string | null;
+  is_active: boolean;
+  priority_level: string;
+  target_audience: string;
+  company_name: string;
+  created_by_name: string;
+  seconds_since_release: string | null;
+}
+
+export interface AnnouncementList {
+  count: number;
+  data: AnnouncementItem[];
+}
+
 interface Employee {
   basicInfo: BasicInfo;
   personalInfo: PersonalInfo;
@@ -292,6 +398,8 @@ interface Employee {
   workModelAssignments: WorkModelAssignment[];
   leaveEntitlements: LeaveEntitlementYear[];
   leaveBalances: LeaveBalanceYear[];
+  celebrations: Celebrations; 
+  announcements: AnnouncementList;
 }
 
 interface ProfileState {

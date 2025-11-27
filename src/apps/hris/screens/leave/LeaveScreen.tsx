@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator,Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import RequestLeaveForm, { LeaveFormData } from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { useLeaveStore } from '../../store/leaveStore';
@@ -22,6 +23,7 @@ const LeaveScreen = () => {
   const [showForm, setShowForm] = useState(false);
   const [selectedTab, setSelectedTab] = useState("Leave Status");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const navigation = useNavigation();
 
   const { user } = useAuthStore();
   const { 
@@ -245,25 +247,7 @@ const LeaveScreen = () => {
       <View style={styles.entitlementContainer}>
         <View style={styles.yearSelectorContainer}>
           <Text style={styles.sectionTitle}>Leave Entitlements</Text>
-          <View style={styles.yearSelector}>
-            {leaveBalances.map((yearData) => (
-              <TouchableOpacity
-                key={yearData.year}
-                style={[
-                  styles.yearButton,
-                  selectedYear === yearData.year && styles.yearButtonActive
-                ]}
-                onPress={() => setSelectedYear(yearData.year)}
-              >
-                <Text style={[
-                  styles.yearButtonText,
-                  selectedYear === yearData.year && styles.yearButtonTextActive
-                ]}>
-                  {yearData.year}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          
         </View>
         
         {currentYearBalances.balances_array.map((balance) => {
@@ -367,7 +351,6 @@ const LeaveScreen = () => {
       <View style={styles.historyContainer}>
         <View style={styles.historyHeader}>
           <Text style={styles.sectionTitle}>Leave History</Text>
-      
           {}
         </View>
         
@@ -472,11 +455,14 @@ const LeaveScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => setShowForm(false)}>
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
+        <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.navigate('MainTabs' as never)}
+          >
+            <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Leave Overview</Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 22 }} />
       </View>
 
       <View style={styles.tabRow}>
@@ -536,6 +522,12 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 15,
+  },
+  backButton: { 
+    width: 40, 
+    height: 40, 
+    justifyContent: 'center', 
+    alignItems: 'center' 
   },
   tabRow: {
     flexDirection: "row",

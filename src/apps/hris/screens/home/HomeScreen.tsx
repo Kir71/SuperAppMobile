@@ -245,7 +245,7 @@ export default function HomePage() {
           
         </View>
         <View>
-          <UpcomingEvents data={upcomingBirthdays} scrollEnabled={false} />
+          <UpcomingEvents />
         </View>
        
 

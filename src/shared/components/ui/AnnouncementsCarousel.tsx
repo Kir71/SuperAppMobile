@@ -1,54 +1,12 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Modal,FlatList} from 'react-native';
+import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Modal,FlatList,ActivityIndicator} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useProfileStore } from '../../../apps/hris/store/profileStores';
+import type { AnnouncementItem } from '../../../apps/hris/store/profileStores';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width - 60;
-const CARD_MARGIN = 10;
-
-interface Announcement {
-  id: string;
-  title: string;
-  description: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  date: string;
-}
-
-const announcements: Announcement[] = [
-  { 
-    id: '1', 
-    title: 'Company Holiday', 
-    description: 'Office will be closed on December 25th for Christmas celebration.', 
-    icon: 'calendar', 
-    color: '#F59E0B', 
-    date: 'Dec 20, 2024' 
-  },
-  { 
-    id: '2',
-     title: 'New Policy Update', 
-     description: 'Updated remote work policy effective January 1st, 2025.', 
-     icon: 'document-text', 
-     color: '#1E3A8A', 
-     date: 'Dec 18, 2024'   
-  },
-  { 
-    id: '3', 
-    title: 'Team Building Event', 
-    description: 'Join us for the annual team building event next month!', 
-    icon: 'people', 
-    color: '#10B981', 
-    date: 'Dec 15, 2024' 
-  },
-  { 
-    id: '4', 
-    title: 'System Maintenance', 
-    description: 'Scheduled maintenance on Saturday, 2:00 AM - 6:00 AM.', 
-    icon: 'construct', 
-    color: '#EF4444', 
-    date: 'Dec 22, 2024' 
-  },
-];
+const CARD_WIDTH = width * 0.85;
+const CARD_MARGIN = 15;
 
 export default function AnnouncementsCarousel() {
   const scrollViewRef = useRef<ScrollView>(null);
@@ -56,12 +14,33 @@ export default function AnnouncementsCarousel() {
   const [modalVisible, setModalVisible] = useState(false);
   const scrollX = useRef(new Animated.Value(0)).current;
 
+  // Get data from profile store
+  const { employee, loading, error, fetchProfile } = useProfileStore();
+  const announcements = employee?.announcements?.data || [];
+
+  // Fetch profile on mount
+  useEffect(() => {
+    if (!employee) {
+      fetchProfile();
+    }
+  }, []);
+
   // Animated values for dots
-  const dotWidth = announcements.map(() => useRef(new Animated.Value(8)).current);
-  const dotColor = announcements.map(() => useRef(new Animated.Value(0)).current); // 0 = inactive, 1 = active
+  const [dotWidth, setDotWidth] = useState<Animated.Value[]>([]);
+  const [dotColor, setDotColor] = useState<Animated.Value[]>([]);
+
+  // Initialize animated values when announcements change
+  useEffect(() => {
+    if (announcements.length > 0) {
+      setDotWidth(announcements.map(() => new Animated.Value(8)));
+      setDotColor(announcements.map(() => new Animated.Value(0)));
+    }
+  }, [announcements.length]);
 
   // Animate dot when index changes
   const animateDots = (index: number) => {
+    if (dotWidth.length === 0 || dotColor.length === 0) return;
+    
     announcements.forEach((_, i) => {
       Animated.parallel([
         Animated.timing(dotWidth[i], {
@@ -79,25 +58,32 @@ export default function AnnouncementsCarousel() {
   };
 
   useEffect(() => {
-    animateDots(currentIndex);
-  }, [currentIndex]);
+    if (announcements.length > 0) {
+      animateDots(currentIndex);
+    }
+  }, [currentIndex, announcements.length]);
 
   // Auto-scroll
   useEffect(() => {
+    if (announcements.length === 0) return;
+
     const interval = setInterval(() => {
       setCurrentIndex((prevIndex) => {
         const nextIndex = (prevIndex + 1) % announcements.length;
         scrollViewRef.current?.scrollTo({ x: nextIndex * (CARD_WIDTH + CARD_MARGIN), animated: true });
         return nextIndex;
       });
-    }, 3000);
+    }, 5000); // Changed to 5 seconds for better readability
+    
     return () => clearInterval(interval);
-  }, []);
+  }, [announcements.length]);
 
   const handleScroll = (event: any) => {
     const offsetX = event.nativeEvent.contentOffset.x;
     const index = Math.round(offsetX / (CARD_WIDTH + CARD_MARGIN));
-    setCurrentIndex(index);
+    if (index !== currentIndex) {
+      setCurrentIndex(index);
+    }
   };
 
   const scrollToIndex = (index: number) => {
@@ -105,12 +91,79 @@ export default function AnnouncementsCarousel() {
     setCurrentIndex(index);
   };
 
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-MY', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const getAnnouncementIcon = (priorityLevel: string) => {
+    switch (priorityLevel.toLowerCase()) {
+      case 'high':
+      case 'urgent':
+        return 'alert-circle';
+      case 'medium':
+        return 'information-circle';
+      case 'low':
+        return 'megaphone';
+      default:
+        return 'notifications';
+    }
+  };
+
+  const getAnnouncementColor = (priorityLevel: string) => {
+    switch (priorityLevel.toLowerCase()) {
+      case 'high':
+      case 'urgent':
+        return '#EF4444'; // Red
+      case 'medium':
+        return '#F59E0B'; // Orange
+      case 'low':
+        return '#3B82F6'; // Blue
+      default:
+        return '#1E3A8A'; // Default blue
+    }
+  };
+
+  // Loading state
+  if (loading && announcements.length === 0) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <ActivityIndicator size="large" color="#1E3A8A" />
+        <Text style={styles.loadingText}>Loading announcements...</Text>
+      </View>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Ionicons name="alert-circle-outline" size={48} color="#EF4444" />
+        <Text style={styles.errorText}>{error}</Text>
+      </View>
+    );
+  }
+
+  // Empty state
+  if (announcements.length === 0) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Ionicons name="megaphone-outline" size={48} color="#CBD5E1" />
+        <Text style={styles.emptyText}>No announcements available</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.sectionTitle}>Announcements</Text>
+        <Text style={styles.sectionTitle}>📢 Announcements</Text>
         <TouchableOpacity onPress={() => setModalVisible(true)}>
-          <Text style={styles.viewAllText}>View All</Text>
+          <Text style={styles.viewAllText}>View All ({announcements.length})</Text>
         </TouchableOpacity>
       </View>
 
@@ -125,44 +178,74 @@ export default function AnnouncementsCarousel() {
         decelerationRate="fast"
         contentContainerStyle={styles.scrollContent}
       >
-        {announcements.map((announcement) => (
-          <TouchableOpacity
-            key={announcement.id}
-            style={[styles.card, { width: CARD_WIDTH, marginRight: CARD_MARGIN }]}
-            activeOpacity={0.9}
-          >
-            <View style={styles.cardContent}>
-              <View style={[styles.iconContainer, { backgroundColor: announcement.color + '20' }]}>
-                <Ionicons name={announcement.icon} size={40} color={announcement.color} />
-              </View>
-              <View style={styles.textContent}>
-                <Text style={styles.cardTitle} numberOfLines={1}>{announcement.title}</Text>
-                <Text style={styles.cardDescription} numberOfLines={2}>{announcement.description}</Text>
-                <Text style={styles.dateText}>{announcement.date}</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      <View style={styles.pagination}>
-        {announcements.map((_, index) => {
-          const backgroundColor = dotColor[index].interpolate({
-            inputRange: [0, 1],
-            outputRange: ['#CBD5E1', '#1E3A8A'],
-          });
+        {announcements.map((announcement) => {
+          const icon = getAnnouncementIcon(announcement.priority_level);
+          const color = getAnnouncementColor(announcement.priority_level);
+          
           return (
-            <TouchableOpacity key={index} onPress={() => scrollToIndex(index)}>
-              <Animated.View style={[styles.dot, { width: dotWidth[index], backgroundColor }]} />
+            <TouchableOpacity
+              key={announcement.id}
+              style={[styles.card, { width: CARD_WIDTH, marginRight: CARD_MARGIN }]}
+              activeOpacity={0.9}
+            >
+              <View style={styles.cardContent}>
+                <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
+                  <Ionicons name={icon as any} size={40} color={color} />
+                </View>
+                <View style={styles.textContent}>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.cardTitle} numberOfLines={1}>{announcement.title}</Text>
+                    {announcement.priority_level && (
+                      <View style={[styles.priorityBadge, { backgroundColor: color }]}>
+                        <Text style={styles.priorityText}>{announcement.priority_level}</Text>
+                      </View>
+                    )}
+                  </View>
+                  <Text style={styles.cardDescription} numberOfLines={2}>{announcement.description}</Text>
+                  <View style={styles.metaRow}>
+                    <Text style={styles.dateText}>{formatDate(announcement.date_release)}</Text>
+                    <Text style={styles.companyText}>{announcement.company_name}</Text>
+                  </View>
+                </View>
+              </View>
             </TouchableOpacity>
           );
         })}
-      </View>
+      </ScrollView>
+
+      {/* Pagination Dots */}
+      {announcements.length > 1 && (
+        <View style={styles.pagination}>
+          {announcements.map((_, index) => {
+            if (dotColor.length === 0) return null;
+            
+            const backgroundColor = dotColor[index]?.interpolate({
+              inputRange: [0, 1],
+              outputRange: ['#CBD5E1', '#1E3A8A'],
+            });
+            
+            return (
+              <TouchableOpacity key={index} onPress={() => scrollToIndex(index)}>
+                <Animated.View 
+                  style={[
+                    styles.dot, 
+                    { 
+                      width: dotWidth[index] || 8, 
+                      backgroundColor: backgroundColor || '#CBD5E1' 
+                    }
+                  ]} 
+                />
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
+
       {/* Modal for All Announcements */}
       <Modal visible={modalVisible} animationType="slide">
-        <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: 50 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, marginBottom: 20 }}>
-            <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#1E3A8A' }}>All Announcements</Text>
+        <View style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>All Announcements</Text>
             <TouchableOpacity onPress={() => setModalVisible(false)}>
               <Ionicons name="close" size={30} color="#1E3A8A" />
             </TouchableOpacity>
@@ -170,22 +253,38 @@ export default function AnnouncementsCarousel() {
 
           <FlatList
             data={announcements}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20 }}
-            renderItem={({ item }) => (
-              <View style={[styles.card, { marginBottom: 12 }]}>
-                <View style={styles.cardContent}>
-                  <View style={[styles.iconContainer, { backgroundColor: item.color + '20' }]}>
-                    <Ionicons name={item.icon} size={40} color={item.color} />
-                  </View>
-                  <View style={styles.textContent}>
-                    <Text style={styles.cardTitle}>{item.title}</Text>
-                    <Text style={styles.cardDescription}>{item.description}</Text>
-                    <Text style={styles.dateText}>{item.date}</Text>
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.modalContent}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => {
+              const icon = getAnnouncementIcon(item.priority_level);
+              const color = getAnnouncementColor(item.priority_level);
+              
+              return (
+                <View style={[styles.card, styles.modalCard]}>
+                  <View style={styles.cardContent}>
+                    <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
+                      <Ionicons name={icon as any} size={40} color={color} />
+                    </View>
+                    <View style={styles.textContent}>
+                      <View style={styles.titleRow}>
+                        <Text style={styles.cardTitle}>{item.title}</Text>
+                        {item.priority_level && (
+                          <View style={[styles.priorityBadge, { backgroundColor: color }]}>
+                            <Text style={styles.priorityText}>{item.priority_level}</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text style={styles.cardDescription}>{item.description}</Text>
+                      <View style={styles.metaRow}>
+                        <Text style={styles.dateText}>{formatDate(item.date_release)}</Text>
+                        <Text style={styles.companyText}>{item.company_name}</Text>
+                      </View>
+                    </View>
                   </View>
                 </View>
-              </View>
-            )}
+              );
+            }}
           />
         </View>
       </Modal>
@@ -197,7 +296,27 @@ const styles = StyleSheet.create({
   container: { 
     marginTop: 10 
   },
-
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#64748B',
+  },
+  errorText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#EF4444',
+    textAlign: 'center',
+  },
+  emptyText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#94A3B8',
+  },
   header: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
@@ -205,23 +324,19 @@ const styles = StyleSheet.create({
     marginBottom: 15, 
     paddingHorizontal: 20 
   },
-
   sectionTitle: { 
     fontSize: 18, 
     fontWeight: 'bold', 
     color: '#1E3A8A' 
   },
-
   viewAllText: { 
     fontSize: 14, 
     color: '#1E3A8A', 
     fontWeight: '600' 
   },
-
   scrollContent: { 
     paddingHorizontal: 20 
   },
-
   card: { 
     backgroundColor: '#FFFFFF', 
     borderRadius: 12, 
@@ -232,12 +347,10 @@ const styles = StyleSheet.create({
     shadowRadius: 4, 
     elevation: 3 
   },
-
   cardContent: { 
     flexDirection: 'row', 
     alignItems: 'flex-start' 
   },
-
   iconContainer: { 
     width: 70, 
     height: 70, 
@@ -246,41 +359,86 @@ const styles = StyleSheet.create({
     alignItems: 'center', 
     marginRight: 12 
   },
-
   textContent: { 
     flex: 1 
   },
-
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
   cardTitle: { 
     fontSize: 16, 
     fontWeight: 'bold', 
-    color: '#1E3A8A', 
-    marginBottom: 4 
+    color: '#1E3A8A',
+    flex: 1,
   },
-
+  priorityBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    marginLeft: 8,
+  },
+  priorityText: {
+    fontSize: 10,
+    color: '#FFFFFF',
+    fontWeight: 'bold',
+    textTransform: 'uppercase',
+  },
   cardDescription: { 
     fontSize: 14, 
     color: '#64748B', 
     lineHeight: 20, 
     marginBottom: 8 
   },
-
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
   dateText: { 
     fontSize: 12, 
     color: '#94A3B8', 
     fontWeight: '500' 
   },
-
+  companyText: {
+    fontSize: 11,
+    color: '#1E3A8A',
+    fontWeight: '600',
+  },
   pagination: { 
     flexDirection: 'row', 
     justifyContent: 'center',
-     alignItems: 'center', 
-     marginTop: 15, 
-     gap: 6 
-    },
-
+    alignItems: 'center', 
+    marginTop: 15, 
+    gap: 6 
+  },
   dot: { 
     height: 8, 
     borderRadius: 4 
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingTop: 50,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#1E3A8A',
+  },
+  modalContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  modalCard: {
+    marginBottom: 12,
   },
 });

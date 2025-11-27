@@ -7,9 +7,6 @@ import { useNavigation } from '@react-navigation/native';
 import { useProfileStore } from '../../store/profileStores';
 import type { Document } from '../../store/profileStores';
 
-// Define Document type based on your API structure
-
-
 const Documents = () => {
   const navigation = useNavigation();
   const { employee, loading, error, fetchProfile } = useProfileStore();
@@ -25,8 +22,8 @@ const Documents = () => {
   }, []);
 
   const handleView = (item: Document) => {
-    console.log('View document:', item.file_name);
-    console.log('Document URL:', item.document_url);
+    //console.log('View document:', item.file_name);
+    //console.log('Document URL:', item.document_url);
     
     if (item.document_url) {
       // You can implement navigation to a document viewer or open URL
@@ -35,24 +32,15 @@ const Documents = () => {
         `Opening: ${item.document_url}`,
         [
           { text: 'Cancel', style: 'cancel' },
-          // { 
-          //   text: 'Open', 
-          //   onPress: () => {
-          //     // Implement your document viewing logic here
-          //     // For example: Linking.openURL(item.file_url)
-          //     console.log('Opening URL:', item.document_url);
-          //   }
-          // }
           { 
             text: 'Open', 
             onPress: async () => {
               try {
-                // 👇 OPENING THE DOCUMENT URL
-                console.log('Opening URL:', item.document_url);
+                //console.log('Opening URL:', item.document_url);
                 await Linking.openURL(item.document_url);
               } catch (error) {
                 Alert.alert('Error', 'Unable to open document');
-                console.error('Error opening document:', error);
+                //console.error('Error opening document:', error);
               }
             }
           }
@@ -130,28 +118,6 @@ const Documents = () => {
           <Ionicons name="document-text-outline" size={16} color="#6B7280" />
           <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>
         </View>
-
-         {/* File Info
-        <View style={styles.fileInfoContainer}>
-          <View style={styles.fileInfoChip}>
-            <Ionicons name="code-outline" size={12} color="#6B7280" />
-            <Text style={styles.fileInfoText}>{item.file_type.toUpperCase()}</Text>
-          </View>
-          <View style={styles.fileInfoChip}>
-            <Ionicons name="download-outline" size={12} color="#6B7280" />
-            <Text style={styles.fileInfoText}>
-              {(parseInt(item.file_size) / 1024).toFixed(2)} KB
-            </Text>
-          </View>
-          {item.expiry_date && (
-            <View style={styles.fileInfoChip}>
-              <Ionicons name="time-outline" size={12} color="#F59E0B" />
-              <Text style={styles.fileInfoText}>
-                Expires: {formatDate(item.expiry_date)}
-              </Text>
-            </View>
-          )}
-        </View> */}
 
         {/* Footer Row */}
         <View style={styles.cardFooter}>

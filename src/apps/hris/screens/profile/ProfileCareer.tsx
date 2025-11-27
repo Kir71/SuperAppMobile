@@ -1,12 +1,18 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity,ScrollView, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useProfileStore } from "../../store/profileStores";
 
 export default function CareerCard() {
 
   const navigation = useNavigation();
+  const { employee, fetchProfile,loading,error } = useProfileStore();
+
+  useEffect(() => {
+    fetchProfile();   // Load API data on screen open
+  }, []);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
@@ -25,8 +31,16 @@ export default function CareerCard() {
         <View style={styles.backButton} />
       </View>
 
-      {/* Card content below */}
-      <View style={styles.cardContainer}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 50 }}>
+
+        {!employee?.careerHistory?.length && (
+          <Text style={{ textAlign: "center", marginTop: 40, color: "#666" }}>
+            No career history found.
+          </Text>
+        )}
+
+        {employee?.careerHistory?.map((career) => (
+          <View key={career.id} style={styles.cardContainer}>
 
         <View style={styles.headerRow}>
           <View style={styles.headerIconBox}>
@@ -45,41 +59,44 @@ export default function CareerCard() {
         <View style={styles.contentContainer}>
 
           <View style={styles.titleRow}>
-            <Text style={styles.positionTitle}>Officer In Charge</Text>
+            <Text style={styles.positionTitle}>{career.job_title}</Text>
             <View style={styles.statusBadge}>
               <Text style={styles.statusText}>Current</Text>
             </View>
           </View>
 
-          <Text style={styles.companyName}>JB Jurunilai Bersekutu Sdn Bhd</Text>
+          <Text style={styles.companyName}>{career.company_name}</Text>
 
           <View style={styles.detailsRow}>
             <View style={styles.detailItem}>
               <Ionicons name="document-text-outline" size={18} color="#9ca3af" />
-              <Text style={styles.detailText}>Valuation - Application Development</Text>
+              <Text style={styles.detailText}>{career.department_name}</Text>
             </View>
 
             <View style={styles.detailItem}>
               <Ionicons name="location-outline" size={18} color="#9ca3af" />
-              <Text style={styles.detailText}>Corporate Headquarters</Text>
+              <Text style={styles.detailText}>{career.branch_name}</Text>
             </View>
           </View>
 
           <View style={styles.detailsRow}>
             <View style={styles.detailItem}>
               <Ionicons name="briefcase-outline" size={18} color="#9ca3af" />
-              <Text style={styles.detailText}>Full Time</Text>
+              <Text style={styles.detailText}>{career.employment_type}</Text>
             </View>
 
             <View style={styles.detailItem}>
               <Ionicons name="calendar-outline" size={18} color="#9ca3af" />
-              <Text style={styles.detailText}>03/11/2025 - Present</Text>
+              <Text style={styles.detailText}>{career.start_date} - {career.end_date ?? "Present"}
+              </Text>
             </View>
           </View>
 
         </View>
 
       </View>
+      ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
