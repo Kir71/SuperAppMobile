@@ -11,6 +11,7 @@ import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
+import InfoCard from '../../../../shared/components/ui/InfoCard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
@@ -55,28 +56,6 @@ export default function HomePage() {
     );
   };
 
-  const upcomingBirthdays = [
-    {
-      id: "1",
-      name: "Alya Rahim",
-      date: "2025-03-12",
-      eventType: "Birthday",
-      image: require("../../../../shared/assets/image/profile_icon.png"),
-    },
-    {
-      id: "2",
-      name: "Syafiq Ahmad",
-      date: "2025-03-18",
-      eventType: "Birthday",
-      image: require("../../../../shared/assets/image/profile_icon.png"),
-    },
-     {
-      id: "3",
-      name: "Malaysia Day",
-      date: "2025-03-31",
-      eventType: "Holiday",
-    },
-  ];
 
   const [showMoreModal, setShowMoreModal] = useState(false);
   const slideAnim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = visible
@@ -100,17 +79,17 @@ export default function HomePage() {
 
   const handleRequestLeave = () => {
     // Navigate to Leave tab
-    navigation.navigate('Leave');
+    navigation.navigate('Leave', { initialTab: 'Status' });
   };
 
   const handleLeaveStatus = () => {
     // Navigate to Leave tab
-    navigation.navigate('Leave');
+    navigation.navigate('Leave', { initialTab: 'History' });
   };
 
   const handleLeaveBalance = () => {
     // Navigate to Leave tab
-    navigation.navigate('Leave');
+    navigation.navigate('Leave', { initialTab: 'Entitlement' });
   };
 
   const handleStaffStatus = () => {
@@ -172,7 +151,18 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Leave</Text>
           </TouchableOpacity>
 
-          {/* Card 2 */}
+          <TouchableOpacity style={styles.card} onPress={handleLeaveBalance}>
+            <View style={styles.iconCircle}>
+              <Image
+                  source={require('../../../../shared/assets/image/leave_balance.png')} 
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                />
+            </View>
+            <Text style={styles.cardTitle}>Leave</Text>
+            <Text style={styles.cardTitle}>Balance</Text>
+          </TouchableOpacity>
+
+        {/* Card 3 */}
           <TouchableOpacity style={styles.card} onPress={handleLeaveStatus}>
             <View style={styles.iconCircle}>
               <Image
@@ -184,17 +174,8 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
-          {/* Card 3 */}
-          <TouchableOpacity style={styles.card} onPress={handleLeaveBalance}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/leave_balance.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Leave</Text>
-            <Text style={styles.cardTitle}>Balance</Text>
-          </TouchableOpacity>
+          
+          
 
         </View>
 
@@ -233,20 +214,21 @@ export default function HomePage() {
                   color="#1E3A8A"            // your theme color
                 />
             </View>
-            <Text style={styles.cardTitle}>More</Text>
             <Text style={styles.cardTitle}>View</Text>
+            <Text style={styles.cardTitle}>More</Text>
           </TouchableOpacity>
 
         </View>
 
         {/* Additional Content Area */}
-        <View style={styles.additionalContent}>
+        <View>
           <AnnouncementsCarousel/>
-          
         </View>
         <View>
           <UpcomingEvents />
         </View>
+
+     
        
 
       </ScrollView>
@@ -348,8 +330,8 @@ export default function HomePage() {
                     color="#1E3A8A"            // your theme color
                   />
               </View>
-              <Text style={styles.cardTitle}>More</Text>
               <Text style={styles.cardTitle}>View</Text>
+              <Text style={styles.cardTitle}>More</Text>
             </TouchableOpacity>
 
           </View>
@@ -364,8 +346,8 @@ export default function HomePage() {
                     style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
-              <Text style={styles.cardTitle}>More</Text>
               <Text style={styles.cardTitle}>View</Text>
+              <Text style={styles.cardTitle}>More</Text>
             </TouchableOpacity>
 
             {/* Card 8 */}

@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, ActivityIndicator,Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation,RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import RequestLeaveForm, { LeaveFormData } from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
+import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator'; 
+
+type LeaveScreenRouteProp = RouteProp<MainTabParamList, 'Leave'>;
+type LeaveNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Leave'>;
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   'AL': '#007AFF',
@@ -20,10 +25,19 @@ const LEAVE_TYPE_COLORS: Record<string, string> = {
 };
 
 const LeaveScreen = () => {
+  const route = useRoute<LeaveScreenRouteProp>();
+  const navigation = useNavigation<LeaveNavigationProp>();
+  const [selectedTab, setSelectedTab] = useState(
+    route.params?.initialTab || "Leave Status"
+  );
   const [showForm, setShowForm] = useState(false);
-  const [selectedTab, setSelectedTab] = useState("Leave Status");
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const navigation = useNavigation();
+
+  useEffect(() => {
+    if (route.params?.initialTab) {
+      setSelectedTab(route.params.initialTab);
+    }
+  }, [route.params?.initialTab]);
 
   const { user } = useAuthStore();
   const { 
@@ -65,17 +79,17 @@ const LeaveScreen = () => {
 
   const tabsData = [
     { 
-      name: "Leave Status", 
+      name: "Status", 
       image: require('../../../../shared/assets/image/leave-status-overview.png'),
       imageActive: require('../../../../shared/assets/image/leave-status-overview.png')
     },
     { 
-      name: "Leave Entitlement", 
+      name: "Entitlement", 
       image: require('../../../../shared/assets/image/leave-entitlement.png'),
       imageActive: require('../../../../shared/assets/image/leave-entitlement.png')
     },
     { 
-      name: "Leave History", 
+      name: "History", 
       image: require('../../../../shared/assets/image/leave-history.png'),
       imageActive: require('../../../../shared/assets/image/leave-history.png')
     },
@@ -457,7 +471,7 @@ const LeaveScreen = () => {
       <View style={styles.header}>
         <TouchableOpacity 
             style={styles.backButton}
-            onPress={() => navigation.navigate('MainTabs' as never)}
+            onPress={() => navigation.navigate('Home')}
           >
             <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
@@ -475,10 +489,13 @@ const LeaveScreen = () => {
             ]}
             onPress={() => setSelectedTab(tab.name)}
           >
-            <Image
-              source={selectedTab === tab.name ? tab.imageActive : tab.image}
-              style={styles.tabImage}
-            />
+            <View style={selectedTab === tab.name ? styles.circleActive : styles.circle}>
+              <Image
+                source={selectedTab === tab.name ? tab.imageActive : tab.image}
+                style={styles.tabImage}
+                resizeMode="contain"
+              />
+            </View>
             <Text
               style={[
                 styles.tabText,
@@ -492,9 +509,9 @@ const LeaveScreen = () => {
       </View>
 
       <ScrollView style={styles.content}>
-        {selectedTab === "Leave Status" && renderLeaveStatus()}
-        {selectedTab === "Leave Entitlement" && renderLeaveEntitlement()}
-        {selectedTab === "Leave History" && renderLeaveHistory()}
+        {selectedTab === "Status" && renderLeaveStatus()}
+        {selectedTab === "Entitlement" && renderLeaveEntitlement()}
+        {selectedTab === "History" && renderLeaveHistory()}
       </ScrollView>
     </SafeAreaView>
   );
@@ -523,9 +540,33 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 15,
   },
+  circle: {
+    width: 55,
+    height: 55,
+    borderRadius: 25, // makes it a circle
+    backgroundColor: "#E2E8F0", // light gray
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+
+  circleActive: {
+    width: 55,
+    height: 55,
+    borderRadius: 25,
+    backgroundColor: "#1E3A8A", // active blue
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+
+  // tabImage: {
+  //   width: 28,
+  //   height: 28,
+  // },
   backButton: { 
-    width: 40, 
-    height: 40, 
+    width: 35, 
+    height: 35, 
     justifyContent: 'center', 
     alignItems: 'center' 
   },
@@ -549,8 +590,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tabImage: {
-    width: 40,
-    height: 40,
+    width: 35,
+    height: 35,
     marginBottom: 2,
     resizeMode: 'contain',
   },

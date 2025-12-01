@@ -15,6 +15,9 @@ import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment
 import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
+import UpcomingEventsListExtend from '../../shared/components/ui/UpcomingEventsListExtend';
+import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profileStores";
+
 
 // Define the types for your navigation stack
 export type RootStackParamList = {
@@ -29,6 +32,10 @@ export type RootStackParamList = {
   MainTabs: undefined;
   DirectoryScreen: undefined;
   ProfileDocuments: undefined;
+  UpcomingEventsListExtend: {
+    birthdays: BirthdayPerson[];
+    anniversaries: AnniversaryPerson[];
+  };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -60,13 +67,13 @@ const MainTabNavigator = () => {
         <Stack.Screen 
           name="ProfileMain" 
           component={ProfileMain} 
-          options={{ headerShown: false }} // or your preferred options
+          options={{ headerShown: false }} 
         />
 
         {/* Main App - With Bottom Tabs */}
         <Stack.Screen 
           name="MainTabs"
-          component={TabNavigator} // ✅ Using renamed import
+          component={TabNavigator} 
         />
 
         <Stack.Screen 
@@ -104,6 +111,13 @@ const MainTabNavigator = () => {
           component={ProfileEmployment}
           options={{ headerShown: false }}
         />
+
+        <Stack.Screen
+          name="UpcomingEventsListExtend"
+          component={UpcomingEventsListExtend}
+          options={{ headerShown: false }}
+        />
+
 
       </Stack.Navigator>
     </NavigationContainer>

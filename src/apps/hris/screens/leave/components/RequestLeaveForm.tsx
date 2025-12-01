@@ -3,6 +3,8 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,Platfor
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useProfileStore } from "../../../store/profileStores";
+
 
 // Define Props interface - what data this component receives
 interface RequestLeaveFormProps {
@@ -25,18 +27,31 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
   const [reason, setReason] = useState('');
+  const [address, setAddress] = useState('');
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [leaveDuration, setLeaveDuration] = useState("Full Day");
   const [showDropdown, setShowDropdown] = useState(false);
+  const [backupPerson, setBackupPerson] = useState('');
+  const [showBackupDropdown, setShowBackupDropdown] = useState(false);
 
-  const leaveTypes = [
-    'Annual Leave',
-    'Sick Leave',
-    'Personal Leave',
-    'Emergency Leave',
-    'Unpaid Leave',
-  ];
+  const [approver] = useState("HR Manager"); 
+  const backupList = ["Aiman", "Farah", "Syafiq", "Lily"];
+  const [attachment, setAttachment] = useState<{ name: string } | null>(null);
+  const handlePickFile = () => {
+    Alert.alert("Attachment", "File picker will be implemented later.");
+  };
+
+  const { employee, getCurrentYearBalance } = useProfileStore();
+
+  const currentYearBalance = getCurrentYearBalance();
+  const leaveTypesFromAPI = currentYearBalance?.balances_array || [];
+
+  const apiLeaveTypes = leaveTypesFromAPI.map((item) => ({
+    id: item.leave_type_id,
+    name: item.leave_type_name,
+    balance: item.balance_days,
+  }));
 
   const calculateDays = () => {
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
@@ -127,18 +142,21 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
 
           {showDropdown && (
             <View style={styles.dropdownList}>
-              {leaveTypes.map((type) => (
+              {apiLeaveTypes.map((leave) => (
                 <TouchableOpacity
-                  key={type}
+                  key={leave.id}
                   style={styles.dropdownItem}
                   onPress={() => {
-                    setLeaveType(type);
+                    setLeaveType(leave.name); // store selected leave
                     setShowDropdown(false);
                   }}
                 >
-                  <Text style={styles.dropdownItemText}>{type}</Text>
+                  <Text style={styles.dropdownItemText}>
+                    {leave.name} ({leave.balance} days left)
+                  </Text>
                 </TouchableOpacity>
               ))}
+
             </View>
           )}
         </View>
@@ -160,6 +178,23 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
                 })}
               </Text>
             </TouchableOpacity>
+
+            {showStartPicker && (
+              <DateTimePicker
+                value={startDate}
+                mode="date"
+                display={Platform.OS === 'android' ? 'calendar' : 'spinner'}
+                onChange={(event, selectedDate) => {
+                  setShowStartPicker(false); // close picker after selection
+                  if (selectedDate) {
+                    setStartDate(selectedDate);
+                    if (selectedDate > endDate) {
+                      setEndDate(selectedDate);
+                    }
+                  }
+                }}
+              />
+            )}
           </View>
 
           <View style={{ width: 15 }} />
@@ -182,14 +217,17 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
           </View>
         </View>
 
-        {showStartPicker && (
-          <DateTimePicker
-            value={startDate}
-            mode="date"
-            display="default"
-            onChange={onStartDateChange}
-          />
-        )}
+        {showEndPicker && (
+      <DateTimePicker
+        value={endDate}
+        mode="date"
+        display={Platform.OS === 'android' ? 'calendar' : 'spinner'}
+        onChange={(event, selectedDate) => {
+          setShowEndPicker(false); // close picker after selection
+          if (selectedDate) setEndDate(selectedDate);
+        }}
+      />
+    )}
 
         {showEndPicker && (
           <DateTimePicker
@@ -234,7 +272,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
 
         {/* Reason */}
         <View style={styles.section}>
-          <Text style={styles.label}>Reason *</Text>
+          <Text style={styles.label}>Reason for Leave*</Text>
           <TextInput
             style={styles.textArea}
             placeholder="Please provide a reason for your leave..."
@@ -245,6 +283,80 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose, onSubmit }
             textAlignVertical="top"
           />
         </View>
+
+        {/* Leave Address */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Leave Address</Text>
+          <TextInput
+            style={styles.textArea}
+            placeholder=""
+            value={address}
+            onChangeText={setAddress}
+            multiline
+            numberOfLines={1}
+            textAlignVertical="top"
+          />
+        </View>
+
+        {/* Backup Person Dropdown */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Backup Person*</Text>
+
+          <TouchableOpacity
+            style={styles.dropdownButton}
+            onPress={() => setShowBackupDropdown(!showBackupDropdown)}
+          >
+            <Text style={styles.dropdownButtonText}>
+              {backupPerson || "Select Backup Person"}
+            </Text>
+            <Ionicons 
+              name={showBackupDropdown ? "chevron-up" : "chevron-down"} 
+              size={20} 
+              color="#333" 
+            />
+          </TouchableOpacity>
+
+          {showBackupDropdown && (
+            <View style={styles.dropdownList}>
+              {backupList.map((person) => (
+                <TouchableOpacity
+                  key={person}
+                  style={styles.dropdownItem}
+                  onPress={() => {
+                    setBackupPerson(person);
+                    setShowBackupDropdown(false);
+                  }}
+                >
+                  <Text style={styles.dropdownItemText}>{person}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+
+        {/* Approver (Read-only) */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Approver</Text>
+
+          <View style={styles.readonlyBox}>
+            <Text style={styles.readonlyText}>{approver}</Text>
+          </View>
+        </View>
+
+        {/* Attachment */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Attachment</Text>
+
+          <TouchableOpacity style={styles.attachmentButton} onPress={handlePickFile}>
+            <Ionicons name="attach" size={20} color="#007AFF" />
+            <Text style={styles.attachmentText}>Upload File</Text>
+          </TouchableOpacity>
+
+          {attachment && (
+            <Text style={styles.attachmentFileName}>{attachment.name}</Text>
+          )}
+        </View>
+
 
         {/* Submit Button */}
         <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
@@ -405,6 +517,42 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  readonlyBox: {
+    backgroundColor: "#f0f0f0",
+    borderWidth: 1,
+    borderColor: "#dcdcdc",
+    borderRadius: 10,
+    padding: 15,
+  },
+
+  readonlyText: {
+    fontSize: 16,
+    color: "#444",
+  },
+
+  attachmentButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#fff",
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#e0e0e0",
+  },
+
+  attachmentText: {
+    fontSize: 16,
+    color: "#007AFF",
+    marginLeft: 8,
+    fontWeight: "500",
+  },
+
+  attachmentFileName: {
+    marginTop: 8,
+    fontSize: 14,
+    color: "#333",
+    fontStyle: "italic",
+  }
 });
 
 export default RequestLeaveForm;

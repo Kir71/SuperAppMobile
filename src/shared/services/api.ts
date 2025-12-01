@@ -3,9 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const API_BASE_URL = EXPO_API_BASE_URL;
 
-// ============================================
-// Types
-// ============================================
 export interface LoginResponse {
   token: string;
   username: string;
@@ -17,6 +14,40 @@ export interface LoginResponse {
 export interface ApiError {
   message: string;
   statusCode?: number;
+}
+
+export interface EmployeeDirectory {
+  id: number;
+  company_id: number;
+  employee_no: string;
+  employee_status: boolean;
+  first_name: string;
+  last_name: string;
+  email: string;
+  joined_date: string;
+  confirmed_date: string | null;
+  resigned_date: string | null;
+  current_reporting_to: number;
+  company_name: string;
+  company_code: string;
+  manager_name: string;
+  job_title_id: number;
+  job_title: string;
+  department_id: number;
+  department_name: string;
+  division_id: number;
+  division_name: string;
+  branch_id: number;
+  branch_name: string;
+  img_url: string;
+}
+
+export interface EmployeeDirectoryResponse {
+  status: string;
+  results: number;
+  data: {
+    employees: EmployeeDirectory[];
+  };
 }
 
 // ============================================
@@ -54,7 +85,7 @@ export const loginAPI = async (
 
     return data;
   } catch (error: any) {
-    console.error('❌ API Error:', error);
+    //console.error('❌ API Error:', error);
     if (error.message) {
       throw error;
     }
@@ -66,19 +97,27 @@ export const loginAPI = async (
 };
 
 //----------------------
-//User Profile API
+//Employee Directory API
 //____________________________
-// export const getProfileAPI = async (userId: string) => {
-//   try {
-//     // Call the authenticated API helper
-//     const data = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`,'GET');
-
-//     return data; // should return your user profile object
-//   } catch (error) {
-//     console.error('❌ getProfileAPI error:', error);
-//     throw error;
-//   }
-// };
+export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryResponse> => {
+  try {
+    const response = await authenticatedAPI('/hr/employees', 'GET');
+    
+    //console.log('📦 Employee Directory API Response:', response);
+    
+    if (response?.status === 'success' && response?.data?.employees) {
+      return response;
+    } else {
+      throw {
+        message: 'Employee directory data not found',
+        statusCode: 404,
+      } as ApiError;
+    }
+  } catch (error) {
+    //console.error('❌ getEmployeeDirectoryAPI error:', error);
+    throw error;
+  }
+};
 
 //----------------------
 //User Profile API
@@ -89,10 +128,8 @@ export const getProfileAPI = async (userId: string) => {
     const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET');
 
     //console.log('📦 Full API Response:', response);
-
-    // Extract the complete employee object from response
     if (response?.data?.employee) {
-      return response.data.employee; // ✅ Returns the entire employee object
+      return response.data.employee; 
     } else {
       throw {
         message: 'Profile data not found',
@@ -100,7 +137,7 @@ export const getProfileAPI = async (userId: string) => {
       } as ApiError;
     }
   } catch (error) {
-    console.error('❌ getProfileAPI error:', error);
+    //console.error('❌ getProfileAPI error:', error);
     throw error;
   }
 };
@@ -159,7 +196,7 @@ export const authenticatedAPI = async (
 
     return data;
   } catch (error: any) {
-    console.error('❌ API Error:', error);
+    //console.error('❌ API Error:', error);
     throw {
       message: error.message || 'Network error',
       statusCode: error.statusCode || 0,

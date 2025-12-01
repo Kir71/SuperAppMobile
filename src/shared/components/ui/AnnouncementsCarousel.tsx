@@ -5,8 +5,8 @@ import { useProfileStore } from '../../../apps/hris/store/profileStores';
 import type { AnnouncementItem } from '../../../apps/hris/store/profileStores';
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.85;
-const CARD_MARGIN = 15;
+const CARD_WIDTH = width - 40;
+const CARD_MARGIN = 20;
 
 export default function AnnouncementsCarousel() {
   const scrollViewRef = useRef<ScrollView>(null);
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     fontWeight: '600' 
   },
   scrollContent: { 
-    paddingHorizontal: 20 
+    paddingLeft: 20 
   },
   card: { 
     backgroundColor: '#FFFFFF', 

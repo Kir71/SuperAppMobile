@@ -1,207 +1,301 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, Modal, Pressable } from "react-native";
-import { useProfileStore } from "../../../apps/hris/store/profileStores";
+import React from 'react';
+import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useProfileStore, BirthdayPerson, AnniversaryPerson } from '../../../apps/hris/store/profileStores';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/StackNavigator';
 
+const UpcomingEvents = () => {
+  const { employee } = useProfileStore();
+   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-export interface BirthdayItem {
-  id: string;
-  name: string;
-  date: string;
-  eventType: string;
-  image?: any;
-}
+  // Get birthdays and anniversaries from store
+  const birthdays = employee?.celebrations?.birthdays?.data || [];
+  const anniversaries = employee?.celebrations?.anniversaries?.data || [];
 
-const UpcomingEvents: React.FC = () => {
-  const { employee, fetchProfile } = useProfileStore();
-  const [events, setEvents] = useState<BirthdayItem[]>([]);
-  const [modalVisible, setModalVisible] = useState(false);
+  const upcomingBirthdays = birthdays
+    .sort((a, b) => a.days_until_birthday - b.days_until_birthday)
+    .slice(0, 3);
 
-  // Fetch profile on mount
-  useEffect(() => {
-    fetchProfile();
-  }, []);
+  const upcomingAnniversaries = anniversaries
+    .sort((a, b) => a.days_until_anniversary - b.days_until_anniversary)
+    .slice(0, 3);
 
-  // Prepare combined events whenever employee data changes
-  useEffect(() => {
-    if (!employee?.celebrations) return;
+  const getInitials = (firstName: string, lastName: string): string => {
+    const firstInitial = firstName?.charAt(0).toUpperCase() || '';
+    const lastInitial = lastName?.charAt(0).toUpperCase() || '';
+    return `${firstInitial}${lastInitial}`;
+  };
 
-    const birthdays = employee.celebrations.birthdays.data.map((b, index) => ({
-      id: `birthday-${b.id}-${index}`, // ✅ Make unique key
-      name: `${b.first_name} ${b.last_name}`,
-      date: b.next_birthday_date,
-      eventType: "Birthday",
-      image: b.img_url ? { uri: b.img_url } : undefined,
-    }));
+  const getColorFromName = (name: string): string => {
+    const colors = [
+      '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', 
+      '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E2',
+      '#F8B739', '#52B788', '#E63946', '#A8DADC'
+    ];
+    
+    const charCodeSum = name.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return colors[charCodeSum % colors.length];
+  };
 
-    const anniversaries = employee.celebrations.anniversaries.data.map((a, index) => ({
-      id: `anniversary-${a.id}-${index}`, // ✅ Make unique key
-      name: `${a.first_name} ${a.last_name}`,
-      date: a.next_anniversary_date,
-      eventType: "Anniversary",
-      image: a.img_url ? { uri: a.img_url } : undefined,
-    }));
+  const renderBirthdayItem = (item: BirthdayPerson) => {
+    const initials = getInitials(item.first_name, item.last_name);
+    const bg = getColorFromName(`${item.first_name} ${item.last_name}`);
 
-    // Combine and optionally sort by date
-    const combinedEvents = [...birthdays, ...anniversaries].sort(
-      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
-    );
+    return (
+      <View key={item.id} style={styles.eventItem}>
+        {item.img_url ? (
+          <Image source={{ uri: item.img_url }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarInitials, { backgroundColor: bg }]}>
+            <Text style={styles.initialsText}>{initials}</Text>
+          </View>
+        )}
 
-    setEvents(combinedEvents);
-  }, [employee]);
-
- const topEvents = events.slice(0, 3);
-
-  const renderEventItem = ({ item }: { item: BirthdayItem }) => (
-    <View style={styles.card}>
-      <Image
-        source={
-          item.image
-            ? item.image
-            : require("../../../shared/assets/image/upcoming_events.png")
-        }
-        style={styles.avatar}
-      />
-      <View style={{ flex: 1, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <View>
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={styles.date}>{item.date}</Text>
+        <View style={styles.eventInfo}>
+          <Text style={styles.eventName}>{item.first_name} {item.last_name}</Text>
+          <Text style={styles.eventDetail}>{item.job_title} • {item.department_name}</Text>
+          <View style={styles.eventDateRow}>
+            <Ionicons name="calendar-outline" size={14} color="#666" />
+            <Text style={styles.eventDate}>
+              {item.days_until_birthday === 0 ? "Today!" :
+                item.days_until_birthday === 1 ? "Tomorrow" :
+                  `In ${item.days_until_birthday} days`}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.eventType}>{item.eventType}</Text>
+
+        <View style={styles.birthdayIcon}>
+          <Ionicons name="gift" size={22} color="#FF6B6B" />
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
-  return (
+ const renderAnniversaryItem = (item: AnniversaryPerson) => {
+    const initials = getInitials(item.first_name, item.last_name);
+    const bg = getColorFromName(`${item.first_name} ${item.last_name}`);
+
+    return (
+      <View key={item.id} style={styles.eventItem}>
+        {item.img_url ? (
+          <Image source={{ uri: item.img_url }} style={styles.avatar} />
+        ) : (
+          <View style={[styles.avatar, styles.avatarInitials, { backgroundColor: bg }]}>
+            <Text style={styles.initialsText}>{initials}</Text>
+          </View>
+        )}
+
+        <View style={styles.eventInfo}>
+          <Text style={styles.eventName}>{item.first_name} {item.last_name}</Text>
+          <Text style={styles.eventDetail}>{item.job_title} • {item.department_name}</Text>
+          <View style={styles.eventDateRow}>
+            <Ionicons name="trophy-outline" size={14} color="#666" />
+            <Text style={styles.eventDate}>
+              {item.years_of_service} year{item.years_of_service !== 1 ? 's' : ''} of service
+            </Text>
+          </View>
+          <View style={styles.eventDateRow}>
+            <Ionicons name="calendar-outline" size={14} color="#666" />
+            <Text style={styles.eventDate}>
+              {item.days_until_anniversary === 0 ? "Today!" :
+                item.days_until_anniversary === 1 ? "Tomorrow" :
+                  `In ${item.days_until_anniversary} days`}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.anniversaryIcon}>
+          <Ionicons name="trophy" size={22} color="#FFD700" />
+        </View>
+      </View>
+    );
+  };
+
+  if (birthdays.length === 0 && anniversaries.length === 0) return null;
+
+ return (
     <View style={styles.container}>
-      <Text style={styles.title}>🎉 Upcoming Events</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Upcoming Events</Text>
+      </View>
 
-      {events.length === 0 ? (
-        <Text style={styles.emptyText}>No upcoming events 🎈</Text>
-      ) : (
-        <>
-          {topEvents.map((item) => (
-            <View key={item.id}>
-              {renderEventItem({ item })}
+      <View style={styles.content}>
+        {birthdays.length > 0 && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="gift" size={20} color="#FF6B6B" />
+              <Text style={styles.sectionTitle}>Birthdays</Text>
+              <View style={styles.badge}><Text style={styles.badgeText}>{birthdays.length}</Text></View>
             </View>
-          ))}
+            {upcomingBirthdays.map(renderBirthdayItem)}
+          </>
+        )}
 
-          {events.length > 3 && (
-            <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.seeMoreBtn}>
-              <Text style={styles.seeMoreText}>See More</Text>
-            </TouchableOpacity>
-          )}
+        {birthdays.length > 0 && anniversaries.length > 0 && <View style={styles.divider} />}
 
-          {/* Modal for all events */}
-          <Modal
-            animationType="slide"
-            transparent={true}
-            visible={modalVisible}
-            onRequestClose={() => setModalVisible(false)}
+        {anniversaries.length > 0 && (
+          <>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="trophy" size={20} color="#FFD700" />
+              <Text style={styles.sectionTitle}>Anniversaries</Text>
+              <View style={styles.badge}><Text style={styles.badgeText}>{anniversaries.length}</Text></View>
+            </View>
+            {upcomingAnniversaries.map(renderAnniversaryItem)}
+          </>
+        )}
+
+        {(birthdays.length > 3 || anniversaries.length > 3) && (
+          <TouchableOpacity 
+            style={styles.seeMoreButton}
+            onPress={() => {
+              navigation.navigate('UpcomingEventsListExtend', {
+                birthdays: birthdays,
+                anniversaries: anniversaries,
+              });
+            }}
           >
-            <View style={styles.modalBackground}>
-              <View style={styles.modalContainer}>
-                <Text style={styles.modalTitle}>All Upcoming Events</Text>
-                <FlatList
-                  data={events}
-                  keyExtractor={(item) => item.id}
-                  renderItem={renderEventItem}
-                />
-                <Pressable onPress={() => setModalVisible(false)} style={styles.closeBtn}>
-                  <Text style={styles.closeText}>Close</Text>
-                </Pressable>
-              </View>
-            </View>
-          </Modal>
-        </>
-      )}
+            <Text style={styles.seeMoreText}>See More</Text>
+            <Ionicons name="chevron-forward" size={16} color="#1E3A8A" />
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 };
 
-export default UpcomingEvents;
-
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: "#fff",
-    padding: 16,
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
-    marginTop: 20,
-    shadowColor: "#000",
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 6,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
   },
   title: {
     fontSize: 18,
-    fontWeight: "700",
-    marginBottom: 12,
+    fontWeight: 'bold',
+    color: '#1E3A8A',
   },
-  emptyText: {
-    fontSize: 14,
-    color: "#999",
-  },
-  card: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  avatar: {
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    marginRight: 12,
-  },
-  name: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  date: {
-    fontSize: 14,
-    color: "#666",
-    marginTop: 2,
-  },
-  eventType: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#1E3A8A",
-  },
-  seeMoreBtn: {
-    marginTop: 8,
-    alignItems: "center",
-    paddingVertical: 8,
-  },
-  seeMoreText: {
-    color: "#1E3A8A",
-    fontWeight: "600",
-    fontSize: 14,
-  },
-
-  modalBackground: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.5)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  modalContainer: {
-    width: "90%",
-    maxHeight: "80%",
-    backgroundColor: "#fff",
-    borderRadius: 12,
+  content: {
     padding: 16,
   },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "700",
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: 12,
+    marginTop: 8,
   },
-  closeBtn: {
-    marginTop: 12,
-    paddingVertical: 10,
-    backgroundColor: "#1E3A8A",
-    borderRadius: 8,
-    alignItems: "center",
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginLeft: 8,
   },
-  closeText: {
-    color: "#fff",
-    fontWeight: "600",
+  badge: {
+    backgroundColor: '#F0F4F8',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginLeft: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#1E3A8A',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#E0E0E0',
+    marginVertical: 16,
+  },
+  eventItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F5F5F5',
+  },
+  avatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+  },
+  avatarInitials: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  initialsText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  eventInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  eventName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  eventDetail: {
+    fontSize: 13,
+    color: '#666',
+    marginBottom: 4,
+  },
+  eventDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  eventDate: {
+    fontSize: 12,
+    color: '#999',
+    marginLeft: 4,
+  },
+  birthdayIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFF0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  anniversaryIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFEF0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  seeMoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+  seeMoreText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E3A8A',
+    marginRight: 4,
   },
 });
+
+export default UpcomingEvents;

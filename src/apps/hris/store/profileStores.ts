@@ -390,7 +390,7 @@ interface Employee {
   personalInfo: PersonalInfo;
   employmentInfo: EmploymentInfo;
   documents: Document[];
-  emergencyContacts: any[]; // You can create an EmergencyContact interface if needed
+  emergencyContacts: any[]; 
   systemAccess: SystemAccess;
   careerHistory: CareerHistory[];
   educationHistory: EducationHistory[];
