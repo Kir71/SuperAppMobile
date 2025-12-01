@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { View, ActivityIndicator } from 'react-native';
 
 // Import your screens
 import LoginPage from '../../apps/screens/LoginPage';
@@ -17,6 +18,7 @@ import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 import UpcomingEventsListExtend from '../../shared/components/ui/UpcomingEventsListExtend';
 import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profileStores";
+import { useAuthStore } from '../../apps/hris/store/authstores';
 
 
 // Define the types for your navigation stack
@@ -41,6 +43,32 @@ export type RootStackParamList = {
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const MainTabNavigator = () => {
+
+  const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, loadToken } = useAuthStore();
+
+  useEffect(() => {
+    const initAuth = async () => {
+      //console.log('🚀 App starting - loading stored token...');
+      await loadToken();
+      const authState = useAuthStore.getState();
+      
+      setIsLoading(false);
+    };
+    
+    initAuth();
+  }, []);
+
+  // Show loading screen while checking auth
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#007AFF" />
+      </View>
+    );
+  }
+
+
   return (
     <NavigationContainer>
       <Stack.Navigator

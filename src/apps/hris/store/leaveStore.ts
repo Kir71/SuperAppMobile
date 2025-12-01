@@ -1,252 +1,164 @@
+import { EXPO_API_BASE_URL } from '@env';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
-import { useAuthStore } from '../store/authstores';
-import { getProfileAPI } from '../../../shared/services/api';
+import { ApiError } from '../../../shared/services/api';
+import { useAuthStore } from './authstores';
 
-/* -------------------------------------------------------------------------- */
-/*                               TYPE DEFINITIONS                              */
-/* -------------------------------------------------------------------------- */
+export const API_BASE_URL = EXPO_API_BASE_URL;
 
-export interface LeaveType {
+export interface LeaveFormPayload {
   leave_type_id: number;
-  leave_type_code: string;   // e.g., AL, ML
-  leave_type_name: string;   // e.g., Annual Leave
-  is_paid: boolean;
-  max_consecutive_days: number;
-  requires_medical_cert: boolean;
-  entitled_days: number;
+  start_date: string; // YYYY-MM-DD
+  end_date: string;
+  leave_duration: string; // Full Day / Half Day A.M / Half Day P.M
+  reason: string;
+  leave_address?: string;
+  backup_person_id?: number;
 }
 
-export interface LeaveBalance extends LeaveType {
-  id?: number;
-  used_days: number;
-  balance_days: number;
-  last_calculated_at?: string;
-  created_at?: string;
-  updated_at?: string;
-}
-
-export interface LeaveEntitlementYear {
-  year: number;
-
-  // map example → { AL: LeaveType, ML: LeaveType }
-  entitlements: Record<string, LeaveType>;
-
-  // raw array from API
-  entitlements_array: Array<
-    LeaveType & {
-      id: number;
-      created_at: string;
-      updated_at: string;
-      created_by: number;
-      updated_by: number;
-    }
-  >;
-
-  total_entitled_days: number;
-}
-
-export interface LeaveBalanceYear {
-  year: number;
-
-  // map example → { AL: LeaveBalance, ML: LeaveBalance }
-  balances: Record<string, LeaveBalance>;
-
-  // raw array from API
-  balances_array: LeaveBalance[];
-
-  total_entitled_days: number;
-  total_used_days: number;
-  total_balance_days: number;
-  last_calculated_at: string;
-}
-
-export interface LeaveRequest {
-  id: string;
-  type: string;
+export interface Leave {
+  id: number;
+  type: string; // Leave type code (AL, ML, etc.)
   startDate: string;
   endDate: string;
-  status: 'approved' | 'pending' | 'rejected';
   days: number;
+  status: 'pending' | 'approved' | 'rejected';
+  reason?: string;
+  leave_address?: string;
+  created_at?: string;
 }
-
-/* -------------------------------------------------------------------------- */
-/*                                  STORE TYPE                                */
-/* -------------------------------------------------------------------------- */
 
 interface LeaveState {
-  leaveEntitlements: LeaveEntitlementYear[];
-  leaveBalances: LeaveBalanceYear[];
-  leaveHistory: LeaveRequest[];
-
-  selectedYear: number;
-  isLoading: boolean;
+  leaves: Leave[];
+  loading: boolean;
   error: string | null;
-
-  fetchLeaveDataFromProfile: (userId: number) => Promise<void>;
-  fetchLeaveHistory: (userId: number) => Promise<void>;
-  submitLeaveRequest: (leaveData: any) => Promise<void>;
-
-  setSelectedYear: (year: number) => void;
-
-  getCurrentYearBalances: () => LeaveBalanceYear | undefined;
-  getCurrentYearEntitlements: () => LeaveEntitlementYear | undefined;
-  getLeaveBalanceByType: (leaveTypeCode: string) => LeaveBalance | undefined;
-
-  reset: () => void;
+  submitting: boolean;
+  
+  fetchLeaves: (employeeId: number) => Promise<void>;
+  submitLeave: (payload: LeaveFormPayload) => Promise<any>;
+  clearError: () => void;
 }
 
-/* -------------------------------------------------------------------------- */
-/*                               INITIAL STATE                                */
-/* -------------------------------------------------------------------------- */
-
-const initialState: Omit<LeaveState, 
-  | "fetchLeaveDataFromProfile"
-  | "fetchLeaveHistory"
-  | "submitLeaveRequest"
-  | "setSelectedYear"
-  | "getCurrentYearBalances"
-  | "getCurrentYearEntitlements"
-  | "getLeaveBalanceByType"
-  | "reset"
-> = {
-  leaveEntitlements: [],
-  leaveBalances: [],
-  leaveHistory: [],
-  selectedYear: new Date().getFullYear(),
-  isLoading: false,
-  error: null,
-};
-
-/* -------------------------------------------------------------------------- */
-/*                                  ZUSTAND                                    */
-/* -------------------------------------------------------------------------- */
-
 export const useLeaveStore = create<LeaveState>((set, get) => ({
-  ...initialState,
+  leaves: [],
+  loading: false,
+  error: null,
+  submitting: false,
 
-  /* ------------------------------------------------------------------------ */
-  /*                  FETCH LEAVE ENTITLEMENTS + BALANCES FROM PROFILE        */
-  /* ------------------------------------------------------------------------ */
-  fetchLeaveDataFromProfile: async (userId: number) => {
-  set({ isLoading: true, error: null });
-
-  try {
-    // Call profile API (returns Employee object directly)
-    const employee = await getProfileAPI(userId.toString());
-
-    if (!employee) {
-      throw new Error("Invalid profile response");
-    }
-
-    // Extract leave data — adjust if your API has leave data elsewhere
-    const leaveEntitlements: LeaveEntitlementYear[] = employee.employmentInfo?.leaveEntitlements ?? [];
-    const leaveBalances: LeaveBalanceYear[] = employee.employmentInfo?.leaveBalances ?? [];
-
-    set({
-      leaveEntitlements,
-      leaveBalances,
-      isLoading: false,
-    });
-  } catch (err) {
-    console.error("Error fetching leave data:", err);
-    set({
-      error: err instanceof Error ? err.message : "Failed to fetch leave data",
-      isLoading: false,
-    });
-  }
-},
-
-  /* ------------------------------------------------------------------------ */
-  /*                              FETCH LEAVE HISTORY                          */
-  /* ------------------------------------------------------------------------ */
-  fetchLeaveHistory: async (userId: number) => {
-    set({ isLoading: true, error: null });
-
+  fetchLeaves: async (employeeId: number) => {
+    set({ loading: true, error: null });
     try {
-      // TODO: Replace with real API call
-      const mockHistory: LeaveRequest[] = [
+      //const token = await AsyncStorage.getItem('auth_token');
+      const token = useAuthStore.getState().token;
+      
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/employee/${employeeId}`,
         {
-          id: "1",
-          type: "Annual Leave",
-          startDate: "Dec 25, 2024",
-          endDate: "Dec 26, 2024",
-          status: "approved",
-          days: 2,
-        },
-        {
-          id: "2",
-          type: "Medical Leave",
-          startDate: "Nov 15, 2024",
-          endDate: "Nov 15, 2024",
-          status: "pending",
-          days: 1,
-        },
-      ];
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: token ? `Bearer ${token}` : '',
+          },
+        }
+      );
 
-      set({
-        leaveHistory: mockHistory,
-        isLoading: false,
-      });
-    } catch (err) {
-      set({
-        error: "Failed to fetch leave history",
-        isLoading: false,
-      });
-    }
-  },
+      // Check content type before parsing
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('❌ Response is not JSON. Content-Type:', contentType);
+        console.error('❌ Response body:', text.substring(0, 500));
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
 
-  /* ------------------------------------------------------------------------ */
-  /*                               SUBMIT LEAVE REQUEST                        */
-  /* ------------------------------------------------------------------------ */
-  submitLeaveRequest: async (leaveData) => {
-    set({ isLoading: true, error: null });
+      const data = await response.json();
 
-    try {
-      // TODO: Call real API
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Failed to fetch leaves',
+          statusCode: response.status,
+        } as ApiError;
+      }
 
-      const newRequest: LeaveRequest = {
-        id: Date.now().toString(),
-        type: leaveData.leaveType,
-        startDate: leaveData.startDate,
-        endDate: leaveData.endDate,
-        status: "pending",
-        days: leaveData.days,
-      };
-
-      set((state) => ({
-        leaveHistory: [newRequest, ...state.leaveHistory],
-        isLoading: false,
+      // Transform API response to match Leave interface
+      const transformedLeaves: Leave[] = (data.data || []).map((item: any) => ({
+        id: item.id,
+        type: item.leave_type_code || item.leave_type?.code || 'N/A',
+        startDate: item.start_date,
+        endDate: item.end_date,
+        days: item.total_days || 0,
+        status: item.status?.toLowerCase() || 'pending',
+        reason: item.reason,
+        leave_address: item.leave_address,
+        created_at: item.created_at,
       }));
-    } catch (err) {
-      set({
-        error: err instanceof Error ? err.message : "Failed to submit leave",
-        isLoading: false,
+
+      set({ leaves: transformedLeaves, loading: false });
+    } catch (error: any) {
+      console.error('❌ Fetch leaves error:', error);
+      set({ 
+        error: error.message || 'Failed to fetch leave history', 
+        loading: false 
       });
-      throw err;
     }
   },
 
-  /* ------------------------------------------------------------------------ */
-  /*                                  HELPERS                                  */
-  /* ------------------------------------------------------------------------ */
+  submitLeave: async (payload: LeaveFormPayload) => {
+    set({ submitting: true, error: null });
+    try {
+      //const token = await AsyncStorage.getItem('auth_token');
+      const token = useAuthStore.getState().token;
+      
+      const response = await fetch(`${API_BASE_URL}/hr/leave-applications`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: token ? `Bearer ${token}` : '',
+        },
+        body: JSON.stringify(payload),
+      });
 
-  setSelectedYear: (year) => set({ selectedYear: year }),
+  
 
-  getCurrentYearBalances: () => {
-    const { leaveBalances, selectedYear } = get();
-    return leaveBalances.find((x) => x.year === selectedYear);
+      // Check content type before parsing
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('❌ Response is not JSON. Content-Type:', contentType);
+        console.error('❌ Response body:', text.substring(0, 500));
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+ 
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Leave submission failed',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      set({ submitting: false });
+      
+      // Refresh leave list after successful submission
+      const employeeId = data.data?.employee_id;
+      if (employeeId) {
+  
+        await get().fetchLeaves(employeeId);
+      }
+
+
+      return data;
+    } catch (error: any) {
+      console.error('❌ Submit leave error:', error);
+      set({ 
+        submitting: false,
+        error: error.message || 'Failed to submit leave request'
+      });
+      throw error;
+    }
   },
 
-  getCurrentYearEntitlements: () => {
-    const { leaveEntitlements, selectedYear } = get();
-    return leaveEntitlements.find((x) => x.year === selectedYear);
-  },
-
-  getLeaveBalanceByType: (typeCode: string) => {
-    const current = get().getCurrentYearBalances();
-    return current?.balances?.[typeCode];
-  },
-
-  reset: () => set(initialState),
+  clearError: () => set({ error: null }),
 }));

@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation,RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import RequestLeaveForm, { LeaveFormData } from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
+import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
@@ -48,21 +48,16 @@ const LeaveScreen = () => {
   } = useProfileStore();
 
   const { 
-    leaveHistory,
-    isLoading: leaveHistoryLoading,
-    error: leaveHistoryError,
-    fetchLeaveHistory,
-    submitLeaveRequest,
+    leaves, // ✅ FIXED: previously leaveHistory
+    loading: leaveHistoryLoading, // ✅ FIXED: previously isLoading
+    error: leaveHistoryError, // ✅ FIXED: previously error
+    fetchLeaves, // ✅ FIXED: previously fetchLeaveHistory
   } = useLeaveStore();
 
   useEffect(() => {
-    // Fetch profile data which includes leave entitlements and balances
     fetchProfile();
-    
-    // Fetch leave history separately
     if (user?.userId) {
-      const userIdNum = parseInt(user.userId, 10);
-      fetchLeaveHistory(userIdNum);
+      fetchLeaves(parseInt(user.userId, 10)); // ✅ FIXED
     }
   }, [user?.userId]);
 
@@ -95,23 +90,6 @@ const LeaveScreen = () => {
     },
   ];
 
-  const handleLeaveSubmit = async (leaveData: LeaveFormData) => {
-    try {
-      await submitLeaveRequest(leaveData);
-      
-      Alert.alert(
-        'Success',
-        'Leave request submitted successfully!',
-        [{ text: 'OK', onPress: () => setShowForm(false) }]
-      );
-    } catch (error) {
-      Alert.alert(
-        'Error',
-        'Failed to submit leave request. Please try again.',
-        [{ text: 'OK' }]
-      );
-    }
-  };
 
   const handleCloseForm = () => {
     setShowForm(false);
@@ -185,10 +163,10 @@ const LeaveScreen = () => {
         <View style={styles.historyCard}>
           <Text style={styles.sectionTitle}>Recent Requests</Text>
 
-          {leaveHistory.length === 0 ? (
+          {leaves.length === 0 ? (
             <Text style={styles.emptyText}>No leave requests yet</Text>
           ) : (
-            leaveHistory.slice(0, 2).map((leave) => (
+            leaves.slice(0, 2).map((leave: any) => (
               <View key={leave.id} style={styles.leaveItem}>
                 <View style={styles.leaveInfo}>
                   <Text style={styles.leaveType}>{leave.type}</Text>
@@ -373,13 +351,13 @@ const LeaveScreen = () => {
             <ActivityIndicator size="large" color="#007AFF" />
             <Text style={styles.loadingText}>Loading history...</Text>
           </View>
-        ) : leaveHistory.length === 0 ? (
+        ) : leaves.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Ionicons name="time-outline" size={48} color="#999" />
             <Text style={styles.emptyText}>No leave history found</Text>
           </View>
         ) : (
-          leaveHistory.map((leave) => {
+          leaves.map((leave: any) => {
             // Get leave type details from entitlements
             const leaveTypeDetails = getLeaveTypeDetails(leave.type);
             const color = LEAVE_TYPE_COLORS[leave.type] || '#999';
@@ -457,11 +435,10 @@ const LeaveScreen = () => {
     );
   };
 
-  if (showForm) {
+ if (showForm) {
     return (
       <RequestLeaveForm 
-        onClose={handleCloseForm}
-        onSubmit={handleLeaveSubmit}
+        onClose={handleCloseForm} // ✅ FIXED: only keep onClose
       />
     );
   }

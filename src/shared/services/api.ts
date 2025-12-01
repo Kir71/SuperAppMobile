@@ -151,55 +151,45 @@ export const authenticatedAPI = async (
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
   body?: any
 ) => {
-  //console.log(`📡 Calling ${method} ${endpoint}...`);
-  
   try {
     const token = await AsyncStorage.getItem('auth_token');
-
-    if (!token) {
-      throw {
-        message: 'No authentication token found',
-        statusCode: 401,
-      } as ApiError;
-    }
-
-    const options: RequestInit = {
-      method,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-    };
-
-    if (body) {
-      options.body = JSON.stringify(body);
-    }
+    if (!token) throw { message: 'No authentication token found', statusCode: 401 } as ApiError;
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
 
     const data = await response.json();
-    //console.log('📡 Response:', { status: response.status, data });
 
-    if (!response.ok) {
-      throw {
-        message: data.message || 'Request failed',
-        statusCode: response.status,
-      } as ApiError;
-    }
+    if (!response.ok) throw { message: data.message || 'Request failed', statusCode: response.status } as ApiError;
 
     return data;
   } catch (error: any) {
-    //console.error('❌ API Error:', error);
-    throw {
-      message: error.message || 'Network error',
-      statusCode: error.statusCode || 0,
-    } as ApiError;
+    throw { message: error.message || 'Network error', statusCode: error.statusCode || 0 } as ApiError;
+  }
+};
+
+// ============================================
+// 🔹 Leave Application API (New)
+// ============================================
+export interface LeaveFormPayload {
+  leave_type_id: number;
+  start_date: string;
+  end_date: string;
+  leave_duration: string;
+  reason: string;
+  leave_address?: string;
+  backup_person_id?: number;
+}
+
+export const submitLeaveAPI = async (payload: LeaveFormPayload) => {
+  // ✅ NEW FUNCTION
+  try {
+    const response = await authenticatedAPI('/hr/leave-applications', 'POST', payload);
+    return response;
+  } catch (error) {
+    throw error;
   }
 };
