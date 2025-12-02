@@ -75,8 +75,8 @@ const LeaveScreen = () => {
   const tabsData = [
     { 
       name: "Status", 
-      image: require('../../../../shared/assets/image/request_leave.png'),
-      imageActive: require('../../../../shared/assets/image/request_leave.png')
+      image: require('../../../../shared/assets/image/leave_status_new.png'),
+      imageActive: require('../../../../shared/assets/image/leave_status_new.png')
     },
     { 
       name: "Entitlement", 
@@ -85,8 +85,8 @@ const LeaveScreen = () => {
     },
     { 
       name: "History", 
-      image: require('../../../../shared/assets/image/leave_status_new.png'),
-      imageActive: require('../../../../shared/assets/image/leave_status_new.png')
+      image: require('../../../../shared/assets/image/leave-history.png'),
+      imageActive: require('../../../../shared/assets/image/leave-history.png')
     },
   ];
 
@@ -271,7 +271,7 @@ const LeaveScreen = () => {
                     <View style={[styles.leaveTypeIndicator, { backgroundColor: color }]} />
                     <View>
                       <Text style={styles.historyItemType}>
-                        {leaveTypeDetails?.leave_type_name || leave.type}
+                        {leaveTypeDetails?.leave_type_name}
                       </Text>
                       <Text style={styles.historyItemCode}>({leave.type})</Text>
                     </View>

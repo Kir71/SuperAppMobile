@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { createStackNavigator } from '@react-navigation/stack';
 import { View, ActivityIndicator } from 'react-native';
 
 // Import your screens
@@ -17,10 +16,10 @@ import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 import UpcomingEventsListExtend from '../../shared/components/ui/UpcomingEventsListExtend';
+import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import CalendarScreen from '../../shared/components/ui/Calender';
 import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profileStores";
 import { useAuthStore } from '../../apps/hris/store/authstores';
-
 
 // Define the types for your navigation stack
 export type RootStackParamList = {
@@ -36,127 +35,130 @@ export type RootStackParamList = {
   DirectoryScreen: undefined;
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
+  RequestLeaveForm: { onClose: () => void };
   UpcomingEventsListExtend: {
     birthdays: BirthdayPerson[];
     anniversaries: AnniversaryPerson[];
   };
 };
 
-const Stack = createNativeStackNavigator<RootStackParamList>();
+const Stack = createStackNavigator<RootStackParamList>();
 
-const MainTabNavigator = () => {
-
+const StackNavigator = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const { isAuthenticated, loadToken } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    const initAuth = async () => {
-      //console.log('🚀 App starting - loading stored token...');
-      await loadToken();
-      const authState = useAuthStore.getState();
-      
+    const timer = setTimeout(() => {
       setIsLoading(false);
-    };
-    
-    initAuth();
+    }, 100);
+
+    return () => clearTimeout(timer);
   }, []);
 
-  // Show loading screen while checking auth
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
         <ActivityIndicator size="large" color="#007AFF" />
       </View>
     );
   }
 
-
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Login"
         screenOptions={{
-          headerShown: false, // Hide headers if you want custom ones
+          headerShown: false,
         }}
       >
-        <Stack.Screen 
-          name="Login" 
-          component={LoginPage}
-          options={{ title: 'Login' }}
-        />
-        <Stack.Screen 
-          name="Home" 
-          component={HomeScreen}
-          options={{ title: 'Home' }}
-        />
-        <Stack.Screen 
-        name="Profile" 
-        component={Profile} 
-        />
+        {!isAuthenticated ? (
+          
+          <Stack.Screen 
+            name="Login" 
+            component={LoginPage}
+            options={{ 
+              title: 'Login',
+              // ✅ Prevent going back to authenticated screens
+              gestureEnabled: false,
+            }}
+          />
+        ) : (
+          // 🏠 MAIN APP STACK - Show ONLY when authenticated
+          <>
+            {/* Main Tabs - Default landing after login */}
+            <Stack.Screen 
+              name="MainTabs"
+              component={TabNavigator}
+              options={{
+                // ✅ Prevent going back to login
+                gestureEnabled: true,
+              }}
+            />
 
-        <Stack.Screen 
-          name="ProfileMain" 
-          component={ProfileMain} 
-          options={{ headerShown: false }} 
-        />
+            {/* Other Screens */}
+            <Stack.Screen 
+              name="Home" 
+              component={HomeScreen}
+              options={{ title: 'Home' }}
+            />
 
-        {/* Main App - With Bottom Tabs */}
-        <Stack.Screen 
-          name="MainTabs"
-          component={TabNavigator} 
-        />
+            <Stack.Screen 
+              name="Profile" 
+              component={Profile} 
+            />
 
-        <Stack.Screen 
-          name="profileOverview" 
-          component={ProfileOverview}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="ProfileMain" 
+              component={ProfileMain} 
+            />
 
-        <Stack.Screen 
-          name="ProfilePersonal" 
-          component={ProfilePersonal}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="profileOverview" 
+              component={ProfileOverview}
+            />
 
-        <Stack.Screen 
-          name="ProfileCareer" 
-          component={ProfileCareer}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="ProfilePersonal" 
+              component={ProfilePersonal}
+            />
 
-        <Stack.Screen 
-          name="ProfileDocuments" 
-          component={ProfileDocuments}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="ProfileCareer" 
+              component={ProfileCareer}
+            />
 
-       <Stack.Screen 
-          name="DirectoryScreen" 
-          component={DirectoryScreen}
-          options={{ headerShown: false}}
-        />   
+            <Stack.Screen 
+              name="ProfileDocuments" 
+              component={ProfileDocuments}
+            />
 
-        <Stack.Screen 
-          name="ProfileEmployment" 
-          component={ProfileEmployment}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="DirectoryScreen" 
+              component={DirectoryScreen}
+            />   
 
-        <Stack.Screen
-          name="UpcomingEventsListExtend"
-          component={UpcomingEventsListExtend}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="CalendarScreen"
-          component={CalendarScreen}
-          options={{ headerShown: false }}
-        />
+            <Stack.Screen 
+              name="ProfileEmployment" 
+              component={ProfileEmployment}
+            />
 
+            <Stack.Screen
+              name="UpcomingEventsListExtend"
+              component={UpcomingEventsListExtend}
+            />
+            <Stack.Screen name="RequestLeaveForm" options={{ headerShown: false }}>
+              {({ navigation }) => <RequestLeaveForm onClose={() => navigation.goBack()} />}
+            </Stack.Screen>
 
+            <Stack.Screen
+              name="CalendarScreen"
+              component={CalendarScreen}
+            />
+          </>
+        )}
       </Stack.Navigator>
     </NavigationContainer>
   );
 };
 
-export default MainTabNavigator;
+export default StackNavigator;

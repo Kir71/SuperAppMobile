@@ -185,7 +185,7 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                 {leave.approval_details && (
                   <View style={styles.approvalSection}>
                     <View style={styles.approvalHeader}>
-                      <Ionicons name="person-outline" size={16} color="#666" />
+                      <Ionicons name="document-outline" size={16} color="#666" />
                       <Text style={styles.approvalTitle}>Approval Status</Text>
                     </View>
 

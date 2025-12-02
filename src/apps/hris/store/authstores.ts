@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginAPI, ApiError } from '../../../shared/services/api';
 import { decodeToken, isTokenExpired, JWTPayload } from '../../../shared/utils/jwtHelper';
+import { Alert } from 'react-native';
 
 // Types
 // ============================================
@@ -11,7 +12,6 @@ interface User {
   sessionId?: string;
   email?: string;
   role?: string;
-  // Don't store password!
 }
 
 interface AuthState {
@@ -27,9 +27,12 @@ interface AuthState {
   logout: () => Promise<void>;
   setUser: (user: User) => void;
   loadToken: () => Promise<void>;
+  checkTokenExpiry: () => Promise<boolean>; 
+  startTokenExpiryCheck: () => void; 
+  stopTokenExpiryCheck: () => void; 
   
 }
-
+let expiryCheckInterval: NodeJS.Timeout | null = null;
 // Zustand Store
 // ============================================
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -41,6 +44,63 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   isLoading: false,
   
+
+  checkTokenExpiry: async () => {
+    const { token, logout } = get();
+    
+    if (!token) {
+      return false;
+    }
+    
+    // Check if token is expired
+    if (isTokenExpired(token)) {
+      console.log('⏰ Token expired, logging out...');
+      
+      // Show alert to user
+      Alert.alert(
+        'Session Expired',
+        'Your session has expired. Please login again.',
+        [
+          {
+            text: 'OK',
+            onPress: () => logout(),
+          },
+        ],
+        { cancelable: false }
+      );
+      
+      return true; // Token is expired
+    }
+    
+    return false; // Token is still valid
+  },
+
+  startTokenExpiryCheck: () => {
+    const { checkTokenExpiry } = get();
+    
+    // Clear any existing interval
+    if (expiryCheckInterval) {
+      clearInterval(expiryCheckInterval);
+    }
+    //console.log('🔄 Starting token expiry check...');
+    
+    // Check every 30 seconds
+    expiryCheckInterval = setInterval(() => {
+      checkTokenExpiry();
+    }, 30000); // 30 seconds
+  },
+
+  // ============================================
+  // ✅ NEW: Stop Token Expiry Check
+  // ============================================
+  stopTokenExpiryCheck: () => {
+    if (expiryCheckInterval) {
+      clearInterval(expiryCheckInterval);
+      expiryCheckInterval = null;
+      //console.log('⏸️ Stopped token expiry check');
+    }
+  },
+
   // ============================================
   // Login Action
   // ============================================
@@ -51,7 +111,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       // Call API service
       const data = await loginAPI(username, password);
-      //console.log('✅ API Response:', data);
 
       // Decode the JWT token to get user info
       const decodedToken = decodeToken(data.token);
@@ -105,7 +164,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       //   username: userData.username,
       //   isAuthenticated: true,
       // });
-      
+      get().startTokenExpiryCheck();
       return { success: true };
       
     } catch (error: any) {
@@ -127,6 +186,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     //console.log('🚪 Logging out...');
     
     try {
+
+      get().stopTokenExpiryCheck();
+
       // Remove all auth data from AsyncStorage
       await AsyncStorage.multiRemove([
         'auth_token',

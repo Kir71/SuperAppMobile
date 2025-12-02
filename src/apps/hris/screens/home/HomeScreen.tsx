@@ -12,6 +12,7 @@ import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
 import InfoCard from '../../../../shared/components/ui/InfoCard';
+import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 
@@ -78,13 +79,14 @@ export default function HomePage() {
   };
 
   const handleRequestLeave = () => {
-    // Navigate to Leave tab
-    navigation.navigate('Leave', { initialTab: 'Status' });
+    navigation.navigate('RequestLeaveForm', {
+      onClose: () => navigation.goBack(),
+    });
   };
 
   const handleLeaveStatus = () => {
     // Navigate to Leave tab
-    navigation.navigate('Leave', { initialTab: 'History' });
+    navigation.navigate('Leave', { initialTab: 'Status' });
   };
 
   const handleLeaveBalance = () => {
@@ -251,7 +253,7 @@ export default function HomePage() {
                 {
                   translateY: slideAnim.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [400, 0], // Slide up from bottom
+                    outputRange: [300, 0], // Slide up from bottom
                   }),
                 },
               ],
@@ -260,75 +262,12 @@ export default function HomePage() {
         >
         <Text style={styles.sheetTitle}>More Options</Text>
 
-          {/* Example content */}
-            <View style={styles.cardRow}>
-            
-            {/* Card 1 */}
-            <TouchableOpacity style={styles.card} onPress={handleRequestLeave}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/request_leave.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Request</Text>
-              <Text style={styles.cardTitle}>Leave</Text>
-            </TouchableOpacity>
-
-            {/* Card 2 */}
-            <TouchableOpacity style={styles.card} onPress={handleLeaveStatus}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/leave_status.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Leave</Text>
-              <Text style={styles.cardTitle}>Status</Text>
-            </TouchableOpacity>
-
-            {/* Card 3 */}
-            <TouchableOpacity style={styles.card} onPress={handleLeaveBalance}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/leave_balance.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Leave</Text>
-              <Text style={styles.cardTitle}>Balance</Text>
-            </TouchableOpacity>
-
-          </View>
-
+          
           <View style={styles.cardRow}>
             
             {/* Card 4 */}
-            <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/staff_status.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Staff</Text>
-              <Text style={styles.cardTitle}>Status</Text>
-            </TouchableOpacity>
-
-            {/* Card 5 */}
-            <TouchableOpacity style={styles.card} onPress={handleDirectory}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/directory.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Staff</Text>
-              <Text style={styles.cardTitle}>Directory</Text>
-            </TouchableOpacity>
-
-            {/* Card 6 */}
-            <TouchableOpacity style={styles.card} onPress={handleCalendar}>
+            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleCalendar(); 
+              }} >
               <View style={styles.iconCircle}>
                 <Image
                     source={require('../../../../shared/assets/image/calendar.png')} 
@@ -339,49 +278,34 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Calendar</Text>
             </TouchableOpacity>
 
-          </View>
-
-          <View style={styles.cardRow}>
-            
-            {/* Card 7 */}
-            <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
+            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleStaffStatus(); 
+              }} >
               <View style={styles.iconCircle}>
                 <Image
-                    source={require('../../../../shared/assets/image/leave-entitlement.png')} 
+                    source={require('../../../../shared/assets/image/staff_status.png')} 
                     style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
-              <Text style={styles.cardTitle}>TBA</Text>
+              <Text style={styles.cardTitle}>Coming</Text>
               <Text style={styles.cardTitle}>Soon</Text>
             </TouchableOpacity>
 
-            {/* Card 8 */}
-            <TouchableOpacity style={styles.card} onPress={handleDirectory}>
+            {/* Card 5 */}
+            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleDirectory(); 
+              }} >
               <View style={styles.iconCircle}>
                 <Image
                     source={require('../../../../shared/assets/image/directory.png')} 
                     style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
-              <Text style={styles.cardTitle}>More</Text>
-              <Text style={styles.cardTitle}>View</Text>
-            </TouchableOpacity>
-
-            {/* Card 9 */}
-            <TouchableOpacity style={styles.card} onPress={openMoreModal}>
-              <View style={styles.iconCircle}>
-                <Ionicons
-                    name="ellipsis-horizontal-circle"   // or "ellipsis-horizontal"
-                    size={35}                  // adjust size as needed
-                    color="#1E3A8A"            // your theme color
-                  />
-              </View>
-              <Text style={styles.cardTitle}>More</Text>
-              <Text style={styles.cardTitle}>View</Text>
+              <Text style={styles.cardTitle}>Coming</Text>
+              <Text style={styles.cardTitle}>Soon</Text>
             </TouchableOpacity>
 
           </View>
 
+          
         </Animated.View>
       </Modal>
     </SafeAreaView>

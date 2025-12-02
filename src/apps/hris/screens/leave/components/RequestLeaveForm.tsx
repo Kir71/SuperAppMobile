@@ -32,12 +32,12 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const [showBackupDropdown, setShowBackupDropdown] = useState(false);
   const [backupList, setBackupList] = useState<{ id: number; name: string }[]>([]);
 
-  const [approver, setApprover] = useState("John Doe");
+  const [approver, setApprover] = useState("");
   const [attachment, setAttachment] = useState<any>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
 
   const { user } = useAuthStore();
-  const { employee, getCurrentYearBalance } = useProfileStore();
+  const { employee, getCurrentYearBalance,fetchProfile } = useProfileStore();
   const { submitLeave, submitting, fetchLeaves } = useLeaveStore();
 
   const { employees, fetchEmployees } = useDirectoryStore();
@@ -51,6 +51,10 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     code: item.leave_type_code,
     balance: item.balance_days,
   }));
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
 
   useEffect(() => {
     fetchEmployees();
@@ -72,35 +76,33 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
   };
 
-  // 📎 PICK FILE FROM DEVICE
-  // const pickDocument = async () => {
-  //   try {
-  //     const result = await DocumentPicker.getDocumentAsync({
-  //       type: ['application/pdf', 'image/*', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-  //       copyToCacheDirectory: true,
-  //     });
+    const pickDocument = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/pdf', 'image/*', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+        copyToCacheDirectory: true,
+      });
 
-  //     if (result.type === 'success' || !result.canceled) {
-  //       const file = result.assets ? result.assets[0] : result;
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        const file = result.assets[0];
         
-  //       // Check file size (max 5MB)
-  //       const maxSize = 5 * 1024 * 1024; // 5MB in bytes
-  //       if (file.size && file.size > maxSize) {
-  //         Alert.alert('File Too Large', 'Please select a file smaller than 5MB');
-  //         return;
-  //       }
+        // Check file size (max 5MB)
+        const maxSize = 5 * 1024 * 1024;
+        if (file.size && file.size > maxSize) {
+          Alert.alert('File Too Large', 'Please select a file smaller than 5MB');
+          return;
+        }
 
-  //       setAttachment(file);
-  //       Alert.alert('Success', `File "${file.name}" selected successfully!`);
-  //     }
-  //   } catch (err) {
-  //     console.error('Error picking document:', err);
-  //     Alert.alert('Error', 'Failed to pick document. Please try again.');
-  //   }
-  // };
+        setAttachment(file);
+        Alert.alert('Success', `File "${file.name}" selected successfully!`);
+      }
+    } catch (err) {
+      console.error('Error picking document:', err);
+      Alert.alert('Error', 'Failed to pick document. Please try again.');
+    }
+  };
 
 
-  // 🗑️ REMOVE ATTACHMENT
   const removeAttachment = () => {
     Alert.alert(
       'Remove Attachment',
@@ -116,7 +118,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     );
   };
 
-  // 📤 UPLOAD FILE TO SERVER
+
   const uploadAttachment = async (leaveApplicationId: number): Promise<string | null> => {
     if (!attachment) return null;
 
@@ -492,13 +494,13 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
           <Text style={styles.label}>Approver</Text>
           <TextInput
             style={[styles.input, { backgroundColor: "#f2f2f2", color: "#555" }]}
-            value={approver}
+            value={employee?.basicInfo?.manager_name || "No Manager Assigned"}
             editable={false}
             selectTextOnFocus={false}
           />
         </View>
 
-        {/* 📎 ATTACHMENT SECTION */}
+           {/* Attachment */}
         <View style={styles.section}>
           <Text style={styles.label}>Attachment (Optional)</Text>
           
@@ -506,7 +508,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
             <View style={styles.attachmentContainer}>
               <TouchableOpacity
                 style={styles.uploadButton}
-                //onPress={pickDocument}
+                onPress={pickDocument}
               >
                 <Ionicons name="cloud-upload-outline" size={32} color="#007AFF" />
                 <Text style={styles.uploadText}>
