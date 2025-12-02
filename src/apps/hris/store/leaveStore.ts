@@ -16,6 +16,23 @@ export interface LeaveFormPayload {
   backup_person_id?: number;
 }
 
+export interface ApprovalDetails {
+  is_rejected: boolean;
+  total_tiers: number;
+  current_tier: number;
+  next_approvers: Array<{
+    tier_level: number;
+    approver_id: number;
+    approver_name: string;
+    approver_type: string;
+    approver_email: string;
+  }>;
+  approval_history: any;
+  approval_progress: string;
+  is_fully_approved: boolean;
+  leave_application_id: number;
+}
+
 export interface Leave {
   id: number;
   type: string; // Leave type code (AL, ML, etc.)
@@ -26,6 +43,11 @@ export interface Leave {
   reason?: string;
   leave_address?: string;
   created_at?: string;
+  status_name?: string;
+  status_code?: string;
+  leave_type_name?: string;
+  approval_details?: ApprovalDetails;
+  attachment_url?: string;
 }
 
 interface LeaveState {
@@ -81,16 +103,24 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       }
 
       // Transform API response to match Leave interface
-      const transformedLeaves: Leave[] = (data.data || []).map((item: any) => ({
+      const transformedLeaves: Leave[] = (data.data.leave_applications || []).map((item: any) => ({
         id: item.id,
-        type: item.leave_type_code || item.leave_type?.code || 'N/A',
+        type: item.leave_type_code || 'N/A',
+        leave_type_name: item.leave_type_name,
         startDate: item.start_date,
         endDate: item.end_date,
-        days: item.total_days || 0,
-        status: item.status?.toLowerCase() || 'pending',
-        reason: item.reason,
+        days: parseFloat(item.total_days) || 0,
+        status: item.status_code?.toLowerCase().includes('pending') ? 'pending' 
+               : item.status_code?.toLowerCase().includes('approved') ? 'approved'
+               : item.status_code?.toLowerCase().includes('rejected') ? 'rejected'
+               : 'pending',
+        status_name: item.status_name,
+        status_code: item.status_code,
+        reason: item.leave_reason,
         leave_address: item.leave_address,
         created_at: item.created_at,
+        approval_details: item.approval_details,
+        attachment_url: item.attachment_url,
       }));
 
       set({ leaves: transformedLeaves, loading: false });
