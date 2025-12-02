@@ -75,18 +75,18 @@ const LeaveScreen = () => {
   const tabsData = [
     { 
       name: "Status", 
-      image: require('../../../../shared/assets/image/leave-status-overview.png'),
-      imageActive: require('../../../../shared/assets/image/leave-status-overview.png')
+      image: require('../../../../shared/assets/image/request_leave.png'),
+      imageActive: require('../../../../shared/assets/image/request_leave.png')
     },
     { 
       name: "Entitlement", 
-      image: require('../../../../shared/assets/image/leave-entitlement.png'),
-      imageActive: require('../../../../shared/assets/image/leave-entitlement.png')
+      image: require('../../../../shared/assets/image/leave_balance.png'),
+      imageActive: require('../../../../shared/assets/image/leave_balance.png')
     },
     { 
       name: "History", 
-      image: require('../../../../shared/assets/image/leave-history.png'),
-      imageActive: require('../../../../shared/assets/image/leave-history.png')
+      image: require('../../../../shared/assets/image/leave_status_new.png'),
+      imageActive: require('../../../../shared/assets/image/leave_status_new.png')
     },
   ];
 
@@ -400,7 +400,7 @@ const LeaveScreen = () => {
         {selectedTab === "Entitlement" && renderLeaveEntitlement()}
         {selectedTab === "History" && renderLeaveHistory()}
       </ScrollView>
-      
+
     </SafeAreaView>
   );
 };

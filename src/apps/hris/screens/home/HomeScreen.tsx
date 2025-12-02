@@ -102,6 +102,11 @@ export default function HomePage() {
     navigation.navigate('DirectoryScreen');
   };
 
+  const handleCalendar = () => {
+    // Navigate to Directory tab
+    navigation.navigate('CalendarScreen');
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
@@ -232,27 +237,28 @@ export default function HomePage() {
        
 
       </ScrollView>
-    <Modal transparent visible={showMoreModal} animationType="none">
-  {/* Overlay */}
-  <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={closeMoreModal} />
 
-    {/* Sliding Box */}
-    <Animated.View
-      style={[
-        styles.bottomSheet,
-        {
-          transform: [
+    <Modal transparent visible={showMoreModal} animationType="none">
+      {/* Overlay */}
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={closeMoreModal} />
+
+        {/* Sliding Box */}
+        <Animated.View
+          style={[
+            styles.bottomSheet,
             {
-              translateY: slideAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [400, 0], // Slide up from bottom
-              }),
+              transform: [
+                {
+                  translateY: slideAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [400, 0], // Slide up from bottom
+                  }),
+                },
+              ],
             },
-          ],
-        },
-      ]}
-    >
-    <Text style={styles.sheetTitle}>More Options</Text>
+          ]}
+        >
+        <Text style={styles.sheetTitle}>More Options</Text>
 
           {/* Example content */}
             <View style={styles.cardRow}>
@@ -322,16 +328,15 @@ export default function HomePage() {
             </TouchableOpacity>
 
             {/* Card 6 */}
-            <TouchableOpacity style={styles.card} onPress={openMoreModal}>
+            <TouchableOpacity style={styles.card} onPress={handleCalendar}>
               <View style={styles.iconCircle}>
-                <Ionicons
-                    name="ellipsis-horizontal-circle"   // or "ellipsis-horizontal"
-                    size={35}                  // adjust size as needed
-                    color="#1E3A8A"            // your theme color
+                <Image
+                    source={require('../../../../shared/assets/image/calendar.png')} 
+                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
               <Text style={styles.cardTitle}>View</Text>
-              <Text style={styles.cardTitle}>More</Text>
+              <Text style={styles.cardTitle}>Calendar</Text>
             </TouchableOpacity>
 
           </View>
@@ -342,12 +347,12 @@ export default function HomePage() {
             <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
               <View style={styles.iconCircle}>
                 <Image
-                    source={require('../../../../shared/assets/image/staff_status.png')} 
+                    source={require('../../../../shared/assets/image/leave-entitlement.png')} 
                     style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
-              <Text style={styles.cardTitle}>View</Text>
-              <Text style={styles.cardTitle}>More</Text>
+              <Text style={styles.cardTitle}>TBA</Text>
+              <Text style={styles.cardTitle}>Soon</Text>
             </TouchableOpacity>
 
             {/* Card 8 */}

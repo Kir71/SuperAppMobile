@@ -17,6 +17,7 @@ import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 import UpcomingEventsListExtend from '../../shared/components/ui/UpcomingEventsListExtend';
+import CalendarScreen from '../../shared/components/ui/Calender';
 import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profileStores";
 import { useAuthStore } from '../../apps/hris/store/authstores';
 
@@ -33,6 +34,7 @@ export type RootStackParamList = {
   ProfileCareer: undefined;
   MainTabs: undefined;
   DirectoryScreen: undefined;
+  CalendarScreen: undefined;
   ProfileDocuments: undefined;
   UpcomingEventsListExtend: {
     birthdays: BirthdayPerson[];
@@ -143,6 +145,11 @@ const MainTabNavigator = () => {
         <Stack.Screen
           name="UpcomingEventsListExtend"
           component={UpcomingEventsListExtend}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="CalendarScreen"
+          component={CalendarScreen}
           options={{ headerShown: false }}
         />
 

@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
+//import * as ImagePicker from 'expo-image-picker';
 import { useProfileStore } from '../../../store/profileStores';
 import { useAuthStore } from '../../../store/authstores';
 import { useLeaveStore, API_BASE_URL } from '../../../store/leaveStore';
+import { useDirectoryStore } from '../../../store/directoryStores';
+
+
 
 interface RequestLeaveFormProps {
   onClose: () => void;
@@ -15,6 +18,7 @@ interface RequestLeaveFormProps {
 
 const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const [leaveType, setLeaveType] = useState('');
+  const [showLeaveTypeDropdown, setLeaveTypeDropdown] = useState(false);
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
   const [reason, setReason] = useState('');
@@ -22,9 +26,12 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const [showCalendar, setShowCalendar] = useState(false);
   const [currentPicker, setCurrentPicker] = useState<'start' | 'end' | null>(null);
   const [leaveDuration, setLeaveDuration] = useState('Full Day');
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [backupPerson, setBackupPerson] = useState('');
+
+  
+  const [backupPerson, setBackupPerson] = useState("");
   const [showBackupDropdown, setShowBackupDropdown] = useState(false);
+  const [backupList, setBackupList] = useState<{ id: number; name: string }[]>([]);
+
   const [approver, setApprover] = useState("John Doe");
   const [attachment, setAttachment] = useState<any>(null);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -32,6 +39,8 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const { user } = useAuthStore();
   const { employee, getCurrentYearBalance } = useProfileStore();
   const { submitLeave, submitting, fetchLeaves } = useLeaveStore();
+
+  const { employees, fetchEmployees } = useDirectoryStore();
 
   const currentYearBalance = getCurrentYearBalance();
   const leaveTypesFromAPI = currentYearBalance?.balances_array || [];
@@ -43,12 +52,20 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     balance: item.balance_days,
   }));
 
-  const backupList = [
-    { id: 1, name: 'Aiman' },
-    { id: 2, name: 'Farah' },
-    { id: 3, name: 'Syafiq' },
-    { id: 4, name: 'Lily' },
-  ];
+  useEffect(() => {
+    fetchEmployees();
+  }, []);
+
+  useEffect(() => {
+    if (employees.length > 0) {
+      setBackupList(
+        employees.map((emp) => ({
+          id: emp.id,
+          name: `${emp.first_name} ${emp.last_name}`,
+        }))
+      );
+    }
+  }, [employees]);
 
   const calculateDays = () => {
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
@@ -82,37 +99,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   //   }
   // };
 
-  // // 📷 TAKE PHOTO FROM CAMERA
-  // const takePhoto = async () => {
-  //   try {
-  //     const permission = await ImagePicker.requestCameraPermissionsAsync();
-      
-  //     if (!permission.granted) {
-  //       Alert.alert('Permission Denied', 'Camera permission is required to take photos');
-  //       return;
-  //     }
-
-  //     const result = await ImagePicker.launchCameraAsync({
-  //       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-  //       allowsEditing: true,
-  //       quality: 0.8,
-  //     });
-
-  //     if (!result.canceled && result.assets && result.assets.length > 0) {
-  //       const photo = result.assets[0];
-  //       setAttachment({
-  //         uri: photo.uri,
-  //         name: `photo_${Date.now()}.jpg`,
-  //         type: 'image/jpeg',
-  //         size: photo.fileSize || 0,
-  //       });
-  //       Alert.alert('Success', 'Photo captured successfully!');
-  //     }
-  //   } catch (err) {
-  //     console.error('Error taking photo:', err);
-  //     Alert.alert('Error', 'Failed to take photo. Please try again.');
-  //   }
-  // };
 
   // 🗑️ REMOVE ATTACHMENT
   const removeAttachment = () => {
@@ -324,14 +310,14 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
           <Text style={styles.label}>Leave Type *</Text>
           <TouchableOpacity
             style={styles.dropdownButton}
-            onPress={() => setShowDropdown(!showDropdown)}
+            onPress={() => setLeaveTypeDropdown(!showLeaveTypeDropdown)}
           >
             <Text style={styles.dropdownButtonText}>
               {leaveType || 'Select Leave Type'}
             </Text>
-            <Ionicons name={showDropdown ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
+            <Ionicons name={showLeaveTypeDropdown ? 'chevron-up' : 'chevron-down'} size={20} color="#333" />
           </TouchableOpacity>
-          {showDropdown && (
+          {showLeaveTypeDropdown && (
             <ScrollView style={styles.dropdownList} nestedScrollEnabled={true}>
               {apiLeaveTypes.map((leave) => (
                 <TouchableOpacity
@@ -339,7 +325,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
                   style={styles.dropdownItem}
                   onPress={() => {
                     setLeaveType(leave.name);
-                    setShowDropdown(false);
+                    setLeaveTypeDropdown(false);
                   }}
                 >
                   <Text style={styles.dropdownItemText}>
@@ -484,7 +470,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
             />
           </TouchableOpacity>
           {showBackupDropdown && (
-            <View style={styles.dropdownList}>
+            <ScrollView style={styles.dropdownList}>
               {backupList.map((person) => (
                 <TouchableOpacity
                   key={person.id}
@@ -497,7 +483,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
                   <Text style={styles.dropdownItemText}>{person.name}</Text>
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
           )}
         </View>
 
