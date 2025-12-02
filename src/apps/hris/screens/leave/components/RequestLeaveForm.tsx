@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as DocumentPicker from 'expo-document-picker'; 
+import * as DocumentPicker from 'expo-document-picker';
+import * as ImagePicker from 'expo-image-picker';
 import { useProfileStore } from '../../../store/profileStores';
 import { useAuthStore } from '../../../store/authstores';
-import { useLeaveStore, LeaveFormPayload, API_BASE_URL } from '../../../store/leaveStore';
+import { useLeaveStore, API_BASE_URL } from '../../../store/leaveStore';
 
 interface RequestLeaveFormProps {
   onClose: () => void;
@@ -20,13 +20,14 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const [reason, setReason] = useState('');
   const [address, setAddress] = useState('');
   const [showCalendar, setShowCalendar] = useState(false);
-  const [currentPicker, setCurrentPicker] = useState<'start' | 'end' | null>(null); 
+  const [currentPicker, setCurrentPicker] = useState<'start' | 'end' | null>(null);
   const [leaveDuration, setLeaveDuration] = useState('Full Day');
   const [showDropdown, setShowDropdown] = useState(false);
   const [backupPerson, setBackupPerson] = useState('');
   const [showBackupDropdown, setShowBackupDropdown] = useState(false);
   const [approver, setApprover] = useState("John Doe");
-  const [attachment, setAttachment] = useState<any>(null); 
+  const [attachment, setAttachment] = useState<any>(null);
+  const [uploadingFile, setUploadingFile] = useState(false);
 
   const { user } = useAuthStore();
   const { employee, getCurrentYearBalance } = useProfileStore();
@@ -42,7 +43,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     balance: item.balance_days,
   }));
 
-  // TODO: Replace with actual employee list from API
   const backupList = [
     { id: 1, name: 'Aiman' },
     { id: 2, name: 'Farah' },
@@ -53,6 +53,124 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const calculateDays = () => {
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  };
+
+  // 📎 PICK FILE FROM DEVICE
+  // const pickDocument = async () => {
+  //   try {
+  //     const result = await DocumentPicker.getDocumentAsync({
+  //       type: ['application/pdf', 'image/*', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  //       copyToCacheDirectory: true,
+  //     });
+
+  //     if (result.type === 'success' || !result.canceled) {
+  //       const file = result.assets ? result.assets[0] : result;
+        
+  //       // Check file size (max 5MB)
+  //       const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+  //       if (file.size && file.size > maxSize) {
+  //         Alert.alert('File Too Large', 'Please select a file smaller than 5MB');
+  //         return;
+  //       }
+
+  //       setAttachment(file);
+  //       Alert.alert('Success', `File "${file.name}" selected successfully!`);
+  //     }
+  //   } catch (err) {
+  //     console.error('Error picking document:', err);
+  //     Alert.alert('Error', 'Failed to pick document. Please try again.');
+  //   }
+  // };
+
+  // // 📷 TAKE PHOTO FROM CAMERA
+  // const takePhoto = async () => {
+  //   try {
+  //     const permission = await ImagePicker.requestCameraPermissionsAsync();
+      
+  //     if (!permission.granted) {
+  //       Alert.alert('Permission Denied', 'Camera permission is required to take photos');
+  //       return;
+  //     }
+
+  //     const result = await ImagePicker.launchCameraAsync({
+  //       mediaTypes: ImagePicker.MediaTypeOptions.Images,
+  //       allowsEditing: true,
+  //       quality: 0.8,
+  //     });
+
+  //     if (!result.canceled && result.assets && result.assets.length > 0) {
+  //       const photo = result.assets[0];
+  //       setAttachment({
+  //         uri: photo.uri,
+  //         name: `photo_${Date.now()}.jpg`,
+  //         type: 'image/jpeg',
+  //         size: photo.fileSize || 0,
+  //       });
+  //       Alert.alert('Success', 'Photo captured successfully!');
+  //     }
+  //   } catch (err) {
+  //     console.error('Error taking photo:', err);
+  //     Alert.alert('Error', 'Failed to take photo. Please try again.');
+  //   }
+  // };
+
+  // 🗑️ REMOVE ATTACHMENT
+  const removeAttachment = () => {
+    Alert.alert(
+      'Remove Attachment',
+      'Are you sure you want to remove this file?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => setAttachment(null),
+        },
+      ]
+    );
+  };
+
+  // 📤 UPLOAD FILE TO SERVER
+  const uploadAttachment = async (leaveApplicationId: number): Promise<string | null> => {
+    if (!attachment) return null;
+
+    try {
+      setUploadingFile(true);
+      const token = useAuthStore.getState().token;
+
+      const formData = new FormData();
+      formData.append('file', {
+        uri: attachment.uri,
+        name: attachment.name,
+        type: attachment.mimeType || attachment.type || 'application/octet-stream',
+      } as any);
+
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/${leaveApplicationId}/upload-attachment`,
+        {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'multipart/form-data',
+          },
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'File upload failed');
+      }
+
+      return data.data?.attachment_url || null;
+    } catch (error: any) {
+      console.error('File upload error:', error);
+      Alert.alert('Upload Warning', 'Leave submitted but file upload failed. You can attach it later.');
+      return null;
+    } finally {
+      setUploadingFile(false);
+    }
   };
 
   const resetForm = () => {
@@ -67,7 +185,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   };
 
   const handleSubmit = async () => {
-    // Validation
     if (!leaveType) {
       Alert.alert('Validation Error', 'Please select a leave type');
       return;
@@ -95,71 +212,67 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
       }
 
       const payload: any = {
-          employee_id:  user?.userId,   // <-- REQUIRED
-          leave_type_id: selectedLeaveType.id,
-          leave_type_code: selectedLeaveType.code,              // <-- if backend expects code
-          start_date: startDate.toISOString().split('T')[0],
-          end_date: endDate.toISOString().split('T')[0],
-          leave_duration: leaveDuration,
-          reason: reason.trim(),
-        };
+        employee_id: user?.userId,
+        leave_type_id: selectedLeaveType.id,
+        leave_type_code: selectedLeaveType.code,
+        start_date: startDate.toISOString().split('T')[0],
+        end_date: endDate.toISOString().split('T')[0],
+        leave_duration: leaveDuration,
+        reason: reason.trim(),
+      };
 
-      // Only add optional fields if they have values
       if (address.trim()) {
         payload.leave_address = address.trim();
       }
-      
+
       if (selectedBackup?.id) {
         payload.backup_person_id = selectedBackup.id;
       }
-      // console.log('Submitting leave request:', payload);
 
-      // get token from authStores
       const token = useAuthStore.getState().token;
-      
-    
-      
+
       if (!token) {
         Alert.alert('Error', 'You are not logged in. Please login again.');
         return;
       }
-      
+
       const headers = {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`,
       };
-      
-      //console.log('🔑 Headers being sent:', headers);
-      
-      const testResponse = await fetch(`${API_BASE_URL}/hr/leave-applications`, {
+
+      const response = await fetch(`${API_BASE_URL}/hr/leave-applications`, {
         method: 'POST',
         headers: headers,
         body: JSON.stringify(payload),
       });
 
-      const rawText = await testResponse.text();
-
-      // Try to parse as JSON
+      const rawText = await response.text();
       let data;
+
       try {
         data = JSON.parse(rawText);
-        //console.log('✅ Successfully parsed JSON:', data);
       } catch (e) {
-        console.error('❌ Failed to parse JSON. Server returned:', rawText.substring(0, 200));
-        throw new Error(`Server returned invalid response (Status ${testResponse.status}): ${rawText.substring(0, 100)}`);
+        console.error('Failed to parse JSON:', rawText.substring(0, 200));
+        throw new Error(`Server returned invalid response (Status ${response.status})`);
       }
 
-      if (!testResponse.ok) {
+      if (!response.ok) {
         throw new Error(data.message || 'Leave submission failed');
       }
 
-      // If successful, refresh leave list
+      // Upload attachment if exists
+      if (attachment && data.data?.id) {
+        await uploadAttachment(data.data.id);
+      }
+
+      // Refresh leave list
       if (user?.userId) {
         await fetchLeaves(parseInt(user.userId, 10));
       }
 
       Alert.alert(
-        'Success', 
+        'Success',
         'Leave request submitted successfully!',
         [
           {
@@ -174,10 +287,25 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     } catch (error: any) {
       console.error('Leave submission error:', error);
       Alert.alert(
-        'Submission Failed', 
+        'Submission Failed',
         error.message || 'Failed to submit leave request. Please try again.'
       );
     }
+  };
+
+  // Get file size in readable format
+  const getFileSize = (bytes: number) => {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  };
+
+  // Get file icon based on type
+  const getFileIcon = (mimeType: string) => {
+    if (mimeType.includes('pdf')) return 'document-text';
+    if (mimeType.includes('image')) return 'image';
+    if (mimeType.includes('word')) return 'document';
+    return 'document-attach';
   };
 
   return (
@@ -225,7 +353,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
 
         {/* Start & End Date */}
         <View style={styles.rowContainer}>
-          {/* START DATE */}
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>Start Date *</Text>
             <TouchableOpacity
@@ -242,7 +369,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
 
           <View style={{ width: 15 }} />
 
-          {/* END DATE */}
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>End Date *</Text>
             <TouchableOpacity
@@ -258,7 +384,6 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
           </View>
         </View>
 
-        {/* POP-UP DATE PICKER */}
         {showCalendar && (
           <Modal transparent animationType="fade">
             <View style={styles.modalOverlay}>
@@ -266,7 +391,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
                 <DateTimePicker
                   value={currentPicker === 'start' ? startDate : endDate}
                   mode="date"
-                  display={Platform.OS === 'android' ? 'calendar' : 'inline'} 
+                  display={Platform.OS === 'android' ? 'calendar' : 'inline'}
                   minimumDate={currentPicker === 'end' ? startDate : undefined}
                   onChange={(event, selected) => {
                     if (event.type === "set" && selected) {
@@ -342,7 +467,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
           />
         </View>
 
-        {/* Backup Person Dropdown */}
+        {/* Backup Person */}
         <View style={styles.section}>
           <Text style={styles.label}>Backup Person *</Text>
           <TouchableOpacity
@@ -352,10 +477,10 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
             <Text style={styles.dropdownButtonText}>
               {backupPerson || 'Select Backup Person'}
             </Text>
-            <Ionicons 
-              name={showBackupDropdown ? 'chevron-up' : 'chevron-down'} 
-              size={20} 
-              color="#333" 
+            <Ionicons
+              name={showBackupDropdown ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color="#333"
             />
           </TouchableOpacity>
           {showBackupDropdown && (
@@ -376,27 +501,90 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
           )}
         </View>
 
-        {/* Approver (Display Only) */}
+        {/* Approver */}
         <View style={styles.section}>
           <Text style={styles.label}>Approver</Text>
           <TextInput
             style={[styles.input, { backgroundColor: "#f2f2f2", color: "#555" }]}
             value={approver}
-            editable={false}           // 🔒 NON-EDITABLE
-            selectTextOnFocus={false}  // Prevent selecting text
+            editable={false}
+            selectTextOnFocus={false}
           />
         </View>
 
-        
+        {/* 📎 ATTACHMENT SECTION */}
+        <View style={styles.section}>
+          <Text style={styles.label}>Attachment (Optional)</Text>
+          
+          {!attachment ? (
+            <View style={styles.attachmentContainer}>
+              <TouchableOpacity
+                style={styles.uploadButton}
+                //onPress={pickDocument}
+              >
+                <Ionicons name="cloud-upload-outline" size={32} color="#007AFF" />
+                <Text style={styles.uploadText}>
+                  Tap to browse files
+                </Text>
+                <Text style={styles.uploadSubText}>
+                  PDF, Images, Word (Max 5MB)
+                </Text>
+              </TouchableOpacity>
+{/* 
+              <View style={styles.orDivider}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.orText}>OR</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              <TouchableOpacity
+                style={styles.cameraButton}
+                onPress={takePhoto}
+              >
+                <Ionicons name="camera-outline" size={24} color="#fff" />
+                <Text style={styles.cameraButtonText}>Take Photo</Text>
+              </TouchableOpacity> */}
+            </View>
+          ) : (
+            <View style={styles.filePreview}>
+              <View style={styles.fileInfo}>
+                <Ionicons
+                  name={getFileIcon(attachment.mimeType || attachment.type || '')}
+                  size={40}
+                  color="#007AFF"
+                />
+                <View style={styles.fileDetails}>
+                  <Text style={styles.fileName} numberOfLines={1}>
+                    {attachment.name}
+                  </Text>
+                  <Text style={styles.fileSize}>
+                    {getFileSize(attachment.size || 0)}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                style={styles.removeButton}
+                onPress={removeAttachment}
+              >
+                <Ionicons name="close-circle" size={24} color="#F44336" />
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
 
         {/* Submit Button */}
         <TouchableOpacity
-          style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
+          style={[styles.submitButton, (submitting || uploadingFile) && styles.submitButtonDisabled]}
           onPress={handleSubmit}
-          disabled={submitting}
+          disabled={submitting || uploadingFile}
         >
-          {submitting ? (
-            <Text style={styles.submitButtonText}>Submitting...</Text>
+          {(submitting || uploadingFile) ? (
+            <>
+              <ActivityIndicator size="small" color="#fff" />
+              <Text style={styles.submitButtonText}>
+                {uploadingFile ? 'Uploading...' : 'Submitting...'}
+              </Text>
+            </>
           ) : (
             <>
               <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
@@ -550,7 +738,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     width: '90%',
   },
-
   input: {
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -567,6 +754,91 @@ const styles = StyleSheet.create({
     padding: 15,
     fontSize: 16,
     minHeight: 100,
+  },
+  attachmentContainer: {
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: '#e0e0e0',
+    borderStyle: 'dashed',
+    borderRadius: 12,
+    padding: 20,
+  },
+  uploadButton: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  uploadText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginTop: 10,
+  },
+  uploadSubText: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 5,
+  },
+  orDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 15,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#e0e0e0',
+  },
+  orText: {
+    marginHorizontal: 10,
+    fontSize: 12,
+    color: '#999',
+    fontWeight: '600',
+  },
+  cameraButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#4CAF50',
+    padding: 12,
+    borderRadius: 8,
+    gap: 8,
+  },
+  cameraButtonText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  filePreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    borderRadius: 12,
+    padding: 15,
+  },
+  fileInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 12,
+  },
+  fileDetails: {
+    flex: 1,
+  },
+  fileName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  fileSize: {
+    fontSize: 12,
+    color: '#999',
+  },
+  removeButton: {
+    padding: 5,
   },
   submitButton: {
     flexDirection: 'row',

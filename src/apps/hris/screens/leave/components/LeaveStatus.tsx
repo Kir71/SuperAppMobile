@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator , Alert,Linking} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
@@ -32,13 +32,13 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
 }) => {
   
   const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'approved': return '#4CAF50';
-      case 'pending': return '#FF9800';
-      case 'rejected': return '#F44336';
-      default: return '#999';
-    }
-  };
+        switch (status) {
+        case 'approved': return '#4CAF50';
+        case 'pending': return '#FF9800';
+        case 'rejected': return '#F44336';
+        default: return '#999';
+        }
+    };
 
   const getTierLabel = (tier: number) => {
         if (tier === 1) return "1st Level Approver";
@@ -48,8 +48,31 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
     };
 
   const getStatusText = (status: string) => {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
+        return status.charAt(0).toUpperCase() + status.slice(1);
+    };
+
+  const handleAttachmentPress = async (url: string) => {
+    try {
+        const supported = await Linking.canOpenURL(url);
+        
+                if (supported) {
+                await Linking.openURL(url);
+                } else {
+                Alert.alert(
+                    'Cannot Open Link',
+                    'Unable to open this attachment URL',
+                    [{ text: 'OK' }]
+                );
+            }
+        } catch (error) {
+            Alert.alert(
+            'Error',
+            'Failed to open attachment. Please try again.',
+            [{ text: 'OK' }]
+            );
+            console.error('Error opening URL:', error);
+        }
+    };
 
   if (profileLoading) {
     return (
@@ -224,10 +247,16 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
 
                 {/* Attachment Indicator */}
                 {leave.attachment_url && (
-                  <View style={styles.attachmentIndicator}>
-                    <Ionicons name="attach" size={14} color="#666" />
+                <TouchableOpacity 
+                        style={styles.attachmentIndicator}
+                        onPress={() => handleAttachmentPress(leave.attachment_url)}
+                        activeOpacity={0.7}
+                    >
+                    <Ionicons name="attach" size={14} color="#007AFF" />
                     <Text style={styles.attachmentText}>Has attachment</Text>
-                  </View>
+                    <Ionicons name="open-outline" size={14} color="#007AFF" />
+                </TouchableOpacity>
+
                 )}
               </View>
             );
