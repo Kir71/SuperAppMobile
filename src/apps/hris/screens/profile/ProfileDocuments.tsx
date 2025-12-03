@@ -21,35 +21,19 @@ const Documents = () => {
     }
   }, []);
 
-  const handleView = (item: Document) => {
-    //console.log('View document:', item.file_name);
-    //console.log('Document URL:', item.document_url);
-    
-    if (item.document_url) {
-      // You can implement navigation to a document viewer or open URL
-      Alert.alert(
-        'View Document',
-        `Opening: ${item.document_url}`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Open', 
-            onPress: async () => {
-              try {
-                //console.log('Opening URL:', item.document_url);
-                await Linking.openURL(item.document_url);
-              } catch (error) {
-                Alert.alert('Error', 'Unable to open document');
-                //console.error('Error opening document:', error);
-              }
-            }
-          }
-        ]
-      );
-    } else {
-      Alert.alert('Error', 'Document URL not available');
+ const handleView = async (item: Document) => {
+  if (item.document_url) {
+    try {
+      // Open the document URL
+      await Linking.openURL(item.document_url);
+    } catch (error) {
+      Alert.alert('Error', 'Unable to open document');
+      console.error('Error opening document:', error);
     }
-  };
+  } else {
+    Alert.alert('No URL', 'Document URL not found');
+  }
+};
 
 
   const formatDate = (dateString: string) => {
@@ -112,12 +96,12 @@ const Documents = () => {
             </View>
           </View>
         </View>
-
-        {/* File Name Row */}
+        {/* 
+        File Name Row
         <View style={styles.fileNameContainer}>
           <Ionicons name="document-text-outline" size={16} color="#6B7280" />
-          <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>
-        </View>
+          <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>     
+        </View> */}
 
         {/* Footer Row */}
         <View style={styles.cardFooter}>
@@ -156,7 +140,7 @@ const Documents = () => {
       <View style={styles.topHeader}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.navigate('ProfileMain' as never)}
+          onPress={() => navigation.goBack()} 
         >
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>

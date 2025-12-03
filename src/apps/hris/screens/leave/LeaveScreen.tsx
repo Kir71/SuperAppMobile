@@ -4,34 +4,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import LeaveStatus from './components/LeaveStatus';
 import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
-import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator'; 
+import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
 
 type LeaveScreenRouteProp = RouteProp<MainTabParamList, 'Leave'>;
 type LeaveNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Leave'>;
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
-  'AL': '#007AFF',
-  'ML': '#FF9800',
-  'HL': '#F44336',
-  'CL': '#9C27B0',
-  'PAT': '#4CAF50',
+  'ALL': '#007AFF',
+  'ELL': '#f63b8fff',
+  'MCC': '#FF9800',
+  'HTL': '#F44336',
+  'CLL': '#9C27B0',
+  'PTL': '#4CAF50',
   'MAT': '#E91E63',
   'HAJ': '#00BCD4',
   'UL': '#FFC107',
+  'SL': '#8B5CF6',
+  'PL': '#10B981',
 };
 
 const LeaveScreen = () => {
   const route = useRoute<LeaveScreenRouteProp>();
-  const navigation = useNavigation<LeaveNavigationProp>();
+  const navigation = useNavigation<any>();
   const [selectedTab, setSelectedTab] = useState(
     route.params?.initialTab || "Status"
   );
-  const [showForm, setShowForm] = useState(false);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
   useEffect(() => {
@@ -72,6 +73,15 @@ const LeaveScreen = () => {
            null;
   };
 
+  // Helper function to get leave type color
+  const getLeaveTypeColor = (code: string): string => {
+    if (!code) return '#999';
+    // Normalize: trim whitespace and convert to uppercase
+    const normalizedCode = code.trim().toUpperCase();
+  
+    return LEAVE_TYPE_COLORS[normalizedCode] || '#999';
+  };
+
   const tabsData = [
     { 
       name: "Status", 
@@ -90,12 +100,19 @@ const LeaveScreen = () => {
     },
   ];
 
-  const handleCloseForm = () => {
-    setShowForm(false);
-  };
-
   const handleApplyLeave = () => {
-    setShowForm(true);
+    try {
+      // Get parent navigator (Stack Navigator)
+      const parentNav = navigation.getParent();
+      
+      if (parentNav) {
+        parentNav.navigate('RequestLeaveForm');
+      } else {
+        navigation.navigate('RequestLeaveForm');
+      }
+    } catch (error) {
+      console.error('Navigation error:', error);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -155,7 +172,7 @@ const LeaveScreen = () => {
         </View>
         
         {currentYearBalances.balances_array.map((balance) => {
-          const color = LEAVE_TYPE_COLORS[balance.leave_type_code] || '#999';
+          const color = getLeaveTypeColor(balance.leave_type_code);
           const usagePercentage = balance.entitled_days > 0 
             ? (balance.used_days / balance.entitled_days) * 100 
             : 0;
@@ -204,30 +221,27 @@ const LeaveScreen = () => {
               </View>
 
               <View style={styles.entitlementFooter}>
-                {balance.requires_medical_cert && (
-                  <View style={styles.infoChip}>
-                    <Ionicons name="medical" size={12} color="#666" />
-                    <Text style={styles.infoChipText}>MC Required</Text>
-                  </View>
-                )}
+                
                 {balance.is_paid && (
                   <View style={styles.infoChip}>
                     <Ionicons name="cash-outline" size={12} color="#666" />
                     <Text style={styles.infoChipText}>Paid Leave</Text>
                   </View>
                 )}
-                <View style={styles.infoChip}>
-                  <Ionicons name="calendar-outline" size={12} color="#666" />
-                  <Text style={styles.infoChipText}>Max {balance.max_consecutive_days} days</Text>
-                </View>
+                {balance.requires_medical_cert && (
+                  <View style={styles.infoChip}>
+                    <Ionicons name="medical" size={12} color="#666" />
+                    <Text style={styles.infoChipText}>Document Required</Text>
+                  </View>
+                )}
               </View>
             </View>
           );
         })}
 
-        <Text style={styles.lastUpdated}>
+        {/* <Text style={styles.lastUpdated}>
           Last updated: {new Date(currentYearBalances.last_calculated_at).toLocaleString()}
-        </Text>
+        </Text> */}
       </View>
     );
   };
@@ -262,7 +276,7 @@ const LeaveScreen = () => {
         ) : (
           leaves.map((leave: any) => {
             const leaveTypeDetails = getLeaveTypeDetails(leave.type);
-            const color = LEAVE_TYPE_COLORS[leave.type] || '#999';
+            const color = getLeaveTypeColor(leave.type);
             
             return (
               <View key={leave.id} style={styles.historyItemCard}>
@@ -271,7 +285,7 @@ const LeaveScreen = () => {
                     <View style={[styles.leaveTypeIndicator, { backgroundColor: color }]} />
                     <View>
                       <Text style={styles.historyItemType}>
-                        {leaveTypeDetails?.leave_type_name}
+                        {leave?.leave_type_name || leave.type}
                       </Text>
                       <Text style={styles.historyItemCode}>({leave.type})</Text>
                     </View>
@@ -316,15 +330,9 @@ const LeaveScreen = () => {
                       {leaveTypeDetails.requires_medical_cert && (
                         <View style={styles.historyInfoChip}>
                           <Ionicons name="medical" size={12} color="#FF9800" />
-                          <Text style={styles.historyInfoChipText}>MC Required</Text>
+                          <Text style={styles.historyInfoChipText}>Documents Required</Text>
                         </View>
                       )}
-                      <View style={styles.historyInfoChip}>
-                        <Ionicons name="albums-outline" size={12} color="#666" />
-                        <Text style={styles.historyInfoChipText}>
-                          Max {leaveTypeDetails.max_consecutive_days} days
-                        </Text>
-                      </View>
                     </View>
                   )}
                 </View>
@@ -335,14 +343,6 @@ const LeaveScreen = () => {
       </View>
     );
   };
-
-  if (showForm) {
-    return (
-      <RequestLeaveForm 
-        onClose={handleCloseForm}
-      />
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>

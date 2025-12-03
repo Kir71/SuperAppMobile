@@ -85,7 +85,7 @@ export default function ProfileMain() {
       <View style={styles.topHeader}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.navigate('MainTabs' as never)}
+          onPress={() => navigation.goBack()} 
         >
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>

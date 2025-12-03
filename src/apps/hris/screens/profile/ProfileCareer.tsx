@@ -15,13 +15,13 @@ export default function CareerCard() {
   }, []);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#f2f2f2" }}>
       
       {/* FIXED: Header sits at TOP */}
       <View style={styles.topHeader}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.navigate('ProfileMain' as never)}
+          onPress={() => navigation.goBack()} 
         >
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>
@@ -104,7 +104,7 @@ export default function CareerCard() {
 const styles = StyleSheet.create({
 
   cardContainer: {
-    backgroundColor: "#f5f5f5ff",
+    backgroundColor: "#ffff",
     borderRadius: 16,
     padding: 20,
     margin: 16,

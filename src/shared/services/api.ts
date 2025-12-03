@@ -57,7 +57,7 @@ export const loginAPI = async (
   username: string,
   password: string
 ): Promise<LoginResponse> => {
-  //console.log('📡 Calling login API...', { username });
+  //console.log('Calling login API...', { username });
   
   try {
     const response = await fetch(`${API_BASE_URL}/auth/login`, {
@@ -71,10 +71,10 @@ export const loginAPI = async (
       }),
     });
 
-    //console.log('📡 API Response status:', response.status);
+    //console.log('API Response status:', response.status);
 
     const data = await response.json();
-    //console.log('📡 API Response data:', data);
+    //console.log('API Response data:', data);
 
     if (!response.ok) {
       throw {
@@ -85,7 +85,7 @@ export const loginAPI = async (
 
     return data;
   } catch (error: any) {
-    //console.error('❌ API Error:', error);
+    //console.error(' API Error:', error);
     if (error.message) {
       throw error;
     }
@@ -103,7 +103,7 @@ export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryRespon
   try {
     const response = await authenticatedAPI('/hr/employees', 'GET');
     
-    //console.log('📦 Employee Directory API Response:', response);
+    //console.log('Employee Directory API Response:', response);
     
     if (response?.status === 'success' && response?.data?.employees) {
       return response;
@@ -114,7 +114,7 @@ export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryRespon
       } as ApiError;
     }
   } catch (error) {
-    //console.error('❌ getEmployeeDirectoryAPI error:', error);
+    //console.error('getEmployeeDirectoryAPI error:', error);
     throw error;
   }
 };
@@ -127,7 +127,7 @@ export const getProfileAPI = async (userId: string) => {
     // Call the authenticated API helper
     const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET');
 
-    //console.log('📦 Full API Response:', response);
+    //console.log('Full API Response:', response);
     if (response?.data?.employee) {
       return response.data.employee; 
     } else {
@@ -137,7 +137,7 @@ export const getProfileAPI = async (userId: string) => {
       } as ApiError;
     }
   } catch (error) {
-    //console.error('❌ getProfileAPI error:', error);
+    //console.error('getProfileAPI error:', error);
     throw error;
   }
 };
@@ -172,7 +172,7 @@ export const authenticatedAPI = async (
 };
 
 // ============================================
-// 🔹 Leave Application API (New)
+// Leave Application API 
 // ============================================
 export interface LeaveFormPayload {
   leave_type_id: number;
@@ -185,7 +185,7 @@ export interface LeaveFormPayload {
 }
 
 export const submitLeaveAPI = async (payload: LeaveFormPayload) => {
-  // ✅ NEW FUNCTION
+  
   try {
     const response = await authenticatedAPI('/hr/leave-applications', 'POST', payload);
     return response;

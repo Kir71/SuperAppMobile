@@ -54,7 +54,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     
     // Check if token is expired
     if (isTokenExpired(token)) {
-      console.log('⏰ Token expired, logging out...');
+      //console.log('Token expired, logging out...');
       
       // Show alert to user
       Alert.alert(
@@ -82,7 +82,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (expiryCheckInterval) {
       clearInterval(expiryCheckInterval);
     }
-    //console.log('🔄 Starting token expiry check...');
+    //console.log('Starting token expiry check...');
     
     // Check every 30 seconds
     expiryCheckInterval = setInterval(() => {
@@ -91,13 +91,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   // ============================================
-  // ✅ NEW: Stop Token Expiry Check
+  // NEW: Stop Token Expiry Check
   // ============================================
   stopTokenExpiryCheck: () => {
     if (expiryCheckInterval) {
       clearInterval(expiryCheckInterval);
       expiryCheckInterval = null;
-      //console.log('⏸️ Stopped token expiry check');
+      //console.log('Stopped token expiry check');
     }
   },
 
@@ -106,7 +106,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // ============================================
   login: async (username: string, password: string) => {
     set({ isLoading: true });
-    //console.log('🔵 Starting login...', { username });
+    //console.log(' Starting login...', { username });
     
     try {
       // Call API service
@@ -114,7 +114,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       // Decode the JWT token to get user info
       const decodedToken = decodeToken(data.token);
-      //console.log('🔓 Decoded Token:', decodedToken);
+      //console.log('Decoded Token:', decodedToken);
 
       if (!decodedToken) {
         throw new Error('Failed to decode token');
@@ -122,7 +122,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       
       // Check if token is already expired
       if (isTokenExpired(data.token)) {
-        //console.log('⏰ Token is expired!');
+        //console.log('Token is expired!');
         throw new Error('Token is expired');
       }
       
@@ -135,7 +135,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         role: decodedToken.role,
       };
       
-     // console.log('👤 User Data:', userData);
+     // console.log(' User Data:', userData);
       
       // Save to AsyncStorage
       await AsyncStorage.multiSet([
@@ -145,7 +145,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         ['token_payload', JSON.stringify(decodedToken)],
       ]);
       
-      //console.log('💾 Saved to AsyncStorage');
+      //console.log('Saved to AsyncStorage');
       
       // Update Zustand store
       set({
@@ -157,8 +157,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isLoading: false,
       });
       
-     // console.log('🎉 Login successful!');
-      // console.log('📊 Store state:', {
+     // console.log(' Login successful!');
+      // console.log('Store state:', {
       //   hasToken: true,
       //   hasUser: true,
       //   username: userData.username,
@@ -168,7 +168,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return { success: true };
       
     } catch (error: any) {
-      console.error('❌ Login error:', error);
+      console.error('Login error:', error);
       set({ isLoading: false });
       
       const apiError = error as ApiError;
@@ -183,7 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Logout Action
   // ============================================
   logout: async () => {
-    //console.log('🚪 Logging out...');
+    //console.log('Logging out...');
     
     try {
 
@@ -206,9 +206,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: false,
       });
       
-      //console.log('✅ Logout successful');
+      //console.log(' Logout successful');
     } catch (error) {
-      console.error('❌ Logout error:', error);
+      console.error('Logout error:', error);
     }
   },
   
@@ -216,7 +216,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Set User Action
   // ============================================
   setUser: (user: User) => {
-    //console.log('👤 Updating user:', user);
+    //console.log('Updating user:', user);
     set({ user });
     AsyncStorage.setItem('user_data', JSON.stringify(user));
   },
@@ -225,7 +225,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   // Load Token from Storage
   // ============================================
   loadToken: async () => {
-    //console.log('🔍 Loading token from storage...');
+    //console.log('Loading token from storage...');
     
     try {
       // Get all stored data
@@ -241,7 +241,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const storedUserData = values[2][1];
       const storedTokenPayload = values[3][1];
       
-      // console.log('📦 Found in storage:', {
+      // console.log('Found in storage:', {
       //   hasToken: !!storedToken,
       //   hasUserData: !!storedUserData,
       //   hasTokenPayload: !!storedTokenPayload,
@@ -249,13 +249,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       // });
       
       if (!storedToken || !storedUserData) {
-        console.log('❌ No stored auth data found');
+        console.log('No stored auth data found');
         return;
       }
       
       // Check if token is expired
       if (isTokenExpired(storedToken)) {
-        //console.log('⏰ Token expired, logging out');
+        //console.log('Token expired, logging out');
         await get().logout();
         return;
       }
@@ -275,14 +275,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: true,
       });
       
-      // console.log('✅ Auth state restored:', {
+      // console.log('Auth state restored:', {
       //   username: userData.username,
       //   userId: userData.userId,
       //   isAuthenticated: true,
       // });
       
     } catch (error) {
-      console.error('❌ Load token error:', error);
+      console.error('Load token error:', error);
       await get().logout();
     }
   },

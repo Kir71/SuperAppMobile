@@ -50,7 +50,7 @@ export default function ProfileOverview() {
         
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.navigate('ProfileMain' as never)}
+          onPress={() => navigation.goBack()} 
         >
           <Ionicons name="arrow-back" size={24} color="#ffff" />
         </TouchableOpacity>

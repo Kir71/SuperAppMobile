@@ -3,14 +3,17 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator , Alert,Lin
 import { Ionicons } from '@expo/vector-icons';
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
-  'AL': '#007AFF',
-  'ML': '#FF9800',
-  'HL': '#F44336',
-  'CL': '#9C27B0',
-  'PAT': '#4CAF50',
+  'ALL': '#007AFF',
+  'ELL': '#f63b8fff',
+  'MCC': '#FF9800',
+  'HTL': '#F44336',
+  'CLL': '#9C27B0',
+  'PTL': '#4CAF50',
   'MAT': '#E91E63',
   'HAJ': '#00BCD4',
   'UL': '#FFC107',
+  'SL': '#8B5CF6',
+  'PL': '#10B981',
 };
 
 interface LeaveStatusProps {
@@ -85,42 +88,14 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
 
   return (
     <>
-      {/* Summary Card */}
-      {currentYearBalances && (
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>Leave Summary {selectedYear}</Text>
-          <View style={styles.summaryStats}>
-            <View style={styles.summaryItem}>
-              <Text style={styles.summaryValue}>
-                {currentYearBalances.total_entitled_days}
-              </Text>
-              <Text style={styles.summaryLabel}>Total Entitled</Text>
-            </View>
-            <View style={styles.summaryDivider} />
-            <View style={styles.summaryItem}>
-              <Text style={[styles.summaryValue, { color: '#FF9800' }]}>
-                {currentYearBalances.total_used_days}
-              </Text>
-              <Text style={styles.summaryLabel}>Used</Text>
-            </View>
-            <View style={styles.summaryDivider} />
-            <View style={styles.summaryItem}>
-              <Text style={[styles.summaryValue, { color: '#4CAF50' }]}>
-                {currentYearBalances.total_balance_days}
-              </Text>
-              <Text style={styles.summaryLabel}>Remaining</Text>
-            </View>
-          </View>
-        </View>
-      )}
-
+      
       {/* Apply Leave Button */}
       <TouchableOpacity
-        style={styles.applyButton}
-        onPress={onApplyLeave}
-      >
+          style={styles.applyButton}
+          onPress={onApplyLeave}
+        >
         <Ionicons name="add-circle-outline" size={24} color="#fff" />
-        <Text style={styles.applyButtonText}>Apply for Leave</Text>
+        <Text style={styles.applyButtonText}>Apply Leave</Text>
       </TouchableOpacity>
 
       {/* Recent Leave Requests */}

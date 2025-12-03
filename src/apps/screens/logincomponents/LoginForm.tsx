@@ -56,9 +56,6 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       console.log('❌ Validation failed');
       return;
     }
-
-    //console.log('✅ Validation passed, calling login...');
-
     // Call Zustand login action
     const result = await login(username, password);
 

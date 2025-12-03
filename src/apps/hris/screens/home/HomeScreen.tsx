@@ -61,6 +61,12 @@ export default function HomePage() {
   const [showMoreModal, setShowMoreModal] = useState(false);
   const slideAnim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = visible
 
+  const getInitials = (firstName?: string, lastName?: string) => {
+  const firstInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
+  const lastInitial = lastName ? lastName.charAt(0).toUpperCase() : '';
+    return firstInitial + lastInitial;
+  };
+
   const openMoreModal = () => {
     setShowMoreModal(true);
     Animated.timing(slideAnim, {
@@ -79,9 +85,7 @@ export default function HomePage() {
   };
 
   const handleRequestLeave = () => {
-    navigation.navigate('RequestLeaveForm', {
-      onClose: () => navigation.goBack(),
-    });
+   navigation.navigate('RequestLeaveForm');
   };
 
   const handleLeaveStatus = () => {
@@ -136,7 +140,11 @@ export default function HomePage() {
                   style={styles.avatar}
                 />
               ) : (
-                <Ionicons name="person-circle" size={40} color="#1E3A8A" />
+                <View style={[styles.avatar, { backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' }]}>
+                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>
+                    {getInitials(employee?.basicInfo.first_name, employee?.basicInfo.last_name)}
+                  </Text>
+                </View>
               )}
             </TouchableOpacity>
 
@@ -315,7 +323,7 @@ export default function HomePage() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F0F4F8", // Light blue-gray background
+    backgroundColor: "#F0F4F8", 
   },
   // Header styles
   header: {
@@ -383,7 +391,7 @@ const styles = StyleSheet.create({
   welcomeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between', // push icon to the right
+    justifyContent: 'space-between', 
     marginBottom: 2,
 },
 

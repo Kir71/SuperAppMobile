@@ -4,19 +4,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
-//import * as ImagePicker from 'expo-image-picker';
 import { useProfileStore } from '../../../store/profileStores';
 import { useAuthStore } from '../../../store/authstores';
 import { useLeaveStore, API_BASE_URL } from '../../../store/leaveStore';
 import { useDirectoryStore } from '../../../store/directoryStores';
+import { useNavigation } from '@react-navigation/native';
+import { useRoute, RouteProp } from "@react-navigation/native";
+import { Leave } from '../../../store/leaveStore';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../../../../shared/navigation/StackNavigator';
 
+// interface RequestLeaveFormProps {
+//   onClose: () => void;
+// }
 
-
-interface RequestLeaveFormProps {
-  onClose: () => void;
-}
-
-const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
+const RequestLeaveForm: React.FC = () => {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [leaveType, setLeaveType] = useState('');
   const [showLeaveTypeDropdown, setLeaveTypeDropdown] = useState(false);
   const [startDate, setStartDate] = useState(new Date());
@@ -41,6 +44,15 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
   const { submitLeave, submitting, fetchLeaves } = useLeaveStore();
 
   const { employees, fetchEmployees } = useDirectoryStore();
+
+  type RequestLeaveRouteParams = {
+    leave?: Leave;
+  };
+  const route = useRoute<RouteProp<{ params: RequestLeaveRouteParams }, 'params'>>();
+  const leave = route.params?.leave || null;
+
+  const leaves = useLeaveStore(state => state.leaves);
+  const latestLeave = leaves?.[0];
 
   const currentYearBalance = getCurrentYearBalance();
   const leaveTypesFromAPI = currentYearBalance?.balances_array || [];
@@ -267,7 +279,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
             text: 'OK',
             onPress: () => {
               resetForm();
-              onClose();
+              navigation.goBack(); // Changed from onClose()
             }
           }
         ]
@@ -296,10 +308,14 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
     return 'document-attach';
   };
 
+  const handleClose = () => {
+    navigation.goBack();
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={onClose}>
+        <TouchableOpacity onPress={handleClose}>
           <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Request Leave</Text>
@@ -457,7 +473,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
 
         {/* Backup Person */}
         <View style={styles.section}>
-          <Text style={styles.label}>Backup Person *</Text>
+          <Text style={styles.label}>Backup Person </Text>
           <TouchableOpacity
             style={styles.dropdownButton}
             onPress={() => setShowBackupDropdown(!showBackupDropdown)}
@@ -491,10 +507,20 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
 
         {/* Approver */}
         <View style={styles.section}>
-          <Text style={styles.label}>Approver</Text>
+          <Text style={styles.label}>1st Approver</Text>
           <TextInput
             style={[styles.input, { backgroundColor: "#f2f2f2", color: "#555" }]}
             value={employee?.basicInfo?.manager_name || "No Manager Assigned"}
+            editable={false}
+            selectTextOnFocus={false}
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.label}>2nd Approver</Text>
+          <TextInput
+            style={[styles.input, { backgroundColor: "#f2f2f2", color: "#555" }]}
+            value={leave?.approval_details?.next_approvers?.[1]?.approver_name || "No Manager Assigned"}
             editable={false}
             selectTextOnFocus={false}
           />
@@ -518,7 +544,7 @@ const RequestLeaveForm: React.FC<RequestLeaveFormProps> = ({ onClose }) => {
                   PDF, Images, Word (Max 5MB)
                 </Text>
               </TouchableOpacity>
-{/* 
+              {/* 
               <View style={styles.orDivider}>
                 <View style={styles.dividerLine} />
                 <Text style={styles.orText}>OR</Text>

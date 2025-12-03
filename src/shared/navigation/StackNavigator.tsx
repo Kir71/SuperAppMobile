@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, AppState, AppStateStatus } from 'react-native';
 
 // Import your screens
 import LoginPage from '../../apps/screens/LoginPage';
@@ -22,7 +22,7 @@ import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profile
 import { useAuthStore } from '../../apps/hris/store/authstores';
 
 // Define the types for your navigation stack
-export type RootStackParamList = {
+export type RootStackParamList = { 
   Login: undefined;
   Home: undefined;
   Profile: undefined;
@@ -35,7 +35,7 @@ export type RootStackParamList = {
   DirectoryScreen: undefined;
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
-  RequestLeaveForm: { onClose: () => void };
+  RequestLeaveForm: undefined;
   UpcomingEventsListExtend: {
     birthdays: BirthdayPerson[];
     anniversaries: AnniversaryPerson[];
@@ -46,15 +46,59 @@ const Stack = createStackNavigator<RootStackParamList>();
 
 const StackNavigator = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, loadToken, checkTokenExpiry, startTokenExpiryCheck, stopTokenExpiryCheck } = useAuthStore();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 100);
+    const initializeAuth = async () => {
+      try {
+        // Load token from storage
+        await loadToken();
+        
+        // Check if it's expired
+        const isExpired = await checkTokenExpiry();
+        
+        if (!isExpired) {
+          // Start periodic expiry check
+          startTokenExpiryCheck();
+        }
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
 
-    return () => clearTimeout(timer);
+    initializeAuth();
+    return () => {
+      stopTokenExpiryCheck();
+    };
   }, []);
+
+  // Check token when app comes to foreground
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', async (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active' && isAuthenticated) {
+        //console.log('📱 App came to foreground, checking token...');
+        await checkTokenExpiry();
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, [isAuthenticated, checkTokenExpiry]);
+
+  // Start/stop expiry check based on auth state
+  useEffect(() => {
+    if (isAuthenticated) {
+      //console.log('🔐 User authenticated, starting token check');
+      startTokenExpiryCheck();
+    } else {
+      //console.log('🔓 User not authenticated, stopping token check');
+      stopTokenExpiryCheck();
+    }
+  }, [isAuthenticated]);
+
 
   if (isLoading) {
     return (
@@ -90,7 +134,6 @@ const StackNavigator = () => {
               name="MainTabs"
               component={TabNavigator}
               options={{
-                // ✅ Prevent going back to login
                 gestureEnabled: true,
               }}
             />
@@ -146,9 +189,11 @@ const StackNavigator = () => {
               name="UpcomingEventsListExtend"
               component={UpcomingEventsListExtend}
             />
-            <Stack.Screen name="RequestLeaveForm" options={{ headerShown: false }}>
-              {({ navigation }) => <RequestLeaveForm onClose={() => navigation.goBack()} />}
-            </Stack.Screen>
+            <Stack.Screen 
+              name="RequestLeaveForm" 
+              component={RequestLeaveForm}
+              options={{ headerShown: false }}
+            />
 
             <Stack.Screen
               name="CalendarScreen"

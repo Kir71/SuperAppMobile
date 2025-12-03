@@ -1,12 +1,13 @@
 import React, { useRef, useEffect, useState } from 'react';
-import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Modal,FlatList,ActivityIndicator} from 'react-native';
+import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Modal,FlatList,ActivityIndicator,Linking,Alert} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useProfileStore } from '../../../apps/hris/store/profileStores';
-import type { AnnouncementItem } from '../../../apps/hris/store/profileStores';
+import { SafeAreaView } from 'react-native-safe-area-context';
+//import type { AnnouncementItem } from '../../../apps/hris/store/profileStores';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width - 40;
-const CARD_MARGIN = 20;
+const CARD_MARGIN = 15;
 
 export default function AnnouncementsCarousel() {
   const scrollViewRef = useRef<ScrollView>(null);
@@ -242,8 +243,9 @@ export default function AnnouncementsCarousel() {
       )}
 
       {/* Modal for All Announcements */}
-      <Modal visible={modalVisible} animationType="slide">
-        <View style={styles.modalContainer}>
+      <Modal visible={modalVisible} animationType="slide" transparent={true}>
+        <View style={styles.overlay}>
+          <View style={styles.modalBox}>
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>All Announcements</Text>
             <TouchableOpacity onPress={() => setModalVisible(false)}>
@@ -254,14 +256,47 @@ export default function AnnouncementsCarousel() {
           <FlatList
             data={announcements}
             keyExtractor={(item) => item.id.toString()}
-            contentContainerStyle={styles.modalContent}
+            contentContainerStyle={{ paddingBottom: 20 }}
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => {
               const icon = getAnnouncementIcon(item.priority_level);
               const color = getAnnouncementColor(item.priority_level);
-              
+
+              const handleCardPress = async () => {
+                if (!item.img_url) {
+                  Alert.alert('No Image', 'This announcement has no associated image.');
+                  return;
+                }
+
+                try {
+                  const supported = await Linking.canOpenURL(item.img_url);
+                  
+                  if (supported) {
+                    await Linking.openURL(item.img_url);
+                  } else {
+                    Alert.alert(
+                      'Cannot Open Link',
+                      'Unable to open this announcements URL',
+                      [{ text: 'OK' }]
+                    );
+                  }
+                } catch (error) {
+                  console.error('Error opening URL:', error);
+                  Alert.alert(
+                    'Error',
+                    'Failed to open the announcements. Please try again.',
+                    [{ text: 'OK' }]
+                  );
+                }
+              };
+
               return (
-                <View style={[styles.card, styles.modalCard]}>
+                <TouchableOpacity 
+                    onPress={handleCardPress}
+                    activeOpacity={0.7}
+                    disabled={!item.img_url} 
+                  >
+                <View style={[styles.card, styles.modalCard,!item.img_url && styles.cardDisabled]}>
                   <View style={styles.cardContent}>
                     <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
                       <Ionicons name={icon as any} size={40} color={color} />
@@ -280,12 +315,20 @@ export default function AnnouncementsCarousel() {
                         <Text style={styles.dateText}>{formatDate(item.date_release)}</Text>
                         <Text style={styles.companyText}>{item.company_name}</Text>
                       </View>
+                          {item.img_url && (
+                          <View style={styles.imageIndicator}>
+                            <Ionicons name="image-outline" size={16} color="#007AFF" />
+                            <Text style={styles.imageIndicatorText}>View Announcements</Text>
+                          </View>
+                        )}
+                      </View>
                     </View>
                   </View>
-                </View>
+                </TouchableOpacity>
               );
             }}
           />
+          </View>
         </View>
       </Modal>
     </View>
@@ -335,7 +378,7 @@ const styles = StyleSheet.create({
     fontWeight: '600' 
   },
   scrollContent: { 
-    paddingLeft: 20 
+    paddingLeft: 0 
   },
   card: { 
     backgroundColor: '#FFFFFF', 
@@ -349,15 +392,16 @@ const styles = StyleSheet.create({
   },
   cardContent: { 
     flexDirection: 'row', 
-    alignItems: 'flex-start' 
+    alignItems: 'flex-start',
+    marginBottom: 0 
   },
   iconContainer: { 
-    width: 70, 
-    height: 70, 
+    width: 50, 
+    height: 50, 
     borderRadius: 12, 
     justifyContent: 'center', 
     alignItems: 'center', 
-    marginRight: 12 
+    marginRight: 12, 
   },
   textContent: { 
     flex: 1 
@@ -421,24 +465,62 @@ const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingTop: 50,
+    paddingTop: 20,
   },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    marginBottom: 20,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1E3A8A',
-  },
+  // modalHeader: {
+  //   flexDirection: 'row',
+  //   justifyContent: 'space-between',
+  //   paddingHorizontal: 20,
+  //   marginBottom: 20,
+  // },
+  // modalTitle: {
+  //   fontSize: 20,
+  //   fontWeight: 'bold',
+  //   color: '#1E3A8A',
+  // },
   modalContent: {
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
   modalCard: {
     marginBottom: 12,
+  },
+  cardDisabled: {
+    opacity: 0.6,
+  },
+  imageIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 4,
+  },
+  imageIndicatorText: {
+    fontSize: 12,
+    color: '#007AFF',
+    fontStyle: 'italic',
+  },
+
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  modalBox: {
+    height: '70%',               
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1E3A8A',
   },
 });

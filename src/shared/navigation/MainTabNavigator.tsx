@@ -5,7 +5,7 @@ import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
 import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
 import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusScreen';
-import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
+//import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StyleSheet } from 'react-native';
@@ -77,11 +77,7 @@ const MainTabNavigator = () => {
           component={StaffStatusScreen}
           options={{ tabBarLabel: 'Staff Status' }}
         /> 
-      {/* <Tab.Screen 
-          name="DirectoryScreen" 
-          component={DirectoryScreen}
-          options={{ tabBarLabel: 'Directory' }}
-        />   */}
+
         <Tab.Screen 
           name="ProfileMain" 
           component={ProfileMain}
