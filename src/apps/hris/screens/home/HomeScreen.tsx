@@ -44,7 +44,6 @@ export default function HomePage() {
           onPress: async () => {
             // Clear auth state
             await logout();
-            
             // Navigate back to Login and clear stack
             navigation.getParent()?.reset({
               index: 0,
@@ -89,27 +88,22 @@ export default function HomePage() {
   };
 
   const handleLeaveStatus = () => {
-    // Navigate to Leave tab
     navigation.navigate('Leave', { initialTab: 'Status' });
   };
 
   const handleLeaveBalance = () => {
-    // Navigate to Leave tab
     navigation.navigate('Leave', { initialTab: 'Entitlement' });
   };
 
   const handleStaffStatus = () => {
-    // Navigate to Staff Status tab
     navigation.navigate('StaffStatus');
   };
 
   const handleDirectory = () => {
-    // Navigate to Directory tab
     navigation.navigate('DirectoryScreen');
   };
 
   const handleCalendar = () => {
-    // Navigate to Directory tab
     navigation.navigate('CalendarScreen');
   };
 
@@ -129,7 +123,6 @@ export default function HomePage() {
         <View style={styles.welcomeRow}>
             <Text style={styles.welcomeText}>Welcome back {employee?.basicInfo.first_name}!</Text>
             
-
             <TouchableOpacity
               style={styles.profileIcon}
               onPress={() => navigation.navigate('ProfileMain')}
@@ -255,7 +248,7 @@ export default function HomePage() {
                 {
                   translateY: slideAnim.interpolate({
                     inputRange: [0, 1],
-                    outputRange: [300, 0], // Slide up from bottom
+                    outputRange: [300, 0], 
                   }),
                 },
               ],
@@ -264,9 +257,7 @@ export default function HomePage() {
         >
         <Text style={styles.sheetTitle}>More Options</Text>
 
-          
           <View style={styles.cardRow}>
-            
             {/* Card 4 */}
             <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleCalendar(); 
               }} >
@@ -304,10 +295,7 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Coming</Text>
               <Text style={styles.cardTitle}>Soon</Text>
             </TouchableOpacity>
-
           </View>
-
-          
         </Animated.View>
       </Modal>
     </SafeAreaView>

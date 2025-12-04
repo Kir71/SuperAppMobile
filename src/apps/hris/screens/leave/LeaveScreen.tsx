@@ -166,7 +166,7 @@ const LeaveScreen = () => {
     }
 
     return (
-      <View style={styles.entitlementContainer}>
+      <View style={styles.entitlementContainer} >
         <View style={styles.yearSelectorContainer}>
           <Text style={styles.sectionTitle}>Leave Entitlements</Text>
         </View>
@@ -258,7 +258,7 @@ const LeaveScreen = () => {
   // Render Leave History Content
   const renderLeaveHistory = () => {
     return (
-      <View style={styles.historyContainer}>
+      <View style={styles.historyContainer} >
         <View style={styles.historyHeader}>
           <Text style={styles.sectionTitle}>Leave History</Text>
         </View>
@@ -274,7 +274,7 @@ const LeaveScreen = () => {
             <Text style={styles.emptyText}>No leave history found</Text>
           </View>
         ) : (
-          leaves.map((leave: any) => {
+          leaves.slice(0, 5).map((leave: any) => {
             const leaveTypeDetails = getLeaveTypeDetails(leave.type);
             const color = getLeaveTypeColor(leave.type);
             
@@ -345,7 +345,7 @@ const LeaveScreen = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton}

@@ -10,7 +10,7 @@ export interface LeaveFormPayload {
   leave_type_id: number;
   start_date: string; // YYYY-MM-DD
   end_date: string;
-  leave_duration: string; // Full Day / Half Day A.M / Half Day P.M
+  leave_duration: string; 
   reason: string;
   leave_address?: string;
   backup_person_id?: number;
@@ -35,7 +35,7 @@ export interface ApprovalDetails {
 
 export interface Leave {
   id: number;
-  type: string; // Leave type code (AL, ML, etc.)
+  type: string;
   startDate: string;
   endDate: string;
   days: number;
@@ -88,8 +88,8 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('❌ Response is not JSON. Content-Type:', contentType);
-        console.error('❌ Response body:', text.substring(0, 500));
+        console.error('Response is not JSON. Content-Type:', contentType);
+        console.error('Response body:', text.substring(0, 500));
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 
@@ -125,7 +125,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       set({ leaves: transformedLeaves, loading: false });
     } catch (error: any) {
-      console.error('❌ Fetch leaves error:', error);
+      console.error('Fetch leaves error:', error);
       set({ 
         error: error.message || 'Failed to fetch leave history', 
         loading: false 
@@ -154,8 +154,8 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('❌ Response is not JSON. Content-Type:', contentType);
-        console.error('❌ Response body:', text.substring(0, 500));
+        console.error('Response is not JSON. Content-Type:', contentType);
+        console.error('Response body:', text.substring(0, 500));
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 
@@ -178,10 +178,9 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         await get().fetchLeaves(employeeId);
       }
 
-
       return data;
     } catch (error: any) {
-      console.error('❌ Submit leave error:', error);
+      console.error('Submit leave error:', error);
       set({ 
         submitting: false,
         error: error.message || 'Failed to submit leave request'

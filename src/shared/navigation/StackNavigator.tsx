@@ -31,7 +31,7 @@ export type RootStackParamList = {
   ProfilePersonal: undefined;
   ProfileEmployment: undefined;
   ProfileCareer: undefined;
-  MainTabs: undefined;
+  MainTabs: { screen?: string } | undefined;
   DirectoryScreen: undefined;
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
@@ -46,20 +46,21 @@ const Stack = createStackNavigator<RootStackParamList>();
 
 const StackNavigator = () => {
   const [isLoading, setIsLoading] = useState(true);
-  const { isAuthenticated, loadToken, checkTokenExpiry, startTokenExpiryCheck, stopTokenExpiryCheck } = useAuthStore();
+  const { isAuthenticated, loadToken, checkTokenExpiry, startTokenExpiryCheck, stopTokenExpiryCheck,logout } = useAuthStore();
 
   useEffect(() => {
     const initializeAuth = async () => {
       try {
-        // Load token from storage
         await loadToken();
-        
         // Check if it's expired
         const isExpired = await checkTokenExpiry();
         
         if (!isExpired) {
           // Start periodic expiry check
           startTokenExpiryCheck();
+        }else if (isExpired) {
+          //console.log('Token expired during initialization');
+          await logout();
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
@@ -78,8 +79,12 @@ const StackNavigator = () => {
   useEffect(() => {
     const subscription = AppState.addEventListener('change', async (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active' && isAuthenticated) {
-        //console.log('📱 App came to foreground, checking token...');
-        await checkTokenExpiry();
+        //await checkTokenExpiry();
+        const isExpired = await checkTokenExpiry();
+        if (isExpired) {
+          //console.log('Token expired - logging out...');
+          await logout();
+        }
       }
     });
 
@@ -91,10 +96,10 @@ const StackNavigator = () => {
   // Start/stop expiry check based on auth state
   useEffect(() => {
     if (isAuthenticated) {
-      //console.log('🔐 User authenticated, starting token check');
+      //console.log(' User authenticated, starting token check');
       startTokenExpiryCheck();
     } else {
-      //console.log('🔓 User not authenticated, stopping token check');
+      //console.log(' User not authenticated, stopping token check');
       stopTokenExpiryCheck();
     }
   }, [isAuthenticated]);
@@ -122,12 +127,12 @@ const StackNavigator = () => {
             component={LoginPage}
             options={{ 
               title: 'Login',
-              // ✅ Prevent going back to authenticated screens
+              // Prevent going back to authenticated screens
               gestureEnabled: false,
             }}
           />
         ) : (
-          // 🏠 MAIN APP STACK - Show ONLY when authenticated
+          // MAIN APP STACK - Show ONLY when authenticated
           <>
             {/* Main Tabs - Default landing after login */}
             <Stack.Screen 

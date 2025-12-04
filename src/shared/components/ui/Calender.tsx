@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import { View, Text, StyleSheet, FlatList ,TouchableOpacity} from "react-native";
 import { Calendar } from "react-native-calendars";
 import { useNavigation } from '@react-navigation/native';
@@ -6,38 +6,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context'; 
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/StackNavigator';
+import { useCalendarStore } from "../../../apps/hris/store/calendarStores"; 
 
 type CalendarScreenNavigationProp = NativeStackNavigationProp<
   RootStackParamList,
-  'CalendarScreen'   // the name of this screen in your stack
+  'CalendarScreen'   
 >;
 
-interface Event {
-  date: string;   // format: "2025-12-02"
-  title: string;
+interface MarkedDateProps {
+  marked: boolean;
+  dotColor: string;
+  selected: boolean;
+  selectedColor: string;
 }
-
-const sampleEvents: Event[] = [
-  { date: "2025-12-02", title: "Meeting with HR" },
-  { date: "2025-12-02", title: "Project Deadline" },
-  { date: "2025-12-05", title: "Team Lunch" },
-  { date: "2025-12-12", title: "Performance Review" },
-];
 
 export default function CalendarScreen() {
     const navigation = useNavigation<CalendarScreenNavigationProp>();
   const [selectedDate, setSelectedDate] = useState("");
+  const { holidays, loading, fetchHolidays } = useCalendarStore();
+
+    useEffect(() => {
+    fetchHolidays();
+  }, []);
 
   // Build dot-marking object for the calendar
-  const markedDates = sampleEvents.reduce((acc, event) => {
-    acc[event.date] = {
+  const markedDates: Record<string, MarkedDateProps> = holidays.reduce((acc, h) => {
+    acc[h.holiday_date] = {
       marked: true,
-      dotColor: "#3b82f6",
-      selected: event.date === selectedDate,
+      dotColor: "#EF4444",
+      selected: h.holiday_date === selectedDate,
       selectedColor: "#0066ff",
     };
     return acc;
-  }, {} as any);
+}, {} as Record<string, MarkedDateProps>);
 
   return (
 
@@ -73,21 +74,21 @@ export default function CalendarScreen() {
         </Text>
 
         <FlatList
-          data={sampleEvents.filter((e) => e.date === selectedDate)}
-          keyExtractor={(_, index) => index.toString()}
-          renderItem={({ item }) => (
-            <View style={styles.eventItem}>
-              <Text style={styles.eventText}>• {item.title}</Text>
-            </View>
-          )}
-          ListEmptyComponent={
-            selectedDate ? (
-              <Text style={styles.noEvents}>No events today</Text>
-            ) : (
-              <Text style={styles.noEvents}>Select a date</Text>
-            )
-          }
-        />
+            data={holidays.filter(h => h.holiday_date === selectedDate)}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => (
+              <View style={styles.eventItem}>
+                <Text style={styles.eventText}>• {item.holiday_name} ({item.description})</Text>
+              </View>
+            )}
+            ListEmptyComponent={
+              selectedDate ? (
+                <Text style={styles.noEvents}>No holidays on this date</Text>
+              ) : (
+                <Text style={styles.noEvents}>Select a date</Text>
+              )
+            }
+          />
       </View>
     </View>
     </SafeAreaView>
@@ -125,16 +126,16 @@ const styles = StyleSheet.create({
     width: 40,
   },
   eventsContainer: {
-    marginTop: 20,
+    marginTop: 35,
     paddingHorizontal: 20,
   },
   eventsTitle: {
     fontSize: 18,
-    fontWeight: "600",
+    fontWeight: "500",
     marginBottom: 10,
   },
   eventItem: {
-    paddingVertical: 6,
+    paddingVertical: 8,
   },
   eventText: {
     fontSize: 16,

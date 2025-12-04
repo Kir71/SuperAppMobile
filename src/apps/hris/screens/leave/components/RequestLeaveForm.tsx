@@ -13,6 +13,7 @@ import { useRoute, RouteProp } from "@react-navigation/native";
 import { Leave } from '../../../store/leaveStore';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../../shared/navigation/StackNavigator';
+import { MainTabParamList } from '../../../../../shared/navigation/MainTabNavigator';
 
 // interface RequestLeaveFormProps {
 //   onClose: () => void;
@@ -276,10 +277,13 @@ const RequestLeaveForm: React.FC = () => {
         'Leave request submitted successfully!',
         [
           {
-            text: 'OK',
-            onPress: () => {
-              resetForm();
-              navigation.goBack(); // Changed from onClose()
+          text: 'OK',
+          onPress: () => {
+            resetForm();
+            
+              navigation.navigate('MainTabs', {
+                screen: 'Leave' 
+              });
             }
           }
         ]
@@ -389,35 +393,56 @@ const RequestLeaveForm: React.FC = () => {
         </View>
 
         {showCalendar && (
-          <Modal transparent animationType="fade">
-            <View style={styles.modalOverlay}>
-              <View style={styles.modalContent}>
-                <DateTimePicker
-                  value={currentPicker === 'start' ? startDate : endDate}
-                  mode="date"
-                  display={Platform.OS === 'android' ? 'calendar' : 'inline'}
-                  minimumDate={currentPicker === 'end' ? startDate : undefined}
-                  onChange={(event, selected) => {
-                    if (event.type === "set" && selected) {
-                      if (currentPicker === 'start') {
-                        setStartDate(selected);
-                        if (selected > endDate) setEndDate(selected);
-                      } else {
-                        setEndDate(selected);
-                      }
+            <Modal transparent animationType="fade">
+              <View style={styles.modalOverlay}>
+                <View style={styles.modalContent}>
+                  <DateTimePicker
+                    value={currentPicker === 'start' ? startDate : endDate}
+                    mode="date"
+                    display={Platform.OS === 'android' ? 'calendar' : 'inline'}
+                    minimumDate={
+                      currentPicker === 'end' 
+                        ? (() => {
+                            const minDate = new Date(startDate);
+                            minDate.setHours(0, 0, 0, 0);
+                            return minDate;
+                          })()
+                        : new Date()
                     }
-                    setShowCalendar(false);
-                  }}
-                />
+                    onChange={(event, selected) => {
+                      if (event.type === "set" && selected) {
+                        if (currentPicker === 'start') {
+                          setStartDate(selected);
+                          // If new start date is after end date, update end date
+                          if (selected > endDate) {
+                            setEndDate(selected);
+                          }
+                        } else {
+                          setEndDate(selected);
+                        }
+                      }
+                      setShowCalendar(false);
+                    }}
+                  />
+                </View>
               </View>
-            </View>
-          </Modal>
-        )}
+            </Modal>
+          )}
 
         {/* Total Days */}
-        <View style={styles.daysContainer}>
+        {/* <View style={styles.daysContainer}>
           <Text style={styles.daysLabel}>Total Days:</Text>
           <Text style={styles.daysValue}>{calculateDays()}</Text>
+        </View> */}
+
+        <View style={styles.daysCard}>
+          <View style={styles.daysLeft}>
+            <Text style={styles.daysLabel}>Total Days:</Text>
+          </View>
+
+          <View style={styles.daysRight}>
+            <Text style={styles.daysValue}>{calculateDays()}</Text>
+          </View>
         </View>
 
         {/* Leave Duration */}
@@ -721,22 +746,67 @@ const styles = StyleSheet.create({
     color: '#333',
     marginLeft: 10,
   },
-  daysContainer: {
+  // daysContainer: {
+  //   flexDirection: 'row',
+  //   alignItems: 'center',
+  //   justifyContent: 'space-between',
+  //   backgroundColor: '#f0f8ff',
+  //   padding: 15,
+  //   borderRadius: 10,
+  //   marginBottom: 20,
+  // },
+  // daysLabel: {
+  //   fontSize: 16,
+  //   fontWeight: '600',
+  //   color: '#333',
+  // },
+  // daysValue: {
+  //   fontSize: 24,
+  //   fontWeight: 'bold',
+  //   color: '#007AFF',
+  // },
+
+  daysCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#f0f8ff',
-    padding: 15,
-    borderRadius: 10,
+    backgroundColor: '#007AFF',
+    borderRadius: 12,
+    padding: 18,
     marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+    elevation: 2,      
+    shadowColor: '#000',  
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
   },
+
+  daysLeft: {
+    flex: 1,
+  },
+
+  daysRight: {
+    minWidth: 120,
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    backgroundColor: '#f0f8ff',
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#007AFF20', // light border
+  },
+
   daysLabel: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
+    color: '#ffff',
   },
+
   daysValue: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#007AFF',
   },

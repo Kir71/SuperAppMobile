@@ -12,7 +12,6 @@ type LoginNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'
 type Props = {
   labelColor?: string; 
 };
-// REMOVED duplicate export default - keeping only one at the end
 function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const navigation = useNavigation<LoginNavigationProp>();
   
@@ -20,8 +19,6 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const [username, setUsername] = useState('MSH');
   const [password, setPassword] = useState('1234pass');
   const [errors, setErrors] = useState({ username: '', password: '' });
-
-  // Get login function and loading state from Zustand store
   const { login, isLoading } = useAuthStore();
 
   const validateForm = () => {
@@ -46,25 +43,25 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   const handleLogin = async () => {
-    //console.log('🔵 Login button pressed');
+    //console.log('Login button pressed');
     
     // Reset errors
     setErrors({ username: '', password: '' });
 
     // Validate
     if (!validateForm()) {
-      console.log('❌ Validation failed');
+      console.log('Validation failed');
       return;
     }
     // Call Zustand login action
     const result = await login(username, password);
 
     if (result.success) {
-      //console.log('🎉 Login successful!');
+      //console.log('Login successful!');
       
       // Debug: Check store state
       const state = useAuthStore.getState();
-      // console.log('📊 Current Store State:', {
+      // console.log('Current Store State:', {
       //   hasToken: !!state.token,
       //   hasUser: !!state.user,
       //   username: state.user?.username,
@@ -73,13 +70,9 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       // });
       
       Alert.alert('Success', 'Login successful!');
-      
-      // Navigate to main screen
-      //router.replace('/HomeScreen'); // Change to your main route
-      //navigation.navigate('Home');
       navigation.replace('MainTabs');
     } else {
-      console.log('❌ Login failed:', result.error);
+      console.log('Login failed:', result.error);
       Alert.alert('Error', result.error || 'Login failed. Please try again.');
     }
   };

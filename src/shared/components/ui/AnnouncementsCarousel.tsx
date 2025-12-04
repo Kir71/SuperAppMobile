@@ -3,7 +3,6 @@ import {View,Text,StyleSheet,ScrollView,Dimensions,TouchableOpacity,Animated,Mod
 import { Ionicons } from '@expo/vector-icons';
 import { useProfileStore } from '../../../apps/hris/store/profileStores';
 import { SafeAreaView } from 'react-native-safe-area-context';
-//import type { AnnouncementItem } from '../../../apps/hris/store/profileStores';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = width - 40;
@@ -13,6 +12,7 @@ export default function AnnouncementsCarousel() {
   const scrollViewRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
+  const slideAnim = useRef(new Animated.Value(0)).current;
   const scrollX = useRef(new Animated.Value(0)).current;
 
   // Get data from profile store
@@ -74,7 +74,7 @@ export default function AnnouncementsCarousel() {
         scrollViewRef.current?.scrollTo({ x: nextIndex * (CARD_WIDTH + CARD_MARGIN), animated: true });
         return nextIndex;
       });
-    }, 5000); // Changed to 5 seconds for better readability
+    }, 5000);
     
     return () => clearInterval(interval);
   }, [announcements.length]);
@@ -119,14 +119,35 @@ export default function AnnouncementsCarousel() {
     switch (priorityLevel.toLowerCase()) {
       case 'high':
       case 'urgent':
-        return '#EF4444'; // Red
+        return '#EF4444';
       case 'medium':
-        return '#F59E0B'; // Orange
+        return '#F59E0B';
       case 'low':
-        return '#3B82F6'; // Blue
+        return '#3B82F6';
       default:
-        return '#1E3A8A'; // Default blue
+        return '#1E3A8A';
     }
+  };
+
+  // Modal functions
+  const openModal = () => {
+    setModalVisible(true);
+    Animated.spring(slideAnim, {
+      toValue: 1,
+      useNativeDriver: true,
+      tension: 65,
+      friction: 10,
+    }).start();
+  };
+
+  const closeModal = () => {
+    Animated.timing(slideAnim, {
+      toValue: 0,
+      duration: 250,
+      useNativeDriver: true,
+    }).start(() => {
+      setModalVisible(false);
+    });
   };
 
   // Loading state
@@ -163,7 +184,7 @@ export default function AnnouncementsCarousel() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.sectionTitle}>📢 Announcements</Text>
-        <TouchableOpacity onPress={() => setModalVisible(true)}>
+        <TouchableOpacity onPress={openModal}>
           <Text style={styles.viewAllText}>View All ({announcements.length})</Text>
         </TouchableOpacity>
       </View>
@@ -243,12 +264,33 @@ export default function AnnouncementsCarousel() {
       )}
 
       {/* Modal for All Announcements */}
-      <Modal visible={modalVisible} animationType="slide" transparent={true}>
-        <View style={styles.overlay}>
-          <View style={styles.modalBox}>
+      <Modal visible={modalVisible} animationType="none" transparent={true}>
+        {/* Overlay - appears instantly */}
+        <TouchableOpacity 
+          style={styles.overlay} 
+          activeOpacity={1} 
+          onPress={closeModal}
+        />
+
+        {/* Modal Content - slides up */}
+        <Animated.View
+          style={[
+            styles.modalBox,
+            {
+              transform: [
+                {
+                  translateY: slideAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [600, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           <View style={styles.modalHeader}>
             <Text style={styles.modalTitle}>All Announcements</Text>
-            <TouchableOpacity onPress={() => setModalVisible(false)}>
+            <TouchableOpacity onPress={closeModal}>
               <Ionicons name="close" size={30} color="#1E3A8A" />
             </TouchableOpacity>
           </View>
@@ -292,30 +334,30 @@ export default function AnnouncementsCarousel() {
 
               return (
                 <TouchableOpacity 
-                    onPress={handleCardPress}
-                    activeOpacity={0.7}
-                    disabled={!item.img_url} 
-                  >
-                <View style={[styles.card, styles.modalCard,!item.img_url && styles.cardDisabled]}>
-                  <View style={styles.cardContent}>
-                    <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
-                      <Ionicons name={icon as any} size={40} color={color} />
-                    </View>
-                    <View style={styles.textContent}>
-                      <View style={styles.titleRow}>
-                        <Text style={styles.cardTitle}>{item.title}</Text>
-                        {item.priority_level && (
-                          <View style={[styles.priorityBadge, { backgroundColor: color }]}>
-                            <Text style={styles.priorityText}>{item.priority_level}</Text>
-                          </View>
-                        )}
+                  onPress={handleCardPress}
+                  activeOpacity={0.7}
+                  disabled={!item.img_url} 
+                >
+                  <View style={[styles.card, styles.modalCard, !item.img_url && styles.cardDisabled]}>
+                    <View style={styles.cardContent}>
+                      <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
+                        <Ionicons name={icon as any} size={40} color={color} />
                       </View>
-                      <Text style={styles.cardDescription}>{item.description}</Text>
-                      <View style={styles.metaRow}>
-                        <Text style={styles.dateText}>{formatDate(item.date_release)}</Text>
-                        <Text style={styles.companyText}>{item.company_name}</Text>
-                      </View>
-                          {item.img_url && (
+                      <View style={styles.textContent}>
+                        <View style={styles.titleRow}>
+                          <Text style={styles.cardTitle}>{item.title}</Text>
+                          {item.priority_level && (
+                            <View style={[styles.priorityBadge, { backgroundColor: color }]}>
+                              <Text style={styles.priorityText}>{item.priority_level}</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.cardDescription}>{item.description}</Text>
+                        <View style={styles.metaRow}>
+                          <Text style={styles.dateText}>{formatDate(item.date_release)}</Text>
+                          <Text style={styles.companyText}>{item.company_name}</Text>
+                        </View>
+                        {item.img_url && (
                           <View style={styles.imageIndicator}>
                             <Ionicons name="image-outline" size={16} color="#007AFF" />
                             <Text style={styles.imageIndicatorText}>View Announcements</Text>
@@ -328,8 +370,7 @@ export default function AnnouncementsCarousel() {
               );
             }}
           />
-          </View>
-        </View>
+        </Animated.View>
       </Modal>
     </View>
   );
@@ -501,16 +542,29 @@ const styles = StyleSheet.create({
   },
 
   overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)', // Semi-transparent dark background
   },
   modalBox: {
-    height: '70%',               
+    position: 'absolute',
+    bottom: 0, // Or use top/center depending on your design
+    left: 0,
+    right: 0,
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
-    padding: 20,
+    maxHeight: '80%', // Adjust as needed
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5,
   },
   modalHeader: {
     flexDirection: 'row',

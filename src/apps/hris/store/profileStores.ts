@@ -420,8 +420,6 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
 
   fetchProfile: async () => {
     const userId = useAuthStore.getState().user?.userId;
-    //console.log(" Extracted userId:", userId);
-
     if (!userId) {
       set({ error: 'User not logged in' });
       return;
@@ -432,15 +430,10 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
     try {
       // ===== Call API =====
       const response = await getProfileAPI(userId);
-      //console.log("Full API Response:", response);
-
-      // ===== The response is already the employee object =====
       if (!response) {
         throw new Error('Employee data not found');
       }
 
-
-      // Store the complete employee object
       set({ employee: response, loading: false });
     } catch (err: any) {
       console.error("Error fetching profile:", err);
@@ -450,19 +443,16 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
 
   clearProfile: () => set({ employee: null, error: null, loading: false }),
 
-  // Helper method to get leave balances
   getLeaveBalances: () => {
     const employee = get().employee;
     return employee?.leaveBalances || [];
   },
 
-  // Helper method to get leave entitlements
   getLeaveEntitlements: () => {
     const employee = get().employee;
     return employee?.leaveEntitlements || [];
   },
 
-  // Helper method to get current year balance
   getCurrentYearBalance: () => {
     const employee = get().employee;
     const currentYear = new Date().getFullYear();

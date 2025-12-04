@@ -25,7 +25,7 @@ export const useDirectoryStore = create<DirectoryState>((set) => ({
         error: null,
       });
     } catch (error: any) {
-      console.error('❌ Error fetching employees:', error);
+      console.error('Error fetching employees:', error);
       set({
         employees: [],
         isLoading: false,

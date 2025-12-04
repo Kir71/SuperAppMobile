@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Imag
 import LoginForm from '../screens/logincomponents/LoginForm';
 //import { Colors } from '@shared/components/layout/colors';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';  // ← ADD THIS IMPORT
+import { useRouter } from 'expo-router';  
 
 const { height, width } = Dimensions.get('window');
 
@@ -164,10 +164,10 @@ export default function LoginScreen() {
             )}
           </View>
 
-          {/* Branch Locator - ← UPDATE THIS */}
+          {/* Branch Locator*/}
           <TouchableOpacity 
             style={styles.menuItemRow}
-            onPress={goToBranchLocator}  // ← ADD THIS
+            onPress={goToBranchLocator}  
           >
             <Image 
               source={require('../../shared/assets/image/branch-locator.png')} 
@@ -189,9 +189,7 @@ export default function LoginScreen() {
   );
 }
 
-// Keep all your existing styles...
 const styles = StyleSheet.create({
-  // ... (all your existing styles stay the same)
   mainContainer: {
     flex: 1,
     flexDirection: 'column',
