@@ -179,7 +179,7 @@ const RequestLeaveForm: React.FC = () => {
     setEndDate(new Date());
     setReason('');
     setAddress('');
-    setBackupPerson('');
+    //setBackupPerson('');
     setLeaveDuration('Full Day');
     setAttachment(null);
   };
@@ -193,10 +193,10 @@ const RequestLeaveForm: React.FC = () => {
       Alert.alert('Validation Error', 'Please provide a reason for leave');
       return;
     }
-    if (!backupPerson) {
-      Alert.alert('Validation Error', 'Please select a backup person');
-      return;
-    }
+    // if (!backupPerson) {
+    //   Alert.alert('Validation Error', 'Please select a backup person');
+    //   return;
+    // }
     if (endDate < startDate) {
       Alert.alert('Validation Error', 'End date cannot be before start date');
       return;
@@ -347,7 +347,7 @@ const RequestLeaveForm: React.FC = () => {
                   }}
                 >
                   <Text style={styles.dropdownItemText}>
-                    {leave.name} ({leave.code}) - {leave.balance} days left
+                    {leave.name} ({leave.code}) 
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -472,7 +472,7 @@ const RequestLeaveForm: React.FC = () => {
         </View>
 
         {/* Backup Person */}
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Text style={styles.label}>Backup Person </Text>
           <TouchableOpacity
             style={styles.dropdownButton}
@@ -503,7 +503,7 @@ const RequestLeaveForm: React.FC = () => {
               ))}
             </ScrollView>
           )}
-        </View>
+        </View> */}
 
         {/* Approver */}
         <View style={styles.section}>
@@ -516,7 +516,7 @@ const RequestLeaveForm: React.FC = () => {
           />
         </View>
 
-        <View style={styles.section}>
+        {/* <View style={styles.section}>
           <Text style={styles.label}>2nd Approver</Text>
           <TextInput
             style={[styles.input, { backgroundColor: "#f2f2f2", color: "#555" }]}
@@ -524,7 +524,7 @@ const RequestLeaveForm: React.FC = () => {
             editable={false}
             selectTextOnFocus={false}
           />
-        </View>
+        </View> */}
 
            {/* Attachment */}
         <View style={styles.section}>
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
     borderColor: '#e0e0e0',
     borderStyle: 'dashed',
     borderRadius: 12,
-    padding: 20,
+    padding: 15,
   },
   uploadButton: {
     alignItems: 'center',

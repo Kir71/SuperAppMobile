@@ -31,14 +31,14 @@ export default function App() {
   } = useAuthStore();
 
   useEffect(() => {
-    // ✅ Initialize authentication
+    // Initialize authentication
     const initAuth = async () => {
-      //console.log('🚀 App starting, loading token...');
+      //console.log('App starting, loading token...');
       await loadToken(); // Load token from storage
       checkTokenExpiry(); // Check if it's expired immediately
       
       const authState = useAuthStore.getState();
-      // console.log('🔐 Auth state after load:', {
+      // console.log('Auth state after load:', {
       //   isAuthenticated: authState.isAuthenticated,
       //   hasToken: !!authState.token,
       //   hasUser: !!authState.user,
@@ -51,24 +51,24 @@ export default function App() {
     const subscription = AppState.addEventListener(
       'change',
       (nextAppState: AppStateStatus) => {
-        console.log('📱 App state changed:', nextAppState);
+        //console.log('App state changed:', nextAppState);
         
         if (nextAppState === 'active') {
           // App came to foreground
-          //console.log('✅ App active, starting expiry check');
+          //console.log('App active, starting expiry check');
           startTokenExpiryCheck();
           checkTokenExpiry(); // Check immediately
         } else {
           // App went to background
-          //console.log('⏸️ App inactive, stopping expiry check');
+          //console.log('App inactive, stopping expiry check');
           stopTokenExpiryCheck();
         }
       }
     );
 
-    // ✅ Cleanup on unmount
+    // Cleanup on unmount
     return () => {
-      //console.log('🧹 Cleaning up App...');
+      //console.log('Cleaning up App...');
       subscription.remove();
       stopTokenExpiryCheck();
     };

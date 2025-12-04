@@ -119,6 +119,18 @@ const UpcomingEvents = () => {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>Upcoming Events</Text>
+
+        <TouchableOpacity 
+          style={styles.iconButton}
+          onPress={() => {
+            navigation.navigate('UpcomingEventsListExtend', {
+              birthdays: birthdays,
+              anniversaries: anniversaries,
+            });
+          }}
+        >
+          <Ionicons name="chevron-forward" size={20} color="#1E3A8A" />
+        </TouchableOpacity>
       </View>
 
       <View style={styles.content}>
@@ -181,9 +193,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
+  },
+
+  iconButton: {
+    padding: 4,
   },
   title: {
     fontSize: 18,

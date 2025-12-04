@@ -50,7 +50,7 @@ const MainTabNavigator = () => {
           tabBarInactiveTintColor: 'gray',
           tabBarStyle: {
             paddingBottom: 5,
-            paddingTop: 5,
+            paddingTop: 0,
             height: 60,
           },
           headerShown: false,

@@ -11,7 +11,7 @@ import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
-import InfoCard from '../../../../shared/components/ui/InfoCard';
+//import InfoCard from '../../../../shared/components/ui/InfoCard';
 import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -114,7 +114,7 @@ export default function HomePage() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>HRIS</Text>
@@ -141,7 +141,7 @@ export default function HomePage() {
                 />
               ) : (
                 <View style={[styles.avatar, { backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' }]}>
-                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 16 }}>
+                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 20 }}>
                     {getInitials(employee?.basicInfo.first_name, employee?.basicInfo.last_name)}
                   </Text>
                 </View>
@@ -189,9 +189,6 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
-          
-          
-
         </View>
 
         <View style={styles.cardRow}>
@@ -224,9 +221,9 @@ export default function HomePage() {
           <TouchableOpacity style={styles.card} onPress={openMoreModal}>
             <View style={styles.iconCircle}>
               <Ionicons
-                  name="ellipsis-horizontal-circle"   // or "ellipsis-horizontal"
-                  size={35}                  // adjust size as needed
-                  color="#1E3A8A"            // your theme color
+                  name="ellipsis-horizontal-circle"  
+                  size={35}                  
+                  color="#1E3A8A"            
                 />
             </View>
             <Text style={styles.cardTitle}>View</Text>
@@ -242,9 +239,6 @@ export default function HomePage() {
         <View>
           <UpcomingEvents />
         </View>
-
-     
-       
 
       </ScrollView>
 

@@ -15,6 +15,7 @@ export default function UpcomingEventsListExtend() {
   const navigation = useNavigation<UpcomingEventsNavigationProp>();
   
   const { birthdays, anniversaries } = route.params || { birthdays: [], anniversaries: [] };
+  const [selectedTab, setSelectedTab] = React.useState<'birthday' | 'anniversary'>('birthday');
 
   const getInitials = (firstName: string, lastName: string): string => {
     const firstInitial = firstName?.charAt(0).toUpperCase() || '';
@@ -118,7 +119,7 @@ export default function UpcomingEventsListExtend() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity 
@@ -133,43 +134,65 @@ export default function UpcomingEventsListExtend() {
         <View style={styles.placeholder} />
       </View>
 
+      <View style={styles.tabContainer}>
+        <TouchableOpacity
+          style={[styles.tabButton, selectedTab === 'birthday' && styles.activeTab]}
+          onPress={() => setSelectedTab('birthday')}
+        >
+          <Ionicons 
+            name="gift" 
+            size={20} 
+            color={selectedTab === 'birthday' ? '#fff' : '#666'} 
+          />
+          <Text style={[styles.tabText, selectedTab === 'birthday' && styles.activeTabText]}>
+            Birthdays ({birthdays.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.tabButton, selectedTab === 'anniversary' && styles.activeTab]}
+          onPress={() => setSelectedTab('anniversary')}
+        >
+          <Ionicons 
+            name="trophy" 
+            size={20} 
+            color={selectedTab === 'anniversary' ? '#fff' : '#666'} 
+          />
+          <Text style={[styles.tabText, selectedTab === 'anniversary' && styles.activeTabText]}>
+            Anniversaries ({anniversaries.length})
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       <View style={styles.content}>
-        {/* Birthday Section */}
-        {birthdays.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Ionicons name="gift" size={20} color="#FF6B6B" />
-              <Text style={styles.sectionTitle}>Birthdays ({birthdays.length})</Text>
-            </View>
-            <FlatList
-              data={birthdays}
-              keyExtractor={(item) => `birthday-${item.id}`}
-              renderItem={renderBirthdayItem}
-              style={styles.list}
-            />
-          </>
+        {/* Show Birthday List */}
+        {selectedTab === 'birthday' && birthdays.length > 0 && (
+          <FlatList
+            data={birthdays}
+            keyExtractor={(item) => `birthday-${item.id}`}
+            renderItem={renderBirthdayItem}
+            style={styles.list}
+          />
         )}
 
-        {/* Anniversary Section */}
-        {anniversaries.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Ionicons name="trophy" size={20} color="#FFD700" />
-              <Text style={styles.sectionTitle}>Anniversaries ({anniversaries.length})</Text>
-            </View>
-            <FlatList
-              data={anniversaries}
-              keyExtractor={(item) => `anniversary-${item.id}`}
-              renderItem={renderAnniversaryItem}
-              style={styles.list}
-            />
-          </>
+        {/* Show Anniversary List */}
+        {selectedTab === 'anniversary' && anniversaries.length > 0 && (
+          <FlatList
+            data={anniversaries}
+            keyExtractor={(item) => `anniversary-${item.id}`}
+            renderItem={renderAnniversaryItem}
+            style={styles.list}
+          />
         )}
 
-        {birthdays.length === 0 && anniversaries.length === 0 && (
+        {/* Empty State */}
+        {((selectedTab === 'birthday' && birthdays.length === 0) || 
+          (selectedTab === 'anniversary' && anniversaries.length === 0)) && (
           <View style={styles.emptyContainer}>
             <Ionicons name="calendar-outline" size={64} color="#ccc" />
-            <Text style={styles.emptyText}>No upcoming events</Text>
+            <Text style={styles.emptyText}>
+              No {selectedTab === 'birthday' ? 'birthdays' : 'anniversaries'} upcoming
+            </Text>
           </View>
         )}
       </View>
@@ -303,5 +326,39 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#999',
     marginTop: 10,
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 12,
+    padding: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  tabButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    gap: 8,
+  },
+  activeTab: {
+    backgroundColor: '#1E3A8A',
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  activeTabText: {
+    color: '#fff',
   },
 });
