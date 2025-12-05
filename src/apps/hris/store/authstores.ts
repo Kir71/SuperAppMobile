@@ -73,15 +73,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   startTokenExpiryCheck: () => {
     const { checkTokenExpiry } = get();
-    
-    // Clear any existing interval
-    if (expiryCheckInterval) {
-      clearInterval(expiryCheckInterval);
-    }
+    if (expiryCheckInterval) clearInterval(expiryCheckInterval);
 
     expiryCheckInterval = setInterval(() => {
       checkTokenExpiry();
-    }, 30000); // 30 seconds
+    }, 30000);
   },
 
   // ============================================
@@ -109,9 +105,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         throw new Error('Failed to decode token');
       }
 
-      if (isTokenExpired(data.token)) {
-        throw new Error('Token is expired');
-      }
+      // if (isTokenExpired(data.token)) {
+      //   throw new Error('Token is expired');
+      // }
       
       // Create user object from decoded token
       const userData: User = {
@@ -220,6 +216,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const storedUserData = values[2][1];
       const storedTokenPayload = values[3][1];
       
+      if (!storedToken || !storedUserData) return;
       // console.log('Found in storage:', {
       //   hasToken: !!storedToken,
       //   hasUserData: !!storedUserData,
@@ -227,10 +224,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       //   expiry: storedExpiry,
       // });
       
-      if (!storedToken || !storedUserData) {
-        //console.log('No stored auth data found');
-        return;
-      }
+      // if (!storedToken || !storedUserData) {
+      //   //console.log('No stored auth data found');
+      //   return;
+      // }
       
       // Check if token is expired
       if (isTokenExpired(storedToken)) {

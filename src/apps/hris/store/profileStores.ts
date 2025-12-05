@@ -413,13 +413,16 @@ interface ProfileState {
   getCurrentYearBalance: () => LeaveBalanceYear | null;
 }
 
-export const useProfileStore = create<ProfileState>((set,get) => ({
+export const useProfileStore = create<ProfileState>((set, get) => ({
   employee: null,
   loading: false,
   error: null,
 
   fetchProfile: async () => {
-    const userId = useAuthStore.getState().user?.userId;
+    const authStore = useAuthStore.getState();
+    const userId = authStore.user?.userId;
+    const token = authStore.token;
+
     if (!userId) {
       set({ error: 'User not logged in' });
       return;
@@ -428,20 +431,22 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
     set({ loading: true, error: null });
 
     try {
-      // ===== Call API =====
-      const response = await getProfileAPI(userId);
-      if (!response) {
-        throw new Error('Employee data not found');
-      }
-
+      const response = await getProfileAPI(userId, token);
       set({ employee: response, loading: false });
     } catch (err: any) {
-      console.error("Error fetching profile:", err);
+      console.error('Error fetching profile:', err);
+
+      if (err?.statusCode === 401 || err?.message?.includes('Session invalid')) {
+        await authStore.logout();
+        
+        return;
+      }
+
       set({ error: err.message || 'Failed to fetch profile', loading: false });
     }
   },
 
-  clearProfile: () => set({ employee: null, error: null, loading: false }),
+  clearProfile: () => set({ employee: null, loading: false, error: null }),
 
   getLeaveBalances: () => {
     const employee = get().employee;
@@ -456,11 +461,9 @@ export const useProfileStore = create<ProfileState>((set,get) => ({
   getCurrentYearBalance: () => {
     const employee = get().employee;
     const currentYear = new Date().getFullYear();
-    
+
     if (!employee?.leaveBalances) return null;
-    
-    return employee.leaveBalances.find(balance => balance.year === currentYear) || 
-           employee.leaveBalances[0] || 
-           null;
+
+    return employee.leaveBalances.find(b => b.year === currentYear) || employee.leaveBalances[0] || null;
   },
 }));

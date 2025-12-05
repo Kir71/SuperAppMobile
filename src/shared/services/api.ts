@@ -60,7 +60,7 @@ export const loginAPI = async (
   //console.log('Calling login API...', { username });
   
   try {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await fetch(`${API_BASE_URL}/sso/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -122,10 +122,10 @@ export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryRespon
 //----------------------
 //User Profile API
 //----------------------
-export const getProfileAPI = async (userId: string) => {
+export const getProfileAPI = async (userId: string, token: string | null) => {
   try {
     // Call the authenticated API helper
-    const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET');
+    const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET',undefined,token ?? undefined);
 
     //console.log('Full API Response:', response);
     if (response?.data?.employee) {
@@ -149,10 +149,11 @@ export const getProfileAPI = async (userId: string) => {
 export const authenticatedAPI = async (
   endpoint: string,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
-  body?: any
+  body?: any,
+  tokenOverride?: string 
 ) => {
   try {
-    const token = await AsyncStorage.getItem('auth_token');
+    const token = tokenOverride || (await AsyncStorage.getItem('auth_token'));
     if (!token) throw { message: 'No authentication token found', statusCode: 401 } as ApiError;
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
