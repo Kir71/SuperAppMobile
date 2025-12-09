@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { View, ActivityIndicator, AppState, AppStateStatus } from 'react-native';
+import { navigationRef } from '../../shared/navigation/NavigationService';
 
 // Import your screens
 import LoginPage from '../../apps/screens/LoginPage';
@@ -114,7 +115,7 @@ const StackNavigator = () => {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,

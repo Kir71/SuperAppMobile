@@ -1,5 +1,7 @@
 import { EXPO_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { resetToLogin } from '../navigation/NavigationService';
+import { useAuthStore } from '../../apps/hris/store/authstores';
 
 export const API_BASE_URL = EXPO_API_BASE_URL;
 
@@ -125,7 +127,7 @@ export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryRespon
 export const getProfileAPI = async (userId: string, token: string | null) => {
   try {
     // Call the authenticated API helper
-    const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET',undefined,token ?? undefined);
+    const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET',undefined);
 
     //console.log('Full API Response:', response);
     if (response?.data?.employee) {
@@ -149,26 +151,38 @@ export const getProfileAPI = async (userId: string, token: string | null) => {
 export const authenticatedAPI = async (
   endpoint: string,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
-  body?: any,
-  tokenOverride?: string 
+  body?: any
 ) => {
   try {
-    const token = tokenOverride || (await AsyncStorage.getItem('auth_token'));
-    if (!token) throw { message: 'No authentication token found', statusCode: 401 } as ApiError;
+    const token = await AsyncStorage.getItem('auth_token');
+    if (!token) throw { message: 'No authentication token found', statusCode: 401 };
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
 
     const data = await response.json();
 
-    if (!response.ok) throw { message: data.message || 'Request failed', statusCode: response.status } as ApiError;
+    if (!response.ok) {
+      // Handle 401 globally
+      if (response.status === 401 || data.message?.includes('Session invalid')) {
+        const authStore = useAuthStore.getState();
+        await authStore.logout();
+        resetToLogin();
+        //return; // stop further processing
+      }
+
+      throw { message: data.message || 'Request failed', statusCode: response.status };
+    }
 
     return data;
   } catch (error: any) {
-    throw { message: error.message || 'Network error', statusCode: error.statusCode || 0 } as ApiError;
+    throw { message: error.message || 'Network error', statusCode: error.statusCode || 0 };
   }
 };
 

@@ -18,6 +18,8 @@ export const useDirectoryStore = create<DirectoryState>((set) => ({
     
     try {
       const response = await getEmployeeDirectoryAPI();
+
+      if (!response) return;
       
       set({
         employees: response.data.employees,

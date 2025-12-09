@@ -11,9 +11,10 @@ export interface LeaveFormPayload {
   start_date: string; // YYYY-MM-DD
   end_date: string;
   leave_duration: string; 
-  reason: string;
+  leave_reason: string;
   leave_address?: string;
   backup_person_id?: number;
+  document_id?: number;
 }
 
 export interface ApprovalDetails {
@@ -49,23 +50,75 @@ export interface Leave {
   approval_details?: ApprovalDetails;
   attachment_url?: string;
 }
+export interface LeaveType {
+  id: number;
+  code: string;
+  description: string;
+  is_paid: boolean;
+  max_consecutive_days: number;
+  requires_medical_cert: boolean;
+  is_active: boolean;
+}
 
 interface LeaveState {
   leaves: Leave[];
+  leaveTypes: LeaveType[]; 
   loading: boolean;
   error: string | null;
   submitting: boolean;
   
   fetchLeaves: (employeeId: number) => Promise<void>;
+  fetchLeaveTypes: () => Promise<void>;
   submitLeave: (payload: LeaveFormPayload) => Promise<any>;
   clearError: () => void;
 }
 
 export const useLeaveStore = create<LeaveState>((set, get) => ({
   leaves: [],
+  leaveTypes: [],
   loading: false,
   error: null,
   submitting: false,
+
+  fetchLeaveTypes: async () => {
+    try {
+      const token = useAuthStore.getState().token;
+      
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-types`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: token ? `Bearer ${token}` : '',
+          },
+        }
+      );
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Response is not JSON. Content-Type:', contentType);
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Failed to fetch leave types',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      set({ leaveTypes: data.data.leaveTypes || [] });
+    } catch (error: any) {
+      console.error('Fetch leave types error:', error);
+      set({ 
+        error: error.message || 'Failed to fetch leave types'
+      });
+    }
+  },
 
   fetchLeaves: async (employeeId: number) => {
     set({ loading: true, error: null });

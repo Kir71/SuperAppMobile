@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resetToLogin } from '../../../shared/navigation/NavigationService';
 import { useAuthStore } from '../store/authstores';
 import { getProfileAPI } from '../../../shared/services/api';
 
@@ -438,7 +439,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
       if (err?.statusCode === 401 || err?.message?.includes('Session invalid')) {
         await authStore.logout();
-        
+        resetToLogin();
         return;
       }
 
