@@ -1,4 +1,4 @@
-import React from 'react';
+import React , { useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
@@ -8,7 +8,9 @@ import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusSc
 //import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { StyleSheet } from 'react-native';
+import { View, Text,StyleSheet } from 'react-native';
+import { useNotificationStore } from '../../apps/hris/store/notificationStore';
+import { useAuthStore } from '../../apps/hris/store/authstores';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -22,6 +24,24 @@ export type MainTabParamList = {
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 const MainTabNavigator = () => {
+  const { user } = useAuthStore();
+  const { unreadCount, fetchUnreadCount } = useNotificationStore();
+
+  useEffect(() => {
+    if (user?.userId) {
+      // Fetch unread count on mount
+      fetchUnreadCount(parseInt(user.userId!, 10));
+
+      // Poll every 30 seconds for updates
+      const interval = setInterval(() => {
+        fetchUnreadCount(parseInt(user.userId!, 10));
+      }, 30000);
+
+      return () => clearInterval(interval);
+    }
+  }, [user?.userId]);
+
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
       <Tab.Navigator
@@ -42,6 +62,19 @@ const MainTabNavigator = () => {
             }
             else {
               iconName = 'help-outline';
+            }
+
+            if (route.name === 'Notifications' && unreadCount > 0) {
+              return (
+                <View style={{ width: size, height: size }}>
+                  <Ionicons name={iconName} size={size} color={color} />
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </Text>
+                  </View>
+                </View>
+              );
             }
 
             return <Ionicons name={iconName} size={size} color={color} />;
@@ -92,6 +125,25 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
+  },
+  badge: {
+    position: 'absolute',
+    right: -8,
+    top: -4,
+    backgroundColor: '#FF3B30',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  badgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
 });
 

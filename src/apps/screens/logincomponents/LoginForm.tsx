@@ -84,7 +84,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         labelColor={labelColor}
         placeholder="Enter your username"
         value={username}
-        onChangeText={setUsername}
+        onChangeText={(text) => setUsername(text.toUpperCase())}
         error={errors.username}
         autoCapitalize="characters"
       />

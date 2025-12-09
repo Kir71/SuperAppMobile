@@ -39,7 +39,7 @@ const RequestLeaveForm: React.FC = () => {
 
   const { user } = useAuthStore();
   const { employee, getCurrentYearBalance, fetchProfile } = useProfileStore();
-  const { submitLeave, submitting, fetchLeaves, leaveTypes, fetchLeaveTypes } =
+  const { submitLeave, submitting, fetchLeaves, leaveTypes, fetchLeaveTypes, documentTypes, fetchDocumentTypes } =
     useLeaveStore();
   const { employees, fetchEmployees } = useDirectoryStore();
 
@@ -75,6 +75,9 @@ const RequestLeaveForm: React.FC = () => {
 
   useEffect(() => {
     fetchLeaveTypes();
+  }, []);
+  useEffect(() => {
+    fetchDocumentTypes();
   }, []);
 
   useEffect(() => {
@@ -155,9 +158,13 @@ const RequestLeaveForm: React.FC = () => {
         throw new Error("No authentication token found");
       }
 
-      console.log("Uploading:", attachment.name);
-      console.log("File URI:", attachment.uri);
-      console.log("File Type:", attachment.mimeType);
+      // console.log("Uploading:", attachment.name);
+      // console.log("File URI:", attachment.uri);
+      // console.log("File Type:", attachment.mimeType);
+      const medicalClaimType = documentTypes.find(dt => dt.code === "MEDICAL_CLAIM");
+      const docType = requiresMedicalCert && medicalClaimType 
+        ? medicalClaimType.code 
+        : "OTHERS";
 
       const uploadUrl = `${API_BASE_URL}/hr/employee/${user.userId}/documents/upload`;
       // Create FormData with all required fields matching your backend
@@ -171,7 +178,7 @@ const RequestLeaveForm: React.FC = () => {
       } as any);
 
       // Add required metadata fields
-      formData.append('document_type', 'MYKAD');
+      formData.append('document_type', docType);
       formData.append('document_no', `LEAVE-${Date.now()}`);
       formData.append('issue_date', new Date().toISOString().split('T')[0]);
       formData.append('expiry_date', '');
@@ -267,11 +274,11 @@ const RequestLeaveForm: React.FC = () => {
       // Step 2: Upload attachment if exists
       if (attachment) {
         try {
-          console.log("📤 Uploading attachment...");
+          //console.log("Uploading attachment...");
           documentId = await uploadAttachment();
-          console.log("✅ Document uploaded successfully. ID:", documentId);
+          //console.log("Document uploaded successfully. ID:", documentId);
         } catch (uploadError: any) {
-          console.error("❌ Upload failed:", uploadError.message);
+          //console.error("Upload failed:", uploadError.message);
 
           // If medical cert required, stop here
           if (requiresMedicalCert) {
@@ -365,7 +372,7 @@ const RequestLeaveForm: React.FC = () => {
         throw new Error(data.message || "Leave submission failed");
       }
 
-      console.log("✅ Leave application submitted successfully");
+      //console.log("Leave application submitted successfully");
 
       // Step 5: Refresh leave list
       if (user?.userId) {
@@ -387,7 +394,7 @@ const RequestLeaveForm: React.FC = () => {
         },
       ]);
     } catch (error: any) {
-      console.error("❌ Submission error:", error.message);
+      console.error("Submission error:", error.message);
 
       Alert.alert(
         "Submission Failed",

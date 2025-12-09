@@ -59,16 +59,37 @@ export interface LeaveType {
   requires_medical_cert: boolean;
   is_active: boolean;
 }
+//documents type
+export interface DocumentType {
+  id: number;
+  code: string;
+  name: string;
+  category: string;
+  description: string;
+  requires_expiry: boolean;
+  requires_document_no: boolean;
+  is_mandatory: boolean;
+  allowed_file_types: string[];
+  max_file_size: string;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+  created_by: number | null;
+  updated_by: number | null;
+}
 
 interface LeaveState {
   leaves: Leave[];
   leaveTypes: LeaveType[]; 
+  documentTypes: DocumentType[];
   loading: boolean;
   error: string | null;
   submitting: boolean;
   
   fetchLeaves: (employeeId: number) => Promise<void>;
   fetchLeaveTypes: () => Promise<void>;
+  fetchDocumentTypes: () => Promise<void>;
   submitLeave: (payload: LeaveFormPayload) => Promise<any>;
   clearError: () => void;
 }
@@ -76,6 +97,7 @@ interface LeaveState {
 export const useLeaveStore = create<LeaveState>((set, get) => ({
   leaves: [],
   leaveTypes: [],
+  documentTypes: [],
   loading: false,
   error: null,
   submitting: false,
@@ -116,6 +138,46 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       console.error('Fetch leave types error:', error);
       set({ 
         error: error.message || 'Failed to fetch leave types'
+      });
+    }
+  },
+
+  fetchDocumentTypes: async () => {
+    try {
+      const token = useAuthStore.getState().token;
+      
+      const response = await fetch(
+        `${API_BASE_URL}/hr/document-types`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: token ? `Bearer ${token}` : '',
+          },
+        }
+      );
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Response is not JSON. Content-Type:', contentType);
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Failed to fetch document types',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      set({ documentTypes: data.data.documentTypes || [] });
+    } catch (error: any) {
+      console.error('Fetch document types error:', error);
+      set({ 
+        error: error.message || 'Failed to fetch document types'
       });
     }
   },
