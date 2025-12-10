@@ -18,6 +18,7 @@ import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 import UpcomingEventsListExtend from '../../shared/components/ui/UpcomingEventsListExtend';
 import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
+import LeaveApproval from '../../apps/hris/screens/leave/components/LeaveApproval';
 import CalendarScreen from '../../shared/components/ui/Calender';
 import { BirthdayPerson, AnniversaryPerson } from "../../apps/hris/store/profileStores";
 import { useAuthStore } from '../../apps/hris/store/authstores';
@@ -37,6 +38,7 @@ export type RootStackParamList = {
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
   RequestLeaveForm: undefined;
+  LeaveApproval: undefined;
   UpcomingEventsListExtend: {
     birthdays: BirthdayPerson[];
     anniversaries: AnniversaryPerson[];
@@ -199,6 +201,11 @@ const StackNavigator = () => {
               name="RequestLeaveForm" 
               component={RequestLeaveForm}
               options={{ headerShown: false }}
+            />
+
+            <Stack.Screen
+              name="LeaveApproval"
+              component={LeaveApproval}
             />
 
             <Stack.Screen

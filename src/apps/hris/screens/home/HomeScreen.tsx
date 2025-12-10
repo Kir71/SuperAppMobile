@@ -11,7 +11,6 @@ import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
-//import InfoCard from '../../../../shared/components/ui/InfoCard';
 import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -105,6 +104,9 @@ export default function HomePage() {
 
   const handleCalendar = () => {
     navigation.navigate('CalendarScreen');
+  };
+  const handleApprovalLeave = () => {
+    navigation.navigate('LeaveApproval');
   };
 
   return (
@@ -271,16 +273,16 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Calendar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleStaffStatus(); 
+            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleApprovalLeave(); 
               }} >
               <View style={styles.iconCircle}>
                 <Image
-                    source={require('../../../../shared/assets/image/staff_status.png')} 
+                    source={require('../../../../shared/assets/image/leave_approval.png')} 
                     style={{ width: 55, height: 55, resizeMode: 'contain' }}
                   />
               </View>
-              <Text style={styles.cardTitle}>Coming</Text>
-              <Text style={styles.cardTitle}>Soon</Text>
+              <Text style={styles.cardTitle}>Leave</Text>
+              <Text style={styles.cardTitle}>Approval</Text>
             </TouchableOpacity>
 
             {/* Card 5 */}
@@ -296,6 +298,8 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Soon</Text>
             </TouchableOpacity>
           </View>
+
+          
         </Animated.View>
       </Modal>
     </SafeAreaView>

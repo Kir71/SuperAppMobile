@@ -91,6 +91,7 @@ interface LeaveState {
   fetchLeaveTypes: () => Promise<void>;
   fetchDocumentTypes: () => Promise<void>;
   submitLeave: (payload: LeaveFormPayload) => Promise<any>;
+  fetchLeaveById: (leaveId: number) => Promise<Leave | null>;
   clearError: () => void;
 }
 
@@ -247,6 +248,90 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       });
     }
   },
+
+  fetchLeaveById: async (leaveId: number): Promise<Leave | null> => {
+    try {
+      const token = useAuthStore.getState().token;
+
+      if (!token) {
+        console.error('No authentication token found');
+        return null;
+      }
+
+      //console.log(`Fetching leave application with ID: ${leaveId}`);
+
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/${leaveId}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      // Check content type before parsing
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Response is not JSON. Content-Type:', contentType);
+        console.error('Response body:', text.substring(0, 500));
+        throw new Error(
+          `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
+        );
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error('Failed to fetch leave by ID:', data.message);
+        throw {
+          message: data.message || 'Failed to fetch leave application',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      // ⚠️ Adjust this path based on your actual API response structure
+      // Check your API response to see if it's data.data.leave_application or data.leave_application
+      const item = data.data?.leave_application || data.leave_application || data.data;
+
+      if (!item) {
+        console.error('No leave application data in response:', data);
+        return null;
+      }
+      //console.log('Raw leave data from API:', item);
+
+      // Transform API response to match Leave interface
+      const transformedLeave: Leave = {
+        id: item.id,
+        type: item.leave_type_code || 'N/A',
+        leave_type_name: item.leave_type_name,
+        startDate: item.start_date,
+        endDate: item.end_date,
+        days: parseFloat(item.total_days) || 0,
+        status: item.status_code?.toLowerCase().includes('pending') ? 'pending' 
+               : item.status_code?.toLowerCase().includes('approved') ? 'approved'
+               : item.status_code?.toLowerCase().includes('rejected') ? 'rejected'
+               : 'pending',
+        status_name: item.status_name,
+        status_code: item.status_code,
+        reason: item.leave_reason,
+        leave_address: item.leave_address,
+        created_at: item.created_at,
+        approval_details: item.approval_details,
+        attachment_url: item.attachment_url,
+      };
+
+      //console.log('Transformed leave:', transformedLeave);
+      return transformedLeave;
+
+    } catch (error: any) {
+      console.error('Fetch leave by ID error:', error);
+      return null;
+    }
+  },
+
 
   submitLeave: async (payload: LeaveFormPayload) => {
     set({ submitting: true, error: null });

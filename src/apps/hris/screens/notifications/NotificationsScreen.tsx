@@ -20,6 +20,7 @@ const NotificationsScreen = () => {
   const [leaveDetails, setLeaveDetails] = useState<Leave | null>(null);
   const [loadingLeave, setLoadingLeave] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const { leaves, fetchLeaves,fetchLeaveById, loading: leaveLoading } = useLeaveStore(); 
 
   const { 
     notifications, 
@@ -29,7 +30,7 @@ const NotificationsScreen = () => {
     markAsRead 
   } = useNotificationStore();
   
-  const { leaves, fetchLeaves } = useLeaveStore();
+  //const { leaves, fetchLeaves } = useLeaveStore();
   const { user } = useAuthStore();
 
   const [inbox] = React.useState<Notification[]>([]);
@@ -81,11 +82,13 @@ const NotificationsScreen = () => {
   };
   const onRefresh = async () => {
     setRefreshing(true);
-
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Example
-
+    if (user?.userId) {
+      await fetchNotifications(Number(user.userId));
+      await fetchLeaves(Number(user.userId));
+    }
     setRefreshing(false);
   };
+  
 
   const openDetails = async (item: Notification) => {
     setSelectedItem(item);
@@ -104,6 +107,60 @@ const NotificationsScreen = () => {
     }
     
     setLoadingLeave(false);
+  };
+
+  const handleAction = async (notification: Notification, action: 'approved' | 'rejected') => {
+    if (!user?.userId) return;
+
+    const actionText = action === 'approved' ? 'Approve' : 'Reject';
+    
+    Alert.alert(
+      `${actionText} Leave Request`,
+      `Are you sure you want to ${action === 'approved' ? 'approve' : 'reject'} this leave request?`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: actionText,
+          style: action === 'rejected' ? 'destructive' : 'default',
+          onPress: async () => {
+            setActionLoading(true);
+            try {
+              // TODO: Replace with your actual API endpoint
+              // const response = await fetch(`${API_BASE_URL}/hr/leaves/${notification.related_entity_id}/${action}`, {
+              //   method: 'PATCH',
+              //   headers: {
+              //     'Content-Type': 'application/json',
+              //     Authorization: `Bearer ${token}`,
+              //   },
+              // });
+              
+              // Mark notification as read
+              await markAsRead(notification.id, Number(user.userId));
+              
+              Alert.alert(
+                'Success', 
+                `Leave request ${action === 'approved' ? 'approved' : 'rejected'} successfully!`
+              );
+              
+              // Close modal if open
+              setModalVisible(false);
+              
+              // Refresh notifications and leaves
+              await fetchNotifications(Number(user.userId));
+              await fetchLeaves(Number(user.userId));
+            } catch (error) {
+              console.error('Error updating notification:', error);
+              Alert.alert('Error', `Failed to ${action} leave request. Please try again.`);
+            } finally {
+              setActionLoading(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleApprove = async () => {
@@ -260,6 +317,40 @@ const NotificationsScreen = () => {
             <Text style={styles.typeText}>{item.notification_type}</Text>
           </View>
         </View>
+
+        {/* Add action buttons for unread actionable notifications */}
+        {isActionableNotification(item.title) && (
+          <View style={styles.quickActionButtons}>
+            <TouchableOpacity
+              style={[styles.quickButton, styles.quickApproveButton]}
+              onPress={(e) => {
+                e.stopPropagation(); // Prevent card click
+                handleAction(item, 'approved');
+              }}
+              disabled={actionLoading}
+            >
+              {actionLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.quickButtonText}>✓ Approve</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.quickButton, styles.quickRejectButton]}
+              onPress={(e) => {
+                e.stopPropagation(); // Prevent card click
+                handleAction(item, 'rejected');
+              }}
+              disabled={actionLoading}
+            >
+              {actionLoading ? (
+                <ActivityIndicator size="small" color="#fff" />
+              ) : (
+                <Text style={styles.quickButtonText}>✕ Reject</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
 
       <Ionicons name="chevron-forward" size={20} color="#ccc" style={styles.chevron} />
@@ -275,7 +366,7 @@ const NotificationsScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton} 
@@ -285,7 +376,6 @@ const NotificationsScreen = () => {
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>Notifications</Text>
-
         <View style={styles.placeholder} />
       </View>
 
@@ -646,6 +736,32 @@ const styles = StyleSheet.create({
     color: '#333',
     flex: 1,
   },
+  quickActionButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+  },
+  quickButton: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickApproveButton: {
+    backgroundColor: '#10B981',
+  },
+  quickRejectButton: {
+    backgroundColor: '#EF4444',
+  },
+  quickButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  chevron: {
+    marginRight: 15,
+  },
   unreadBadge: {
     backgroundColor: '#007AFF',
     paddingHorizontal: 8,
@@ -683,9 +799,7 @@ const styles = StyleSheet.create({
     color: '#999',
     marginLeft: 4,
   },
-  chevron: {
-    marginRight: 15,
-  },
+  
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
