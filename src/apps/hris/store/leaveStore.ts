@@ -16,6 +16,14 @@ export interface LeaveFormPayload {
   backup_person_id?: number;
   document_id?: number;
 }
+export interface ApprovalHistoryItem {
+  action: 'APPROVED' | 'REJECTED';
+  comments: string;
+  action_at: string;
+  tier_level: number;
+  approver_id: number;
+  approver_name: string;
+}
 
 export interface ApprovalDetails {
   is_rejected: boolean;
@@ -28,7 +36,7 @@ export interface ApprovalDetails {
     approver_type: string;
     approver_email: string;
   }>;
-  approval_history: any;
+  approval_history: ApprovalHistoryItem[];
   approval_progress: string;
   is_fully_approved: boolean;
   leave_application_id: number;
@@ -47,6 +55,7 @@ export interface Leave {
   status_name?: string;
   status_code?: string;
   leave_type_name?: string;
+  leave_type_id: number;
   approval_details?: ApprovalDetails;
   attachment_url?: string;
 }
@@ -58,6 +67,13 @@ export interface LeaveType {
   max_consecutive_days: number;
   requires_medical_cert: boolean;
   is_active: boolean;
+}
+export interface LeaveReviewPayload {
+  action: 'APPROVED' | 'REJECTED';
+  comments?: string;
+  leave_type_id: number;
+  hr_edit?: boolean;
+  hr_edit_remarks?: string;
 }
 //documents type
 export interface DocumentType {
@@ -92,6 +108,8 @@ interface LeaveState {
   fetchDocumentTypes: () => Promise<void>;
   submitLeave: (payload: LeaveFormPayload) => Promise<any>;
   fetchLeaveById: (leaveId: number) => Promise<Leave | null>;
+  fetchApprovalHistory: (leaveId: number) => Promise<ApprovalDetails | null>;
+  reviewLeaveApplication: (leaveId: number, payload: LeaveReviewPayload) => Promise<any>;
   clearError: () => void;
 }
 
@@ -183,11 +201,12 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
     }
   },
 
-  fetchLeaves: async (employeeId: number) => {
+ fetchLeaves: async (employeeId: number) => {
     set({ loading: true, error: null });
     try {
-      //const token = await AsyncStorage.getItem('auth_token');
       const token = useAuthStore.getState().token;
+      
+      console.log(` Fetching leaves for employee ${employeeId}...`);
       
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/employee/${employeeId}`,
@@ -200,12 +219,8 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         }
       );
 
-      // Check content type before parsing
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
-        console.error('Response body:', text.substring(0, 500));
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 
@@ -218,11 +233,11 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         } as ApiError;
       }
 
-      // Transform API response to match Leave interface
       const transformedLeaves: Leave[] = (data.data.leave_applications || []).map((item: any) => ({
         id: item.id,
         type: item.leave_type_code || 'N/A',
         leave_type_name: item.leave_type_name,
+        leave_type_id: item.leave_type_id,
         startDate: item.start_date,
         endDate: item.end_date,
         days: parseFloat(item.total_days) || 0,
@@ -239,6 +254,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         attachment_url: item.attachment_url,
       }));
 
+      console.log(` Fetched ${transformedLeaves.length} leaves`);
       set({ leaves: transformedLeaves, loading: false });
     } catch (error: any) {
       console.error('Fetch leaves error:', error);
@@ -258,7 +274,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         return null;
       }
 
-      //console.log(`Fetching leave application with ID: ${leaveId}`);
+      console.log(`Fetching leave ${leaveId}...`);
 
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/${leaveId}`,
@@ -271,12 +287,8 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         }
       );
 
-      // Check content type before parsing
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
-        console.error('Response body:', text.substring(0, 500));
         throw new Error(
           `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
         );
@@ -285,28 +297,24 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const data = await response.json();
 
       if (!response.ok) {
-        console.error('Failed to fetch leave by ID:', data.message);
         throw {
           message: data.message || 'Failed to fetch leave application',
           statusCode: response.status,
         } as ApiError;
       }
 
-      // ⚠️ Adjust this path based on your actual API response structure
-      // Check your API response to see if it's data.data.leave_application or data.leave_application
       const item = data.data?.leave_application || data.leave_application || data.data;
 
       if (!item) {
-        console.error('No leave application data in response:', data);
+        console.error('No leave application data in response');
         return null;
       }
-      //console.log('Raw leave data from API:', item);
 
-      // Transform API response to match Leave interface
       const transformedLeave: Leave = {
         id: item.id,
         type: item.leave_type_code || 'N/A',
         leave_type_name: item.leave_type_name,
+        leave_type_id: item.leave_type_id,
         startDate: item.start_date,
         endDate: item.end_date,
         days: parseFloat(item.total_days) || 0,
@@ -323,7 +331,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         attachment_url: item.attachment_url,
       };
 
-      //console.log('Transformed leave:', transformedLeave);
+      console.log(`Fetched leave ${leaveId}`);
       return transformedLeave;
 
     } catch (error: any) {
@@ -331,6 +339,54 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       return null;
     }
   },
+
+  fetchApprovalHistory: async (leaveId: number): Promise<ApprovalDetails | null> => {
+    try {
+      const token = useAuthStore.getState().token;
+
+      if (!token) {
+        console.error('No authentication token found');
+        return null;
+      }
+
+      console.log(`Fetching approval history for leave ${leaveId}...`);
+
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/${leaveId}/approval-history`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error(
+          `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
+        );
+      }
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: result.message || 'Failed to fetch approval history',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      console.log(`Fetched approval history for leave ${leaveId}`);
+      return result.data || null;
+
+    } catch (error: any) {
+      console.error(' Fetch approval history error:', error);
+      return null;
+    }
+  },
+
 
 
   submitLeave: async (payload: LeaveFormPayload) => {
@@ -347,8 +403,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         },
         body: JSON.stringify(payload),
       });
-
-  
 
       // Check content type before parsing
       const contentType = response.headers.get('content-type');
@@ -384,6 +438,62 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       set({ 
         submitting: false,
         error: error.message || 'Failed to submit leave request'
+      });
+      throw error;
+    }
+  },
+  reviewLeaveApplication: async (leaveId: number, payload: LeaveReviewPayload) => {
+    set({ submitting: true, error: null });
+    try {
+      const token = useAuthStore.getState().token;
+      
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      console.log('Reviewing leave application:', { leaveId, payload });
+
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/${leaveId}/review`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      // Check content type before parsing
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        const text = await response.text();
+        console.error('Response is not JSON. Content-Type:', contentType);
+        console.error('Response body:', text.substring(0, 500));
+        throw new Error(
+          `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
+        );
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Leave review failed',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      set({ submitting: false });
+
+      console.log('Leave review successful:', data);
+      return data;
+    } catch (error: any) {
+      console.error('Review leave error:', error);
+      set({
+        submitting: false,
+        error: error.message || 'Failed to review leave application',
       });
       throw error;
     }

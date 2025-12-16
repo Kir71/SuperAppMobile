@@ -33,6 +33,7 @@ export interface Notification {
   read_at: string | null;
   expires_at: string | null;
   metadata: NotificationMetadata;
+  status_code: string;
 }
 
 interface NotificationState {
@@ -69,6 +70,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
         throw new Error('No authentication token found');
       }
 
+      console.log(`Fetching notifications for employee ${employeeId}...`);
+
       const response = await fetch(
         `${API_BASE_URL}/hr/notifications/employee/${employeeId}`,
         {
@@ -82,8 +85,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
-        const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(
           `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
         );
@@ -99,6 +100,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       }
 
       const notifications = data.notifications || [];
+
+      console.log(`Fetched ${notifications.length} notifications`);
 
       set({
         notifications,

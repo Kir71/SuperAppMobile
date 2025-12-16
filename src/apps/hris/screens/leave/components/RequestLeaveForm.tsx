@@ -347,7 +347,7 @@ const RequestLeaveForm: React.FC = () => {
         payload.document_id = documentId;
       }
 
-      console.log("📤 Submitting leave application:", payload);
+      //console.log("Submitting leave application:", payload);
 
       // Step 4: Submit leave application
       const token = useAuthStore.getState().token;

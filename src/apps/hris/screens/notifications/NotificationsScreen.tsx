@@ -18,9 +18,11 @@ const NotificationsScreen = () => {
   const [modalVisible, setModalVisible] = React.useState(false);
   const [selectedItem, setSelectedItem] = React.useState<Notification | null>(null);
   const [leaveDetails, setLeaveDetails] = useState<Leave | null>(null);
+  const [approvalDetails, setApprovalDetails] = useState<any>(null);
   const [loadingLeave, setLoadingLeave] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
-  const { leaves, fetchLeaves,fetchLeaveById, loading: leaveLoading } = useLeaveStore(); 
+  const { leaves, fetchLeaves,fetchLeaveById,fetchApprovalHistory,reviewLeaveApplication, loading: leaveLoading } = useLeaveStore(); 
+  const[approvalDetailsCache,setApprovalDetailsCache]=useState<Map<number,any>>(new Map());
 
   const { 
     notifications, 
@@ -42,12 +44,48 @@ const NotificationsScreen = () => {
     }
   }, [user?.userId]);
 
+  const loaddata = async () => {
+    if(user?.userId){
+      console.log('Loading notifications and leaves');
+      await fetchNotifications(Number(user.userId));
+      await fetchLeaves(Number(user.userId));
+
+      await fetchAllApprovalDetails();
+      console.log('data loaded');
+    }
+  };
+
+  const fetchAllApprovalDetails = async () => {
+    const leaveNotifications = notifications.filter(
+      n => n.related_entity_type === 'leave' && n.related_entity_id
+    );
+
+    console.log(`Fetching approval details for ${leaveNotifications.length}leave notifications...`);
+    const newCache =new Map<number, any>();
+
+
+    for(const notification of leaveNotifications){    
+      try {    
+        const details =await fetchApprovalHistory(notification.related_entity_id!);
+            if (details){
+              newCache.set(notification.related_entity_id!,details);
+              console.log(`Cached approval details for leave ${notification.related_entity_id}`);
+            }      
+          } catch (error) {
+            console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`,error);
+        }
+      }
+
+      setApprovalDetailsCache(newCache);
+      console.log(`Cached ${newCache.size}approval details`);
+  };
+
   // Helper functions to determine notification type
   const isActionableNotification = (title: string): boolean => {
     return title.includes('Pending HR Review') || 
            title.includes('Pending Review') ||
            title.includes('New Leave Request (Pending Your Approval)') ||
-           title.includes('Awaiting Approval');
+           title.includes('Awaiting Approval') || title.toLowerCase().includes('pending');
   };
 
   const isViewOnlyNotification = (title: string): boolean => {
@@ -73,11 +111,11 @@ const NotificationsScreen = () => {
 
   const getNotificationTypeIcon = (title: string): string => {
     if (isActionableNotification(title)) {
-      return 'alert-circle'; // Alert icon for actionable
+      return 'alert-circle'; 
     } else if (isViewOnlyNotification(title)) {
-      return 'checkmark-circle'; // Checkmark for approved
+      return 'checkmark-circle'; 
     } else {
-      return 'information-circle'; // Info icon for others
+      return 'information-circle'; 
     }
   };
   const onRefresh = async () => {
@@ -90,6 +128,134 @@ const NotificationsScreen = () => {
   };
   
 
+  // const relevantNotifications = React.useMemo(() => {
+  //   if (!user?.userId) return notifications;
+
+  //   return notifications.filter(notification => {
+  //     console.log(
+  //   'Notification ID:',
+  //   notification.id,
+  //   'status_code:',
+  //   JSON.stringify(notification.status_code)
+  // );
+  //     // Show all non-leave notifications
+  //     if (notification.related_entity_type !== 'leave') {
+  //       return true;
+  //     }
+  //     if (notification.status_code==='PENDING_HR'){
+  //       console.log(`Hiding notification ${notification.id}- Status is PENDING_HR (user already acted)`);         
+  //       return false;
+  //     }
+
+  //     // For leave notifications, find the related leave
+  //     const relatedLeave = leaves.find(
+  //       leave => leave.id === notification.related_entity_id
+  //     );
+
+  //     if (!relatedLeave?.approval_details) {
+  //       return true; // Show if we can't determine
+  //     }
+
+  //     const { approval_details } = relatedLeave;
+
+  //     // Check if current user already acted on this leave
+  //     const userAlreadyActed = approval_details.approval_history?.some(
+  //       (history: any) => 
+  //         history.approver_id === Number(user.userId) && 
+  //         (history.action === 'APPROVED' || history.action === 'REJECTED')
+  //     );
+
+  //     if (userAlreadyActed) {
+  //       console.log(`Filtering out notification - User ${user.userId} already acted on leave ${relatedLeave.id}`);
+  //       return false; // Hide notification if user already acted
+  //     }
+
+  //     // Check if leave is fully approved or rejected
+  //     if (approval_details.is_fully_approved || approval_details.is_rejected) {
+  //       console.log(`Filtering out notification - Leave ${relatedLeave.id} is fully approved/rejected`);
+  //       return false; 
+  //     }
+
+
+  //     // Check if it's the current user's turn to approve
+  //     const isUsersTurn = approval_details.next_approvers?.some(
+  //       (approver: any) => approver.approver_id === Number(user.userId)
+  //     );
+
+  //     if (!isUsersTurn) {
+  //       console.log(`Hiding notification - Not user ${user.userId}'s turn for leave ${relatedLeave.id}`);
+  //       return false; 
+  //     }
+
+  //     return true;
+  //   });
+  // }, [notifications, leaves, user?.userId]);
+
+  const relevantNotifications = React.useMemo(() => {
+  if (!user?.userId) {
+    console.log('No user ID');
+    return [];
+  }
+
+  console.log('Filtering notifications...');
+  console.log(`Total notifications: ${notifications.length}`);
+  console.log(`Total leaves (user's own): ${leaves.length}`);
+
+  const filtered = notifications.filter(notification => {
+
+    // 1. GLOBAL STATUS FILTER (ALWAYS FIRST)
+    if (notification.status_code) {
+      console.log(
+        `Checking notification ${notification.id} - status_code: ${notification.status_code}`
+      );
+
+      if (
+        notification.status_code === 'PENDING_HR' ||
+        notification.status_code === 'APPROVED' ||
+        notification.status_code === 'REJECTED'
+      ) {
+        console.log(
+          `Hiding notification ${notification.id} - Status is ${notification.status_code}`
+        );
+        return false;
+      }
+    }
+
+    //  2. NON-LEAVE NOTIFICATIONS (allowed after status filter)
+    if (notification.related_entity_type !== 'leave') {
+      console.log(`Showing non-leave notification: ${notification.id}`);
+      return true;
+    }
+
+    // 3. LEAVE-SPECIFIC LOGIC
+    const isOwnLeave = leaves.some(
+      leave => leave.id === notification.related_entity_id
+    );
+
+    if (isOwnLeave) {
+      console.log(
+        `Showing notification ${notification.id} - User's own leave ${notification.related_entity_id}`
+      );
+      return true;
+    }
+
+    if (isActionableNotification(notification.title)) {
+      console.log(
+        `Showing notification ${notification.id} - Actionable notification for other's leave`
+      );
+      return true;
+    }
+
+    console.log(`Hiding notification ${notification.id} - Default hide`);
+    return false;
+  });
+
+  console.log(`Result: ${filtered.length} notifications to show`);
+  return filtered;
+}, [notifications, leaves, user?.userId]);
+
+
+
   const openDetails = async (item: Notification) => {
     setSelectedItem(item);
     setModalVisible(true);
@@ -100,157 +266,279 @@ const NotificationsScreen = () => {
     }
 
     if (item.related_entity_type === 'leave' && item.related_entity_id) {
-      const leave = leaves.find(l => l.id === item.related_entity_id);
-      setLeaveDetails(leave || null);
+      try {
+        // Fetch leave details
+        const fetchedLeave = await fetchLeaveById(item.related_entity_id);
+        setLeaveDetails(fetchedLeave || null);
+
+        const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
+        setApprovalDetails(approvalHistory);
+        
+        console.log('Approval History:', approvalHistory);
+      } catch (error) {
+        console.error('Error fetching leave details:', error);
+        setLeaveDetails(null);
+        setApprovalDetails(null);
+      }
     } else {
       setLeaveDetails(null);
+      setApprovalDetails(null);
     }
     
     setLoadingLeave(false);
   };
 
-  const handleAction = async (notification: Notification, action: 'approved' | 'rejected') => {
-    if (!user?.userId) return;
+  const canUserActOnLeave = React.useMemo(() => {
+    if (!selectedItem || !approvalDetails || !user?.userId) {
+      return false;
+    }
 
-    const actionText = action === 'approved' ? 'Approve' : 'Reject';
-    
-    Alert.alert(
-      `${actionText} Leave Request`,
-      `Are you sure you want to ${action === 'approved' ? 'approve' : 'reject'} this leave request?`,
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
+    // Check if user already acted
+    const userAlreadyActed = approvalDetails.approval_history?.some(
+      (history: any) => 
+        history.approver_id === Number(user.userId) && 
+        (history.action === 'APPROVED' || history.action === 'REJECTED')
+    );
+
+    if (userAlreadyActed) {
+      return false;
+    }
+
+    // Check if it's user's turn
+    const isUsersTurn = approvalDetails.next_approvers?.some(
+      (approver: any) => approver.approver_id === Number(user.userId)
+    );
+
+    return isUsersTurn;
+  }, [selectedItem, approvalDetails, user?.userId]);
+
+  const handleAction = async (notification: Notification, action: 'approved' | 'rejected') => {
+  if (!user?.userId || !notification.related_entity_id) {
+    Alert.alert('Error', 'Missing required information');
+    return;
+  }
+
+  const latestApprovalDetails = await fetchApprovalHistory(notification.related_entity_id);
+  
+  if (!latestApprovalDetails) {
+    Alert.alert('Error', 'Could not fetch approval details');
+    return;
+  }
+
+  const userAlreadyActed = latestApprovalDetails.approval_history?.some(
+    (history: any) => 
+      history.approver_id === Number(user.userId) && 
+      (history.action === 'APPROVED' || history.action === 'REJECTED')
+  );
+
+  if (userAlreadyActed) {
+    Alert.alert('Already Actioned', 'You have already acted on this leave request.');
+    setModalVisible(false); //  Close modal
+    await fetchNotifications(Number(user.userId));
+    await fetchLeaves(Number(user.userId));
+    return;
+  }
+
+  const isUsersTurn = latestApprovalDetails.next_approvers?.some(
+    (approver: any) => approver.approver_id === Number(user.userId)
+  );
+
+  if (!isUsersTurn) {
+    Alert.alert('Not Your Turn', 'It is not your turn to approve this leave request.');
+    setModalVisible(false); 
+    await fetchNotifications(Number(user.userId));
+    await fetchLeaves(Number(user.userId));
+    return;
+  }
+
+  const actionText = action === 'approved' ? 'Approve' : 'Reject';
+  const actionValue = action === 'approved' ? 'APPROVED' : 'REJECTED';
+
+  Alert.alert(
+    `${actionText} Leave Request`,
+    `Are you sure you want to ${action === 'approved' ? 'approve' : 'reject'} this leave request?`,
+    [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: actionText,
+        style: action === 'rejected' ? 'destructive' : 'default',
+        onPress: async () => {
+          setActionLoading(true);
+          try {
+            let leave = leaveDetails;
+            if (!leave) {
+              leave = await fetchLeaveById(notification.related_entity_id!);
+            }
+
+            if (!leave || !leave.leave_type_id) {
+              throw new Error('Leave details not found');
+            }
+
+            await reviewLeaveApplication(notification.related_entity_id, {
+              action: actionValue as 'APPROVED' | 'REJECTED',
+              comments: '',
+              leave_type_id: leave.leave_type_id,
+              hr_edit: false,
+              hr_edit_remarks: ''
+            });
+
+            await markAsRead(notification.id, Number(user.userId));
+            
+            Alert.alert(
+              'Success', 
+              `Leave request ${action === 'approved' ? 'approved' : 'rejected'} successfully!`
+            );
+            
+            setModalVisible(false); 
+            await fetchNotifications(Number(user.userId));
+            await fetchLeaves(Number(user.userId));
+          } catch (error: any) {
+            console.error('Error updating leave request:', error);
+            Alert.alert(
+              'Error', 
+              error.message || `Failed to ${action} leave request. Please try again.`
+            );
+          } finally {
+            setActionLoading(false);
+          }
         },
-        {
-          text: actionText,
-          style: action === 'rejected' ? 'destructive' : 'default',
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              // TODO: Replace with your actual API endpoint
-              // const response = await fetch(`${API_BASE_URL}/hr/leaves/${notification.related_entity_id}/${action}`, {
-              //   method: 'PATCH',
-              //   headers: {
-              //     'Content-Type': 'application/json',
-              //     Authorization: `Bearer ${token}`,
-              //   },
-              // });
-              
-              // Mark notification as read
-              await markAsRead(notification.id, Number(user.userId));
-              
-              Alert.alert(
-                'Success', 
-                `Leave request ${action === 'approved' ? 'approved' : 'rejected'} successfully!`
-              );
-              
-              // Close modal if open
-              setModalVisible(false);
-              
-              // Refresh notifications and leaves
+      },
+    ]
+  );
+};
+
+const handleApprove = async () => {
+  if (!selectedItem || !user?.userId || !selectedItem.related_entity_id) {
+    Alert.alert('Error', 'Missing required information');
+    return;
+  }
+
+  Alert.alert(
+    'Approve Leave Request',
+    'Are you sure you want to approve this leave request?',
+    [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Approve',
+        onPress: async () => {
+          setActionLoading(true);
+          try {
+            // Get leave details to find leave_type_id
+            let leave = leaveDetails;
+            if (!leave) {
+              leave = await fetchLeaveById(selectedItem.related_entity_id!);
+            }
+
+            if (!leave) {
+              throw new Error('Leave details not found');
+            }
+
+            if (!leave.id) {
+              throw new Error('Leave type ID not found');
+            }
+
+            await reviewLeaveApplication(selectedItem.related_entity_id, {
+              action: 'APPROVED',
+              comments: '',
+              leave_type_id: leave.leave_type_id,
+              hr_edit: false,
+              hr_edit_remarks: ''
+            });
+
+            await markAsRead(selectedItem.id, Number(user.userId));
+            Alert.alert('Success', 'Leave request approved successfully!');
+            setModalVisible(false);
+            
+            if (user?.userId) {
               await fetchNotifications(Number(user.userId));
               await fetchLeaves(Number(user.userId));
-            } catch (error) {
-              console.error('Error updating notification:', error);
-              Alert.alert('Error', `Failed to ${action} leave request. Please try again.`);
-            } finally {
-              setActionLoading(false);
             }
-          },
+          } catch (error: any) {
+            console.error('Error approving leave:', error);
+            Alert.alert(
+              'Error', 
+              error.message || 'Failed to approve leave request. Please try again.'
+            );
+          } finally {
+            setActionLoading(false);
+          }
         },
-      ]
-    );
-  };
+      },
+    ]
+  );
+};
 
-  const handleApprove = async () => {
-    if (!selectedItem || !leaveDetails || !user?.userId) return;
+const handleReject = async () => {
+  if (!selectedItem || !user?.userId || !selectedItem.related_entity_id) {
+    Alert.alert('Error', 'Missing required information');
+    return;
+  }
 
-    Alert.alert(
-      'Approve Leave Request',
-      'Are you sure you want to approve this leave request?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Approve',
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              // TODO: Replace with your actual API endpoint
-              // const response = await fetch(`${API_BASE_URL}/hr/leaves/${leaveDetails.id}/approve`, {
-              //   method: 'PATCH',
-              //   headers: {
-              //     'Content-Type': 'application/json',
-              //     Authorization: `Bearer ${token}`,
-              //   },
-              // });
-              
-              Alert.alert('Success', 'Leave request approved successfully!');
-              setModalVisible(false);
-              
-              // Refresh notifications and leaves
-              if (user?.userId) {
-                await fetchNotifications(Number(user.userId));
-                await fetchLeaves(Number(user.userId));
-              }
-            } catch (error) {
-              Alert.alert('Error', 'Failed to approve leave request. Please try again.');
-            } finally {
-              setActionLoading(false);
+  Alert.alert(
+    'Reject Leave Request',
+    'Are you sure you want to reject this leave request?',
+    [
+      {
+        text: 'Cancel',
+        style: 'cancel',
+      },
+      {
+        text: 'Reject',
+        style: 'destructive',
+        onPress: async () => {
+          setActionLoading(true);
+          try {
+            // Get leave details to find leave_type_id
+            let leave = leaveDetails;
+            if (!leave) {
+              leave = await fetchLeaveById(selectedItem.related_entity_id!);
             }
-          },
-        },
-      ]
-    );
-  };
 
-  const handleReject = async () => {
-    if (!selectedItem || !leaveDetails || !user?.userId) return;
-
-    Alert.alert(
-      'Reject Leave Request',
-      'Are you sure you want to reject this leave request?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Reject',
-          style: 'destructive',
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              // TODO: Replace with your actual API endpoint
-              // const response = await fetch(`${API_BASE_URL}/hr/leaves/${leaveDetails.id}/reject`, {
-              //   method: 'PATCH',
-              //   headers: {
-              //     'Content-Type': 'application/json',
-              //     Authorization: `Bearer ${token}`,
-              //   },
-              // });
-              
-              Alert.alert('Success', 'Leave request rejected.');
-              setModalVisible(false);
-              
-              // Refresh notifications and leaves
-              if (user?.userId) {
-                await fetchNotifications(Number(user.userId));
-                await fetchLeaves(Number(user.userId));
-              }
-            } catch (error) {
-              Alert.alert('Error', 'Failed to reject leave request. Please try again.');
-            } finally {
-              setActionLoading(false);
+            if (!leave) {
+              throw new Error('Leave details not found');
             }
-          },
+
+            if (!leave.id) {
+              throw new Error('Leave type ID not found');
+            }
+
+           
+            await reviewLeaveApplication(selectedItem.related_entity_id, {
+              action: 'REJECTED',
+              comments: '',
+              leave_type_id: leave.leave_type_id,
+              hr_edit: false,
+              hr_edit_remarks: ''
+            });
+
+            await markAsRead(selectedItem.id, Number(user.userId));
+            Alert.alert('Success', 'Leave request rejected.');
+            setModalVisible(false);
+            
+            if (user?.userId) {
+              await fetchNotifications(Number(user.userId));
+              await fetchLeaves(Number(user.userId));
+            }
+          } catch (error: any) {
+            console.error('Error rejecting leave:', error);
+            Alert.alert(
+              'Error', 
+              error.message || 'Failed to reject leave request. Please try again.'
+            );
+          } finally {
+            setActionLoading(false);
+          }
         },
-      ]
-    );
-  };
+      },
+    ]
+  );
+};
 
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
@@ -274,7 +562,43 @@ const NotificationsScreen = () => {
     });
   };
 
-  const renderItem = ({ item }: { item: Notification }) => (
+  const getTransformedTitle = (originalTitle: string): { title: string; subtitle: string } => {
+  // Condition 1: "Leave Request Fully Approved"
+    if (originalTitle.includes('Fully Approved')) {
+      return {
+        title: 'Leave Request Approved',
+        subtitle: 'Leave Request Has Been Fully Approved'
+      };
+    }
+    
+    // Condition 2: "New Leave Request (Pending Your Approval)"
+    if (originalTitle.includes('New Leave Request (Pending Your Approval)')) {
+      return {
+        title: 'New Leave Request',
+        subtitle: 'New Leave Request - Pending Your Approval'
+      };
+    }
+    
+    // Condition 3: Add more conditions as needed
+    if (originalTitle.includes('Supervisor Approved')) {
+      return {
+        title: 'Leave Request Supervisor Approved',
+        subtitle: 'Your leave request has been approved by supervisor'
+      };
+    }
+    
+    // Default: return original title with no subtitle
+    return {
+      title: originalTitle,
+      subtitle: ''
+    };
+  };
+
+
+  const renderItem = ({ item }: { item: Notification }) => {
+    const { title, subtitle } = getTransformedTitle(item.title);
+    
+    return (
     <TouchableOpacity 
       style={[styles.notificationCard, !item.is_read && styles.unread]}
       onPress={() => openDetails(item)}
@@ -291,9 +615,16 @@ const NotificationsScreen = () => {
               color={getNotificationTypeColor(item.title)} 
               style={styles.iconSpacing}
             />
-            <Text style={styles.notificationTitle} numberOfLines={1}>
-              {item.title}
-            </Text>
+            <View style={styles.titleTextContainer}>
+              <Text style={styles.notificationTitle} numberOfLines={1}>
+                {title}
+              </Text>
+              {subtitle && (
+                <Text style={styles.notificationSubtitle} numberOfLines={1}>
+                  {subtitle}
+                </Text>
+              )}
+            </View>
           </View>
 
           {!item.is_read && (
@@ -324,7 +655,7 @@ const NotificationsScreen = () => {
             <TouchableOpacity
               style={[styles.quickButton, styles.quickApproveButton]}
               onPress={(e) => {
-                e.stopPropagation(); // Prevent card click
+                e.stopPropagation();
                 handleAction(item, 'approved');
               }}
               disabled={actionLoading}
@@ -338,7 +669,7 @@ const NotificationsScreen = () => {
             <TouchableOpacity
               style={[styles.quickButton, styles.quickRejectButton]}
               onPress={(e) => {
-                e.stopPropagation(); // Prevent card click
+                e.stopPropagation();
                 handleAction(item, 'rejected');
               }}
               disabled={actionLoading}
@@ -356,6 +687,7 @@ const NotificationsScreen = () => {
       <Ionicons name="chevron-forward" size={20} color="#ccc" style={styles.chevron} />
     </TouchableOpacity>
   );
+};
 
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
@@ -419,181 +751,242 @@ const NotificationsScreen = () => {
         </View>
       )}
 
-      {!loading && !error && (
-        <FlatList
-          data={selectedTab === 'notifications' ? notifications : inbox}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContainer}
-          ListEmptyComponent={renderEmptyState}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
+      <FlatList
+        data={selectedTab === 'notifications' ? relevantNotifications : inbox}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.listContainer}
+        ListEmptyComponent={renderEmptyState}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+          />
+        }
+      />
 
       {selectedItem && (
-        <Modal
-          visible={modalVisible}
-          transparent
-          animationType="fade"
-          onRequestClose={() => setModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <ScrollView 
-              contentContainerStyle={styles.scrollViewContent}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.modalContent}>
-                <View style={styles.modalHeader}>
-                  <View style={styles.modalTitleRow}>
-                    <Ionicons 
-                      name={getNotificationTypeIcon(selectedItem.title) as any}
-                      size={24} 
-                      color={getNotificationTypeColor(selectedItem.title)} 
-                    />
-                    <Text style={styles.modalTitle}>{selectedItem.title}</Text>
-                  </View>
-                  <TouchableOpacity 
-                    onPress={() => setModalVisible(false)}
-                    style={styles.closeIcon}
-                  >
-                    <Ionicons name="close" size={28} color="#666" />
-                  </TouchableOpacity>
-                </View>
-
-                {loadingLeave && (
-                  <View style={styles.loadingLeaveContainer}>
-                    <ActivityIndicator size="small" color="#1E3A8A" />
-                    <Text style={styles.loadingLeaveText}>Loading details...</Text>
-                  </View>
-                )}
-
-                {!loadingLeave && leaveDetails && (
-                  <>
-                    <View style={styles.fieldContainer}>
-                      <Text style={styles.fieldLabel}>Leave Type</Text>
-                      <Text style={styles.fieldValue}>
-                        {leaveDetails.leave_type_name || leaveDetails.type}
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <ScrollView 
+            contentContainerStyle={styles.scrollViewContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <View style={styles.modalContent}>
+              <View style={styles.modalHeader}>
+                <View style={styles.modalTitleRow}>
+                  <Ionicons 
+                    name={getNotificationTypeIcon(selectedItem.title) as any}
+                    size={24} 
+                    color={getNotificationTypeColor(selectedItem.title)} 
+                  />
+                  <View style={styles.modalTitleTextContainer}>
+                    <Text style={styles.modalTitle}>
+                      {getTransformedTitle(selectedItem.title).title}
+                    </Text>
+                    {getTransformedTitle(selectedItem.title).subtitle && (
+                      <Text style={styles.modalSubtitle}>
+                        {getTransformedTitle(selectedItem.title).subtitle}
                       </Text>
-                    </View>
-
-                    <View style={styles.fieldContainer}>
-                      <Text style={styles.fieldLabel}>Duration</Text>
-                      <Text style={styles.fieldValue}>
-                        {leaveDetails.days} {leaveDetails.days === 1 ? 'day' : 'days'}
-                      </Text>
-                    </View>
-
-                    <View style={styles.dateRangeRow}>
-                      <View style={styles.dateColumn}>
-                        <Text style={styles.fieldLabel}>Start Date</Text>
-                        <Text style={styles.dateText}>
-                          {formatDate(leaveDetails.startDate)}
-                        </Text>
-                      </View>
-
-                      <View style={styles.dateColumn}>
-                        <Text style={styles.fieldLabel}>End Date</Text>
-                        <Text style={styles.dateText}>
-                          {formatDate(leaveDetails.endDate)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.fieldContainer}>
-                      <Text style={styles.fieldLabel}>Reason</Text>
-                      <Text style={styles.fieldValue}>
-                        {leaveDetails.reason || 'No reason provided'}
-                      </Text>
-                    </View>
-
-                    {leaveDetails.leave_address && (
-                      <View style={styles.fieldContainer}>
-                        <Text style={styles.fieldLabel}>Leave Address</Text>
-                        <Text style={styles.fieldValue}>{leaveDetails.leave_address}</Text>
-                      </View>
                     )}
-                  </>
-                )}
+                  </View>
+                </View>
+                <TouchableOpacity 
+                  onPress={() => setModalVisible(false)}
+                  style={styles.closeIcon}
+                >
+                  <Ionicons name="close" size={28} color="#666" />
+                </TouchableOpacity>
+              </View>
 
-                {!loadingLeave && !leaveDetails && (
+              {loadingLeave && (
+                <View style={styles.loadingLeaveContainer}>
+                  <ActivityIndicator size="small" color="#1E3A8A" />
+                  <Text style={styles.loadingLeaveText}>Loading details...</Text>
+                </View>
+              )}
+
+              {!loadingLeave && leaveDetails && (
+                <>
+                  <View style={styles.fieldContainer}>
+                    <Text style={styles.fieldLabel}>Leave Type</Text>
+                    <Text style={styles.fieldValue}>
+                      {leaveDetails.leave_type_name || leaveDetails.type}
+                    </Text>
+                  </View>
+
+                  <View style={styles.fieldContainer}>
+                    <Text style={styles.fieldLabel}>Duration</Text>
+                    <Text style={styles.fieldValue}>
+                      {leaveDetails.days} {leaveDetails.days === 1 ? 'day' : 'days'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.dateRangeRow}>
+                    <View style={styles.dateColumn}>
+                      <Text style={styles.fieldLabel}>Start Date</Text>
+                      <Text style={styles.dateText}>
+                        {formatDate(leaveDetails.startDate)}
+                      </Text>
+                    </View>
+
+                    <View style={styles.dateColumn}>
+                      <Text style={styles.fieldLabel}>End Date</Text>
+                      <Text style={styles.dateText}>
+                        {formatDate(leaveDetails.endDate)}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.fieldContainer}>
+                    <Text style={styles.fieldLabel}>Reason</Text>
+                    <Text style={styles.fieldValue}>
+                      {leaveDetails.reason || 'No reason provided'}
+                    </Text>
+                  </View>
+
+                  {leaveDetails.leave_address && (
+                    <View style={styles.fieldContainer}>
+                      <Text style={styles.fieldLabel}>Leave Address</Text>
+                      <Text style={styles.fieldValue}>{leaveDetails.leave_address}</Text>
+                    </View>
+                  )}
+
+                  {approvalDetails && (
+                    <View style={styles.fieldContainer}>
+                      <Text style={styles.fieldLabel}>Approval Progress</Text>
+                      <Text style={styles.fieldValue}>
+                        {approvalDetails.approval_progress} - Tier {approvalDetails.current_tier} of {approvalDetails.total_tiers}
+                      </Text>
+                    </View>
+                  )}
+
+                  {approvalDetails && approvalDetails.approval_history && approvalDetails.approval_history.length > 0 && (
+                    <View style={styles.detailsSection}>
+                      <Text style={styles.sectionTitle}>Approval History</Text>
+                      {approvalDetails.approval_history.map((history: any, index: number) => (
+                        <View key={index} style={styles.historyItem}>
+                          <View style={styles.detailRow}>
+                            <Ionicons 
+                              name={history.action === 'APPROVED' ? 'checkmark-circle' : 'close-circle'} 
+                              size={18} 
+                              color={history.action === 'APPROVED' ? '#10B981' : '#DC2626'} 
+                            />
+                            <Text style={styles.detailLabel}>Tier {history.tier_level}:</Text>
+                            <Text style={[
+                              styles.detailValue,
+                              { color: history.action === 'APPROVED' ? '#10B981' : '#DC2626' }
+                            ]}>
+                              {history.action}
+                            </Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Ionicons name="person-outline" size={18} color="#666" />
+                            <Text style={styles.detailLabel}>By:</Text>
+                            <Text style={styles.detailValue}>{history.approver_name}</Text>
+                          </View>
+                          <View style={styles.detailRow}>
+                            <Ionicons name="time-outline" size={18} color="#666" />
+                            <Text style={styles.detailLabel}>At:</Text>
+                            <Text style={styles.detailValue}>
+                              {new Date(history.action_at).toLocaleString()}
+                            </Text>
+                          </View>
+                          {history.comments && (
+                            <View style={styles.detailRow}>
+                              <Ionicons name="chatbox-outline" size={18} color="#666" />
+                              <Text style={styles.detailLabel}>Comments:</Text>
+                              <Text style={styles.detailValue}>{history.comments}</Text>
+                            </View>
+                          )}
+                        </View>
+                      ))}
+                    </View>
+                  )}
+
+                  {approvalDetails && approvalDetails.next_approvers && approvalDetails.next_approvers.length > 0 && (
+                    <View style={styles.detailsSection}>
+                      <Text style={styles.sectionTitle}>Pending Approval From</Text>
+                      {approvalDetails.next_approvers.map((approver: any, index: number) => (
+                        <View key={index} style={styles.detailRow}>
+                          <Ionicons name="person-outline" size={18} color="#F59E0B" />
+                          <Text style={styles.detailLabel}>Tier {approver.tier_level}:</Text>
+                          <Text style={styles.detailValue}>
+                            {approver.approver_name} ({approver.approver_type})
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                </>
+              )}
+
+              {!loadingLeave && !leaveDetails && (
+                <>
+                  <View style={styles.messageContainer}>
+                    <Text style={styles.fieldLabel}>Status</Text>
+                    <Text style={styles.fieldValue}>{selectedItem.title}</Text>
+                  </View>
+
                   <View style={styles.messageContainer}>
                     <Text style={styles.fieldLabel}>Message</Text>
                     <Text style={styles.fieldValue}>{selectedItem.message}</Text>
                   </View>
-                )}
+                </>
+              )}
 
-                <View style={styles.detailsSection}>
-                  <Text style={styles.sectionTitle}>Timeline</Text>
-                  
-                  <View style={styles.detailRow}>
-                    <Ionicons name="time-outline" size={18} color="#666" />
-                    <Text style={styles.detailLabel}>Request Submitted:</Text>
-                    <Text style={styles.detailValue}>
-                      {new Date(selectedItem.created_at).toLocaleString()}
-                    </Text>
-                  </View>
+              {/* ✅ Action Buttons - Only show if user can act */}
+              {!loadingLeave && canUserActOnLeave && isActionableNotification(selectedItem.title) && (
+                <View style={styles.actionButtonsContainer}>
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.rejectButton]}
+                    onPress={handleReject}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <>
+                        <Ionicons name="close-circle" size={20} color="#fff" />
+                        <Text style={styles.actionButtonText}>Reject</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
 
-                  <View style={styles.detailRow}>
-                    <Ionicons name="pricetag-outline" size={18} color="#666" />
-                    <Text style={styles.detailLabel}>Type:</Text>
-                    <Text style={styles.detailValue}>{selectedItem.notification_type}</Text>
-                  </View>
-
-                  {selectedItem.metadata?.approver_name && (
-                    <View style={styles.detailRow}>
-                      <Ionicons name="person-outline" size={18} color="#666" />
-                      <Text style={styles.detailLabel}>Approver:</Text>
-                      <Text style={styles.detailValue}>{selectedItem.metadata.approver_name}</Text>
-                    </View>
-                  )}
+                  <TouchableOpacity
+                    style={[styles.actionButton, styles.approveButton]}
+                    onPress={handleApprove}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <>
+                        <Ionicons name="checkmark-circle" size={20} color="#fff" />
+                        <Text style={styles.actionButtonText}>Approve</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
                 </View>
+              )}
 
-                {/* Action Buttons - Only show for actionable notifications */}
-                {isActionableNotification(selectedItem.title) && (
-                  <View style={styles.actionButtonsContainer}>
-                    <TouchableOpacity
-                      style={[styles.actionButton, styles.rejectButton]}
-                      onPress={handleReject}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <>
-                          <Ionicons name="close-circle" size={20} color="#fff" />
-                          <Text style={styles.actionButtonText}>Reject</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.actionButton, styles.approveButton]}
-                      onPress={handleApprove}
-                      disabled={actionLoading}
-                    >
-                      {actionLoading ? (
-                        <ActivityIndicator size="small" color="#fff" />
-                      ) : (
-                        <>
-                          <Ionicons name="checkmark-circle" size={20} color="#fff" />
-                          <Text style={styles.actionButtonText}>Approve</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                <TouchableOpacity
-                  style={styles.modalCloseButton}
-                  onPress={() => setModalVisible(false)}
-                >
-                  <Text style={styles.modalCloseText}>Close</Text>
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-          </View>
-        </Modal>
-      )}
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => setModalVisible(false)}
+              >
+                <Text style={styles.modalCloseText}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      </Modal>
+    )}
     </SafeAreaView>
   );
 };
@@ -602,6 +995,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
+  },
+  titleTextContainer: {
+    flex: 1,
+  },
+  notificationSubtitle: {
+    fontSize: 12,
+    color: '#888',
+    marginTop: 2,
+    fontWeight: '400',
   },
   header: {
     flexDirection: 'row',
@@ -690,6 +1092,14 @@ const styles = StyleSheet.create({
     padding: 15,
     flexGrow: 1,
   },
+  historyItem: {
+    backgroundColor: '#fff',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
   notificationCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -711,6 +1121,15 @@ const styles = StyleSheet.create({
   priorityBar: {
     width: 5,
     height: '100%',
+  },
+  modalTitleTextContainer: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  modalSubtitle: {
+    fontSize: 13,
+    color: '#666',
+    marginTop: 2,
   },
   cardContent: {
     flex: 1,

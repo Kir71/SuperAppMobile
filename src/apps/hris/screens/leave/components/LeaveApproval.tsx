@@ -95,58 +95,52 @@ const LeaveApproval: React.FC = () => {
     if (notification.title.includes('Rejected') || notification.title.includes('rejected')) {
       return 'rejected';
     }
-    
     return 'approved';
   };
 
-  // IMPLIFIED: Just find the leave from the existing leaves array
+
   const handleCardPress = async (notification: ExtendedNotification) => {
-  setSelectedNotification(notification);
-  setModalVisible(true);
-  setSelectedLeave(null); // Reset first to show loading state
+    setSelectedNotification(notification);
+    setModalVisible(true);
+    setSelectedLeave(null); 
 
-  if (!notification.related_entity_id) {
-    //console.warn('Notification has no related_entity_id');
-    return;
-  }
-
-  const leaveId = notification.related_entity_id;
-  //console.log('Opening leave application with ID:', leaveId);
-
-  try {
-    // Option 1: Check if we already have this leave in our local array (optimization)
-    let foundLeave = leaves.find(leave => leave.id === leaveId);
-    
-    if (foundLeave) {
-      //console.log('Found leave in local cache:', foundLeave);
-      setSelectedLeave(foundLeave);
+    if (!notification.related_entity_id) {
+      //console.warn('Notification has no related_entity_id');
       return;
     }
 
-    // Option 2: Fetch from API by ID
-    //console.log('Leave not in cache, fetching from API...');
-    const fetchedLeave = await fetchLeaveById(leaveId);
-    
-    if (fetchedLeave) {
-      //console.log('Successfully fetched leave from API:', fetchedLeave);
-      setSelectedLeave(fetchedLeave);
-    } else {
-      console.error('Failed to fetch leave with ID:', leaveId);
+    const leaveId = notification.related_entity_id;
+    //console.log('Opening leave application with ID:', leaveId);
+
+    try {
+      // Option 1: Check if we already have this leave in our local array (optimization)
+      let foundLeave = leaves.find(leave => leave.id === leaveId);
+      
+      if (foundLeave) {
+        setSelectedLeave(foundLeave);
+        return;
+      }
+      const fetchedLeave = await fetchLeaveById(leaveId);
+      
+      if (fetchedLeave) {
+        setSelectedLeave(fetchedLeave);
+      } else {
+        console.error('Failed to fetch leave with ID:', leaveId);
+        Alert.alert(
+          'Error',
+          'Unable to load leave details. The leave application may have been deleted or you may not have permission to view it.',
+          [{ text: 'OK' }]
+        );
+      }
+    } catch (error) {
+      console.error('Error in handleCardPress:', error);
       Alert.alert(
         'Error',
-        'Unable to load leave details. The leave application may have been deleted or you may not have permission to view it.',
+        'An error occurred while loading leave details.',
         [{ text: 'OK' }]
       );
     }
-  } catch (error) {
-    console.error('Error in handleCardPress:', error);
-    Alert.alert(
-      'Error',
-      'An error occurred while loading leave details.',
-      [{ text: 'OK' }]
-    );
-  }
-};
+  };
 
   const handleAction = async (action: 'approved' | 'rejected') => {
     if (!selectedNotification || !employeeId) return;
@@ -208,6 +202,14 @@ const LeaveApproval: React.FC = () => {
     return info;
   };
 
+  const getNotificationTypeIcon = (title: string): string => {
+    if (isActionableNotification(title)) {
+      return 'alert-circle'; // Alert icon for actionable
+    }  else {
+      return 'information-circle'; // Info icon for others
+    }
+  };
+
   const getNotificationTypeColor = (title: string) => {
     if (title.includes('Approved')) return '#10B981';
     if (title.includes('Rejected')) return '#EF4444';
@@ -215,7 +217,35 @@ const LeaveApproval: React.FC = () => {
     return '#4F46E5';
   };
 
-  
+  const getTransformedTitle = (originalTitle: string): { title: string; subtitle: string } => {
+  // Condition 1: "Leave Request Fully Approved"
+    if (originalTitle.includes('Fully Approved')) {
+      return {
+        title: 'Leave Request Approved',
+        subtitle: 'Leave Request Has Been Fully Approved'
+      };
+    }
+    
+    // Condition 2: "New Leave Request (Pending Your Approval)"
+    if (originalTitle.includes('New Leave Request (Pending Your Approval)')) {
+      return {
+        title: 'New Leave Request',
+        subtitle: 'New Leave Request - Pending Your Approval'
+      };
+    }
+    
+    if (originalTitle.includes('Supervisor Approved')) {
+      return {
+        title: 'Leave Request Supervisor Approved',
+        subtitle: 'Your leave request has been approved by supervisor'
+      };
+    }
+    
+    return {
+      title: originalTitle,
+      subtitle: ''
+    };
+  };
 
   if (loading && notifications.length === 0) {
     return (
@@ -279,8 +309,9 @@ const LeaveApproval: React.FC = () => {
               </View>
             ) : (
               approvalRequests.map((notification) => {
-                const info = extractLeaveInfo(notification.message);
+                const { title, subtitle } = getTransformedTitle(notification.title);
                 const isRead = notification.is_read;
+                const isPending = notification.title.toLowerCase().includes('pending');
                 
                 return (
                   <TouchableOpacity
@@ -288,49 +319,98 @@ const LeaveApproval: React.FC = () => {
                     onPress={() => handleCardPress(notification)}
                     activeOpacity={0.7}
                   >
-                    <View 
-                      style={[
-                        styles.card,
-                        !isRead && styles.unreadCard
-                      ]}
-                    >
-                      <View style={styles.cardHeader}>
-                        <View style={styles.iconContainer}>
-                          <Text style={styles.iconText}>📄</Text>
-                        </View>
-                        <View style={styles.cardHeaderContent}>
+                    <View style={styles.cardWrapper}>
+                      {/* Orange priority bar - ALWAYS show for requests tab */}
+                      {isPending && <View style={styles.priorityBar} />}
+                      
+                      <View style={styles.card}>
+                        <View style={styles.cardHeader}>
                           <View style={styles.titleRow}>
-                            <Text style={styles.cardTitle}>{notification.title}</Text>
-                            <View style={styles.blueBadge}>
-                              <Text style={styles.blueBadgeText}>
-                                {!isRead ? 'NEW' : ''}
+                            <Ionicons 
+                              name={getNotificationTypeIcon(notification.title) as any} 
+                              size={20} 
+                              color={getNotificationTypeColor(notification.title)} 
+                              style={styles.iconSpacing}
+                            />
+                            <View style={styles.titleTextContainer}>
+                              <Text style={styles.cardTitle} numberOfLines={1}>
+                                {title}
                               </Text>
+                              {subtitle && (
+                                <Text style={styles.cardSubtitle} numberOfLines={1}>
+                                  {subtitle}
+                                </Text>
+                              )}
                             </View>
                           </View>
-                          <Text style={styles.cardDate}>{formatDate(notification.created_at)}</Text>
+
+                          {!isRead && (
+                            <View style={styles.orangeBadge}>
+                              <Text style={styles.orangeBadgeText}>NEW</Text>
+                            </View>
+                          )}
                         </View>
+
+                        <Text style={styles.notificationMessage} numberOfLines={2}>
+                          {notification.message}
+                        </Text>
+
+                        <View style={styles.cardFooter}>
+                          <Text style={styles.cardDate}>
+                            {formatDate(notification.created_at)}
+                          </Text>
+                          
+                          <View style={styles.typeContainer}>
+                            <Ionicons name="pricetag-outline" size={12} color="#999" />
+                            <Text style={styles.typeText}>{notification.notification_type}</Text>
+                          </View>
+                        </View>
+
+                        {/* Quick Action Buttons for pending notifications */}
+                        {isPending && (
+                          <View style={styles.quickActionButtons}>
+                            <TouchableOpacity
+                              style={[styles.quickButton, styles.quickApproveButton]}
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                setSelectedNotification(notification);
+                                handleAction('approved');
+                              }}
+                              disabled={actionLoading}
+                            >
+                              {actionLoading ? (
+                                <ActivityIndicator size="small" color="#fff" />
+                              ) : (
+                                <>
+                                  <Ionicons name="checkmark" size={18} color="#fff" />
+                                  <Text style={styles.quickButtonText}>Approve</Text>
+                                </>
+                              )}
+                            </TouchableOpacity>
+                            
+                            <TouchableOpacity
+                              style={[styles.quickButton, styles.quickRejectButton]}
+                              onPress={(e) => {
+                                e.stopPropagation();
+                                setSelectedNotification(notification);
+                                handleAction('rejected');
+                              }}
+                              disabled={actionLoading}
+                            >
+                              {actionLoading ? (
+                                <ActivityIndicator size="small" color="#fff" />
+                              ) : (
+                                <>
+                                  <Ionicons name="close" size={18} color="#fff" />
+                                  <Text style={styles.quickButtonText}>Reject</Text>
+                                </>
+                              )}
+                            </TouchableOpacity>
+                          </View>
+                        )}
                       </View>
 
-                      <View style={styles.detailsContainer}>
-                        {info.employee && (
-                          <View style={styles.detailRow}>
-                            <Text style={styles.detailLabel}>Employee:</Text>
-                            <Text style={styles.detailValue}>{info.employee}</Text>
-                          </View>
-                        )}
-                        {info.type && (
-                          <View style={styles.detailRow}>
-                            <Text style={styles.detailLabel}>Type:</Text>
-                            <Text style={styles.detailValue}>{info.type}</Text>
-                          </View>
-                        )}
-                        {info.dates && (
-                          <View style={styles.detailRow}>
-                            <Text style={styles.detailLabel}>Dates:</Text>
-                            <Text style={styles.detailValue}>{info.dates}</Text>
-                          </View>
-                        )}
-                      </View>
+                      <Ionicons name="chevron-forward" size={20} color="#ccc" style={styles.chevronIcon} />
                     </View>
                   </TouchableOpacity>
                 );
@@ -432,7 +512,7 @@ const LeaveApproval: React.FC = () => {
             <View style={styles.modalContent}>
               {selectedNotification && (
                 <>
-                  <View style={styles.modalHeader}>
+                  {/* <View style={styles.modalHeader}>
                     <View style={styles.modalTitleRow}>
                       <Ionicons 
                         name="document-text" 
@@ -446,6 +526,32 @@ const LeaveApproval: React.FC = () => {
                         setModalVisible(false);
                         setSelectedLeave(null);
                       }}
+                      style={styles.closeIcon}
+                    >
+                      <Ionicons name="close" size={28} color="#666" />
+                    </TouchableOpacity>
+                  </View> */}
+
+                  <View style={styles.modalHeader}>
+                    <View style={styles.modalTitleRow}>
+                      <Ionicons 
+                        name={getNotificationTypeIcon(selectedNotification.title) as any}
+                        size={24} 
+                        color={getNotificationTypeColor(selectedNotification.title)} 
+                      />
+                      <View style={styles.modalTitleTextContainer}>
+                        <Text style={styles.modalTitle}>
+                          {getTransformedTitle(selectedNotification.title).title}
+                        </Text>
+                        {getTransformedTitle(selectedNotification.title).subtitle && (
+                          <Text style={styles.modalSubtitle}>
+                            {getTransformedTitle(selectedNotification.title).subtitle}
+                          </Text>
+                        )}
+                      </View>
+                    </View>
+                    <TouchableOpacity 
+                      onPress={() => setModalVisible(false)}
                       style={styles.closeIcon}
                     >
                       <Ionicons name="close" size={28} color="#666" />
@@ -762,7 +868,63 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#6B7280',
   },
-  // ✅ NEW CARD STYLES
+  cardWrapper: {
+    flexDirection: 'row',
+    marginBottom: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  priorityBar: {
+    width: 5,
+    backgroundColor: '#F97316',
+  },
+  titleTextContainer: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  cardSubtitle: {
+    fontSize: 13,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  iconSpacing: {
+    marginRight: 4,
+  },
+  cardFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  typeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  typeText: {
+    fontSize: 12,
+    color: '#999',
+  },
+  chevronIcon: {
+    alignSelf: 'center',
+    marginRight: 12,
+  },
+  modalTitleTextContainer: {
+    flex: 1,
+    marginLeft: 8,
+  },
+  modalSubtitle: {
+    fontSize: 13,
+    color: '#666',
+    marginTop: 2,
+  },
   notificationCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -777,19 +939,44 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   card: {
+    flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
     padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 3,
   },
-  unreadCard: {
-    borderLeftWidth: 4,
-    borderLeftColor: '#3B82F6',
+  notificationMessage: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 12,
+    lineHeight: 20,
+  },
+  quickActionButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+  },
+  quickButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    gap: 6,
+  },
+  quickApproveButton: {
+    backgroundColor: '#10B981',
+  },
+  quickRejectButton: {
+    backgroundColor: '#EF4444',
+  },
+  quickButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -829,17 +1016,15 @@ const styles = StyleSheet.create({
     color: '#1F2937',
     flex: 1,
   },
-  blueBadge: {
-    backgroundColor: '#DBEAFE',
+  orangeBadge: {
+    backgroundColor: '#FED7AA',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
     marginLeft: 8,
-    minWidth: 40,
-    alignItems: 'center',
   },
-  blueBadgeText: {
-    color: '#1E40AF',
+  orangeBadgeText: {
+    color: '#C2410C',
     fontSize: 10,
     fontWeight: 'bold',
   },
@@ -893,7 +1078,6 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     flex: 1,
   },
-  // Modal Styles
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

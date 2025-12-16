@@ -25,6 +25,12 @@ export default function HomePage() {
   const { logout, user } = useAuthStore();
   const { employee, fetchProfile } = useProfileStore();
 
+  // Get role_id from employee.systemAccess
+  const roleId = employee?.systemAccess?.role_id;
+
+  // Check if user can approve leaves (role_id === 2)
+  const canApproveLeaves = roleId === 1 || roleId === 4 || roleId === 2 || roleId === 5;
+
   useEffect(() => {
     fetchProfile();
   }, []);
@@ -273,21 +279,33 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Calendar</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleApprovalLeave(); 
-              }} >
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/leave_approval.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Leave</Text>
-              <Text style={styles.cardTitle}>Approval</Text>
-            </TouchableOpacity>
+            {/* Card 5 - Leave Approval (Only show if role_id === 2) */}
+            {canApproveLeaves ? (
+              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleApprovalLeave(); }}>
+                <View style={styles.iconCircle}>
+                  <Image
+                      source={require('../../../../shared/assets/image/leave_approval.png')} 
+                      style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                    />
+                </View>
+                <Text style={styles.cardTitle}>Leave</Text>
+                <Text style={styles.cardTitle}>Approval</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); }}>
+                <View style={styles.iconCircle}>
+                  <Image
+                      source={require('../../../../shared/assets/image/directory.png')} 
+                      style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                    />
+                </View>
+                <Text style={styles.cardTitle}>Coming</Text>
+                <Text style={styles.cardTitle}>Soon</Text>
+              </TouchableOpacity>
+            )}
 
-            {/* Card 5 */}
-            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleDirectory(); 
-              }} >
+            {/* Card 6 - Coming Soon */}
+            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); }}>
               <View style={styles.iconCircle}>
                 <Image
                     source={require('../../../../shared/assets/image/directory.png')} 
