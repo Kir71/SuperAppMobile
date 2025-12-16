@@ -254,7 +254,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         attachment_url: item.attachment_url,
       }));
 
-      console.log(` Fetched ${transformedLeaves.length} leaves`);
+      //console.log(` Fetched ${transformedLeaves.length} leaves`);
       set({ leaves: transformedLeaves, loading: false });
     } catch (error: any) {
       console.error('Fetch leaves error:', error);
@@ -273,8 +273,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         console.error('No authentication token found');
         return null;
       }
-
-      console.log(`Fetching leave ${leaveId}...`);
 
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/${leaveId}`,
@@ -331,7 +329,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         attachment_url: item.attachment_url,
       };
 
-      console.log(`Fetched leave ${leaveId}`);
+      //console.log(`Fetched leave ${leaveId}`);
       return transformedLeave;
 
     } catch (error: any) {
@@ -348,8 +346,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         console.error('No authentication token found');
         return null;
       }
-
-      console.log(`Fetching approval history for leave ${leaveId}...`);
 
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/${leaveId}/approval-history`,
@@ -377,8 +373,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
           statusCode: response.status,
         } as ApiError;
       }
-
-      console.log(`Fetched approval history for leave ${leaveId}`);
       return result.data || null;
 
     } catch (error: any) {
@@ -450,9 +444,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       if (!token) {
         throw new Error('No authentication token found');
       }
-
-      console.log('Reviewing leave application:', { leaveId, payload });
-
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/${leaveId}/review`,
         {
@@ -486,8 +477,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       }
 
       set({ submitting: false });
-
-      console.log('Leave review successful:', data);
       return data;
     } catch (error: any) {
       console.error('Review leave error:', error);

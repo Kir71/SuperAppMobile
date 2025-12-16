@@ -8,6 +8,7 @@ import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator
 import { useNotificationStore, Notification } from '../../store/notificationStore';
 import { useAuthStore } from '../../store/authstores';
 import { useLeaveStore, Leave } from '../../store/leaveStore';
+import { useProfileStore } from '../../store/profileStores';
 
 type NotificationsNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Notifications'>;
 
@@ -34,6 +35,9 @@ const NotificationsScreen = () => {
   
   //const { leaves, fetchLeaves } = useLeaveStore();
   const { user } = useAuthStore();
+  const { employee } = useProfileStore();
+  const userRoleId = employee?.systemAccess?.role_id; // Get role_id
+  //console.log('User role_id:', userRoleId);
 
   const [inbox] = React.useState<Notification[]>([]);
 
@@ -46,39 +50,41 @@ const NotificationsScreen = () => {
 
   const loaddata = async () => {
     if(user?.userId){
-      console.log('Loading notifications and leaves');
+      //console.log('Loading notifications and leaves');
       await fetchNotifications(Number(user.userId));
       await fetchLeaves(Number(user.userId));
 
       await fetchAllApprovalDetails();
-      console.log('data loaded');
+      //console.log('data loaded');
     }
   };
 
   const fetchAllApprovalDetails = async () => {
-    const leaveNotifications = notifications.filter(
-      n => n.related_entity_type === 'leave' && n.related_entity_id
-    );
+  const leaveNotifications = notifications.filter(
+    n => n.related_entity_type === 'leave' && n.related_entity_id != null
+  );
 
-    console.log(`Fetching approval details for ${leaveNotifications.length}leave notifications...`);
-    const newCache =new Map<number, any>();
+  //console.log(`Fetching approval details for ${leaveNotifications.length} leave notifications...`);
+  const newCache = new Map<number, any>();
 
-
-    for(const notification of leaveNotifications){    
-      try {    
-        const details =await fetchApprovalHistory(notification.related_entity_id!);
-            if (details){
-              newCache.set(notification.related_entity_id!,details);
-              console.log(`Cached approval details for leave ${notification.related_entity_id}`);
-            }      
-          } catch (error) {
-            console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`,error);
-        }
+  for (const notification of leaveNotifications) {
+    // Add type guard to ensure related_entity_id is not undefined
+    if (notification.related_entity_id === undefined) continue;
+    
+    try {
+      const details = await fetchApprovalHistory(notification.related_entity_id);
+      if (details) {
+        newCache.set(notification.related_entity_id, details);
+        //console.log(`Cached approval details for leave ${notification.related_entity_id}`);
       }
+    } catch (error) {
+      console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`, error);
+    }
+  }
 
-      setApprovalDetailsCache(newCache);
-      console.log(`Cached ${newCache.size}approval details`);
-  };
+  setApprovalDetailsCache(newCache);
+  console.log(`Cached ${newCache.size} approval details`);
+};
 
   // Helper functions to determine notification type
   const isActionableNotification = (title: string): boolean => {
@@ -192,68 +198,68 @@ const NotificationsScreen = () => {
   // }, [notifications, leaves, user?.userId]);
 
   const relevantNotifications = React.useMemo(() => {
-  if (!user?.userId) {
-    console.log('No user ID');
-    return [];
-  }
+    if (!user?.userId) return [];
 
-  console.log('Filtering notifications...');
-  console.log(`Total notifications: ${notifications.length}`);
-  console.log(`Total leaves (user's own): ${leaves.length}`);
+    const isHR = userRoleId === 4;
+    const isSV = userRoleId === 1 || userRoleId === 3 || userRoleId === 5;
 
-  const filtered = notifications.filter(notification => {
+    const filtered = notifications.filter(notification => {
+        // const isLeave = notification.related_entity_type === 'leave';
+        const isLeave = notification.related_entity_type === 'leave' || 
+                       notification.related_entity_type === 'leave_applications';
 
-    // 1. GLOBAL STATUS FILTER (ALWAYS FIRST)
-    if (notification.status_code) {
-      console.log(
-        `Checking notification ${notification.id} - status_code: ${notification.status_code}`
-      );
+        // User's own leave (read-only)
+        const isOwnLeave = isLeave && notification.related_entity_id != null &&
+            leaves.some(leave => leave.id === notification.related_entity_id);
 
-      if (
-        notification.status_code === 'PENDING_HR' ||
-        notification.status_code === 'APPROVED' ||
-        notification.status_code === 'REJECTED'
-      ) {
-        console.log(
-          `Hiding notification ${notification.id} - Status is ${notification.status_code}`
-        );
+        const isTerminalStatus =
+            notification.status_code === 'FULLY_APPROVED' ||
+            notification.status_code === 'APPROVED' ||
+            notification.status_code === 'REJECTED';
+
+        //  Own leave show always
+        if (isOwnLeave) {
+            return true;
+        }
+
+        // Non-leave notifications 
+        if (!isLeave) {
+            return true;
+        }
+
+        //  HR (role_id = 4)
+        if (isHR) {
+            // Show actionable PENDING_HR only
+            if (notification.status_code === 'PENDING_HR') {
+                return true;
+            }
+
+            // Hide notifications already acted on / terminal
+            if (isTerminalStatus) {
+                return false;
+            }
+            return false;
+        }
+
+        //RULE 4: Supervisor (role_id = 1,3,5)
+        if (isSV) {
+            // Hide if status is PENDING_HR or terminal
+            if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
+                return false;
+            }
+
+            // Show actionable notifications that supervisor can still act on
+            const shouldShow = isActionableNotification(notification.title);
+            return shouldShow;
+        }
+
+        //  Everyone else  hide
         return false;
-      }
-    }
+    });
 
-    //  2. NON-LEAVE NOTIFICATIONS (allowed after status filter)
-    if (notification.related_entity_type !== 'leave') {
-      console.log(`Showing non-leave notification: ${notification.id}`);
-      return true;
-    }
-
-    // 3. LEAVE-SPECIFIC LOGIC
-    const isOwnLeave = leaves.some(
-      leave => leave.id === notification.related_entity_id
-    );
-
-    if (isOwnLeave) {
-      console.log(
-        `Showing notification ${notification.id} - User's own leave ${notification.related_entity_id}`
-      );
-      return true;
-    }
-
-    if (isActionableNotification(notification.title)) {
-      console.log(
-        `Showing notification ${notification.id} - Actionable notification for other's leave`
-      );
-      return true;
-    }
-
-    console.log(`Hiding notification ${notification.id} - Default hide`);
-    return false;
-  });
-
-  console.log(`Result: ${filtered.length} notifications to show`);
-  return filtered;
-}, [notifications, leaves, user?.userId]);
-
+    //console.log(`[Filter Result] Showing ${filtered.length} of ${notifications.length} notifications`);
+    return filtered;
+}, [notifications, leaves, user?.userId, userRoleId,approvalDetailsCache]);
 
 
   const openDetails = async (item: Notification) => {
@@ -274,7 +280,7 @@ const NotificationsScreen = () => {
         const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
         setApprovalDetails(approvalHistory);
         
-        console.log('Approval History:', approvalHistory);
+        //console.log('Approval History:', approvalHistory);
       } catch (error) {
         console.error('Error fetching leave details:', error);
         setLeaveDetails(null);
@@ -365,49 +371,77 @@ const NotificationsScreen = () => {
       {
         text: actionText,
         style: action === 'rejected' ? 'destructive' : 'default',
-        onPress: async () => {
-          setActionLoading(true);
-          try {
-            let leave = leaveDetails;
-            if (!leave) {
-              leave = await fetchLeaveById(notification.related_entity_id!);
-            }
-
-            if (!leave || !leave.leave_type_id) {
-              throw new Error('Leave details not found');
-            }
-
-            await reviewLeaveApplication(notification.related_entity_id, {
-              action: actionValue as 'APPROVED' | 'REJECTED',
-              comments: '',
-              leave_type_id: leave.leave_type_id,
-              hr_edit: false,
-              hr_edit_remarks: ''
-            });
-
-            await markAsRead(notification.id, Number(user.userId));
-            
-            Alert.alert(
-              'Success', 
-              `Leave request ${action === 'approved' ? 'approved' : 'rejected'} successfully!`
-            );
-            
-            setModalVisible(false); 
-            await fetchNotifications(Number(user.userId));
-            await fetchLeaves(Number(user.userId));
-          } catch (error: any) {
-            console.error('Error updating leave request:', error);
-            Alert.alert(
-              'Error', 
-              error.message || `Failed to ${action} leave request. Please try again.`
-            );
-          } finally {
-            setActionLoading(false);
-          }
+        onPress: () => {
+          Alert.prompt(
+            'Add Comment',
+            'Would you like to add a comment? (Optional)',
+            [
+              {
+                text: 'Skip',
+                style: 'cancel',
+                onPress: async () => {
+                  // Submit without comment
+                  await submitAction(notification, actionValue, '');
+                }
+              },
+              {
+                text: 'Submit',
+                onPress: async (comments?: string) => {
+                  // Submit with comment
+                  await submitAction(notification, actionValue, comments?.trim() || '');
+                }
+              }
+            ],
+            'plain-text',
+            '',
+            'default'
+          );
         },
       },
     ]
   );
+
+  // Helper function to submit the action
+  const submitAction = async (notification: Notification, actionValue: string, comments: string) => {
+    setActionLoading(true);
+    try {
+      let leave = leaveDetails;
+      if (!leave) {
+        leave = await fetchLeaveById(notification.related_entity_id!);
+      }
+
+      if (!leave || !leave.leave_type_id) {
+        throw new Error('Leave details not found');
+      }
+
+      await reviewLeaveApplication(notification.related_entity_id, {
+        action: actionValue as 'APPROVED' | 'REJECTED',
+        comments: comments,
+        leave_type_id: leave.leave_type_id,
+        hr_edit: false,
+        hr_edit_remarks: ''
+      });
+
+      await markAsRead(notification.id, Number(user.userId));
+      
+      Alert.alert(
+        'Success', 
+        `Leave request ${action === 'approved' ? 'approved' : 'rejected'} successfully!`
+      );
+      
+      setModalVisible(false); 
+      await fetchNotifications(Number(user.userId));
+      await fetchLeaves(Number(user.userId));
+    } catch (error: any) {
+      console.error('Error updating leave request:', error);
+      Alert.alert(
+        'Error', 
+        error.message || `Failed to ${action} leave request. Please try again.`
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
 };
 
 const handleApprove = async () => {
@@ -416,6 +450,7 @@ const handleApprove = async () => {
     return;
   }
 
+  // ✅ CHANGED: First ask "Are you sure?"
   Alert.alert(
     'Approve Leave Request',
     'Are you sure you want to approve this leave request?',
@@ -426,52 +461,80 @@ const handleApprove = async () => {
       },
       {
         text: 'Approve',
-        onPress: async () => {
-          setActionLoading(true);
-          try {
-            // Get leave details to find leave_type_id
-            let leave = leaveDetails;
-            if (!leave) {
-              leave = await fetchLeaveById(selectedItem.related_entity_id!);
-            }
-
-            if (!leave) {
-              throw new Error('Leave details not found');
-            }
-
-            if (!leave.id) {
-              throw new Error('Leave type ID not found');
-            }
-
-            await reviewLeaveApplication(selectedItem.related_entity_id, {
-              action: 'APPROVED',
-              comments: '',
-              leave_type_id: leave.leave_type_id,
-              hr_edit: false,
-              hr_edit_remarks: ''
-            });
-
-            await markAsRead(selectedItem.id, Number(user.userId));
-            Alert.alert('Success', 'Leave request approved successfully!');
-            setModalVisible(false);
-            
-            if (user?.userId) {
-              await fetchNotifications(Number(user.userId));
-              await fetchLeaves(Number(user.userId));
-            }
-          } catch (error: any) {
-            console.error('Error approving leave:', error);
-            Alert.alert(
-              'Error', 
-              error.message || 'Failed to approve leave request. Please try again.'
-            );
-          } finally {
-            setActionLoading(false);
-          }
+        onPress: () => {
+          // ✅ NEW: After confirming, ask for optional comment
+          Alert.prompt(
+            'Add Comment',
+            'Would you like to add a comment? (Optional)',
+            [
+              {
+                text: 'Skip',
+                style: 'cancel',
+                onPress: async () => {
+                  // Submit without comment
+                  await submitApproval('');
+                }
+              },
+              {
+                text: 'Submit',
+                onPress: async (comments? : string) => {
+                  // Submit with comment
+                  await submitApproval(comments?.trim() || '');
+                }
+              }
+            ],
+            'plain-text',
+            '',
+            'default'
+          );
         },
       },
     ]
   );
+
+  // ✅ Helper function to submit approval
+  const submitApproval = async (comments: string) => {
+    setActionLoading(true);
+    try {
+      let leave = leaveDetails;
+      if (!leave) {
+        leave = await fetchLeaveById(selectedItem.related_entity_id!);
+      }
+
+      if (!leave) {
+        throw new Error('Leave details not found');
+      }
+
+      if (!leave.leave_type_id) {
+        throw new Error('Leave type ID not found');
+      }
+
+      await reviewLeaveApplication(selectedItem.related_entity_id, {
+        action: 'APPROVED',
+        comments: comments,
+        leave_type_id: leave.leave_type_id,
+        hr_edit: false,
+        hr_edit_remarks: ''
+      });
+
+      await markAsRead(selectedItem.id, Number(user.userId));
+      Alert.alert('Success', 'Leave request approved successfully!');
+      setModalVisible(false);
+      
+      if (user?.userId) {
+        await fetchNotifications(Number(user.userId));
+        await fetchLeaves(Number(user.userId));
+      }
+    } catch (error: any) {
+      console.error('Error approving leave:', error);
+      Alert.alert(
+        'Error', 
+        error.message || 'Failed to approve leave request. Please try again.'
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
 };
 
 const handleReject = async () => {
@@ -480,6 +543,7 @@ const handleReject = async () => {
     return;
   }
 
+  // CHANGED: First ask "Are you sure?"
   Alert.alert(
     'Reject Leave Request',
     'Are you sure you want to reject this leave request?',
@@ -491,53 +555,80 @@ const handleReject = async () => {
       {
         text: 'Reject',
         style: 'destructive',
-        onPress: async () => {
-          setActionLoading(true);
-          try {
-            // Get leave details to find leave_type_id
-            let leave = leaveDetails;
-            if (!leave) {
-              leave = await fetchLeaveById(selectedItem.related_entity_id!);
-            }
-
-            if (!leave) {
-              throw new Error('Leave details not found');
-            }
-
-            if (!leave.id) {
-              throw new Error('Leave type ID not found');
-            }
-
-           
-            await reviewLeaveApplication(selectedItem.related_entity_id, {
-              action: 'REJECTED',
-              comments: '',
-              leave_type_id: leave.leave_type_id,
-              hr_edit: false,
-              hr_edit_remarks: ''
-            });
-
-            await markAsRead(selectedItem.id, Number(user.userId));
-            Alert.alert('Success', 'Leave request rejected.');
-            setModalVisible(false);
-            
-            if (user?.userId) {
-              await fetchNotifications(Number(user.userId));
-              await fetchLeaves(Number(user.userId));
-            }
-          } catch (error: any) {
-            console.error('Error rejecting leave:', error);
-            Alert.alert(
-              'Error', 
-              error.message || 'Failed to reject leave request. Please try again.'
-            );
-          } finally {
-            setActionLoading(false);
-          }
+        onPress: () => {
+          //  NEW: After confirming, ask for optional comment
+          Alert.prompt(
+            'Add Comment',
+            'Would you like to add a comment? (Optional)',
+            [
+              {
+                text: 'Skip',
+                style: 'cancel',
+                onPress: async () => {
+                  // Submit without comment
+                  await submitRejection('');
+                }
+              },
+              {
+                text: 'Submit',
+                onPress: async (comments?: string) => {
+                  // Submit with comment
+                  await submitRejection(comments?.trim() || '');
+                }
+              }
+            ],
+            'plain-text',
+            '',
+            'default'
+          );
         },
       },
     ]
   );
+
+  // Helper function to submit rejection
+  const submitRejection = async (comments: string) => {
+    setActionLoading(true);
+    try {
+      let leave = leaveDetails;
+      if (!leave) {
+        leave = await fetchLeaveById(selectedItem.related_entity_id!);
+      }
+
+      if (!leave) {
+        throw new Error('Leave details not found');
+      }
+
+      if (!leave.leave_type_id) {
+        throw new Error('Leave type ID not found');
+      }
+
+      await reviewLeaveApplication(selectedItem.related_entity_id, {
+        action: 'REJECTED',
+        comments: comments,
+        leave_type_id: leave.leave_type_id,
+        hr_edit: false,
+        hr_edit_remarks: ''
+      });
+
+      await markAsRead(selectedItem.id, Number(user.userId));
+      Alert.alert('Success', 'Leave request rejected.');
+      setModalVisible(false);
+      
+      if (user?.userId) {
+        await fetchNotifications(Number(user.userId));
+        await fetchLeaves(Number(user.userId));
+      }
+    } catch (error: any) {
+      console.error('Error rejecting leave:', error);
+      Alert.alert(
+        'Error', 
+        error.message || 'Failed to reject leave request. Please try again.'
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  };
 };
 
   const formatTime = (dateString: string) => {
@@ -596,9 +687,36 @@ const handleReject = async () => {
 
 
   const renderItem = ({ item }: { item: Notification }) => {
-    const { title, subtitle } = getTransformedTitle(item.title);
-    
-    return (
+
+  const { title, subtitle } = getTransformedTitle(item.title);
+  const isHR = userRoleId === 4;
+  
+  // Check if this notification is about user's own leave (read-only)
+  const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
+  
+  // Check if user already acted based on status_code
+  // const userAlreadyActed = item.status_code === 'PENDING_HR' || 
+  //                           item.status_code === 'FULLY_APPROVED' || 
+  //                           item.status_code === 'APPROVED' || 
+  //                           item.status_code === 'REJECTED'||
+  //                           (!isHR && item.status_code === 'PENDING_HR'); 
+
+  const isTerminalStatus =
+    item.status_code === 'FULLY_APPROVED' ||
+    item.status_code === 'APPROVED' ||
+    item.status_code === 'REJECTED';
+
+  // Has this user already acted?
+  const userAlreadyActed = isHR
+    ? isTerminalStatus               // HR can act until terminal
+    : item.status_code === 'PENDING_HR' || isTerminalStatus;
+  
+  // Only show buttons if: it's actionable AND NOT user's own leave AND user hasn't acted yet
+  const shouldShowActionButtons = isActionableNotification(item.title) && 
+                                   !isOwnLeave && 
+                                   !userAlreadyActed;
+  
+  return (
     <TouchableOpacity 
       style={[styles.notificationCard, !item.is_read && styles.unread]}
       onPress={() => openDetails(item)}
@@ -649,8 +767,7 @@ const handleReject = async () => {
           </View>
         </View>
 
-        {/* Add action buttons for unread actionable notifications */}
-        {isActionableNotification(item.title) && (
+        {shouldShowActionButtons && (
           <View style={styles.quickActionButtons}>
             <TouchableOpacity
               style={[styles.quickButton, styles.quickApproveButton]}
@@ -790,11 +907,11 @@ const handleReject = async () => {
                     <Text style={styles.modalTitle}>
                       {getTransformedTitle(selectedItem.title).title}
                     </Text>
-                    {getTransformedTitle(selectedItem.title).subtitle && (
+                    {/* {getTransformedTitle(selectedItem.title).subtitle && (
                       <Text style={styles.modalSubtitle}>
                         {getTransformedTitle(selectedItem.title).subtitle}
                       </Text>
-                    )}
+                    )} */}
                   </View>
                 </View>
                 <TouchableOpacity 
@@ -1266,7 +1383,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#1E3A8A',
     flex: 1,
