@@ -58,6 +58,8 @@ export interface Leave {
   leave_type_id: number;
   approval_details?: ApprovalDetails;
   attachment_url?: string;
+  employee_id?: number; // Added to identify owner
+  employee_name?: string; // Added to show who requested
 }
 export interface LeaveType {
   id: number;
@@ -97,6 +99,7 @@ export interface DocumentType {
 
 interface LeaveState {
   leaves: Leave[];
+  subordinateLeaves: Leave[];
   leaveTypes: LeaveType[]; 
   documentTypes: DocumentType[];
   loading: boolean;
@@ -104,6 +107,7 @@ interface LeaveState {
   submitting: boolean;
   
   fetchLeaves: (employeeId: number) => Promise<void>;
+  fetchSubordinateLeaves: (employeeId: number) => Promise<void>;
   fetchLeaveTypes: () => Promise<void>;
   fetchDocumentTypes: () => Promise<void>;
   submitLeave: (payload: LeaveFormPayload) => Promise<any>;
@@ -115,6 +119,7 @@ interface LeaveState {
 
 export const useLeaveStore = create<LeaveState>((set, get) => ({
   leaves: [],
+  subordinateLeaves: [], 
   leaveTypes: [],
   documentTypes: [],
   loading: false,
@@ -124,7 +129,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
   fetchLeaveTypes: async () => {
     try {
       const token = useAuthStore.getState().token;
-      
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-types`,
         {
@@ -205,9 +209,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const token = useAuthStore.getState().token;
-      
-      console.log(` Fetching leaves for employee ${employeeId}...`);
-      
+      // console.log(` Fetching leaves for employee ${employeeId}...`);
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/employee/${employeeId}`,
         {
@@ -223,7 +225,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       if (!contentType || !contentType.includes('application/json')) {
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
-
       const data = await response.json();
 
       if (!response.ok) {
@@ -260,6 +261,67 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       console.error('Fetch leaves error:', error);
       set({ 
         error: error.message || 'Failed to fetch leave history', 
+        loading: false 
+      });
+    }
+  },
+
+  fetchSubordinateLeaves: async (employeeId: number) => {
+    set({ loading: true, error: null });
+    try {
+      const token = useAuthStore.getState().token;
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/subordinate/${employeeId}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: token ? `Bearer ${token}` : '',
+          },
+        }
+      );
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Failed to fetch subordinate leaves',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      const transformedLeaves: Leave[] = (data.data.leave_applications || []).map((item: any) => ({
+        id: item.id,
+        type: item.leave_type_code || 'N/A',
+        leave_type_name: item.leave_type_name,
+        leave_type_id: item.leave_type_id,
+        startDate: item.start_date,
+        endDate: item.end_date,
+        days: parseFloat(item.total_days) || 0,
+        status: item.status_code?.toLowerCase().includes('pending') ? 'pending' 
+               : item.status_code?.toLowerCase().includes('approved') ? 'approved'
+               : item.status_code?.toLowerCase().includes('rejected') ? 'rejected'
+               : 'pending',
+        status_name: item.status_name,
+        status_code: item.status_code,
+        reason: item.leave_reason,
+        leave_address: item.leave_address,
+        created_at: item.created_at,
+        approval_details: item.approval_details,
+        attachment_url: item.attachment_url,
+        employee_id: item.employee_id,
+        employee_name: item.employee_name,
+      }));
+
+      set({ subordinateLeaves: transformedLeaves, loading: false });
+    } catch (error: any) {
+      console.error('Fetch subordinate leaves error:', error);
+      set({ 
+        error: error.message || 'Failed to fetch subordinate leaves', 
         loading: false 
       });
     }
@@ -388,7 +450,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
     try {
       //const token = await AsyncStorage.getItem('auth_token');
       const token = useAuthStore.getState().token;
-      
       const response = await fetch(`${API_BASE_URL}/hr/leave-applications`, {
         method: 'POST',
         headers: {

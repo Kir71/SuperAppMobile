@@ -69,9 +69,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       if (!token) {
         throw new Error('No authentication token found');
       }
-
-      console.log(`Fetching notifications for employee ${employeeId}...`);
-
+      //console.log(`Fetching notifications for employee ${employeeId}...`);
       const response = await fetch(
         `${API_BASE_URL}/hr/notifications/employee/${employeeId}`,
         {
@@ -100,9 +98,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       }
 
       const notifications = data.notifications || [];
-
-      console.log(`Fetched ${notifications.length} notifications`);
-
+      //console.log(`Fetched ${notifications.length} notifications`);
       set({
         notifications,
         total: data.total || 0,

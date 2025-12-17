@@ -97,6 +97,9 @@ const NotificationsScreen = () => {
   const isViewOnlyNotification = (title: string): boolean => {
     return title.includes('Fully Approved') 
   };
+  const isRejectNotification = (title: string): boolean => {
+    return title.includes('Rejected') 
+  };
 
   const isViewOnlyNotificationSV = (title: string): boolean => {
     return title.includes('Supervisor Approved') 
@@ -110,6 +113,8 @@ const NotificationsScreen = () => {
       return '#10B981'; // Green for approved/view-only
     } else if (isViewOnlyNotificationSV(title)){
       return '#007AFF'; // Blue for other notifications
+    } else if (isRejectNotification(title)){
+      return '#EF4444'; // red for reject
     } else{
       return '#a6c3e3ff'; 
     }
@@ -376,14 +381,14 @@ const NotificationsScreen = () => {
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
-              {
-                text: 'Skip',
-                style: 'cancel',
-                onPress: async () => {
-                  // Submit without comment
-                  await submitAction(notification, actionValue, '');
-                }
-              },
+              // {
+              //   text: 'Skip',
+              //   style: 'cancel',
+              //   onPress: async () => {
+              //     // Submit without comment
+              //     await submitAction(notification, actionValue, '');
+              //   }
+              // },
               {
                 text: 'Submit',
                 onPress: async (comments?: string) => {
@@ -450,7 +455,7 @@ const handleApprove = async () => {
     return;
   }
 
-  // ✅ CHANGED: First ask "Are you sure?"
+  // CHANGED: First ask "Are you sure?"
   Alert.alert(
     'Approve Leave Request',
     'Are you sure you want to approve this leave request?',
@@ -462,19 +467,19 @@ const handleApprove = async () => {
       {
         text: 'Approve',
         onPress: () => {
-          // ✅ NEW: After confirming, ask for optional comment
+          //  After confirming, ask for optional comment
           Alert.prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
-              {
-                text: 'Skip',
-                style: 'cancel',
-                onPress: async () => {
-                  // Submit without comment
-                  await submitApproval('');
-                }
-              },
+              // {
+              //   text: 'Skip',
+              //   style: 'cancel',
+              //   onPress: async () => {
+              //     // Submit without comment
+              //     await submitApproval('');
+              //   }
+              // },
               {
                 text: 'Submit',
                 onPress: async (comments? : string) => {
@@ -492,7 +497,7 @@ const handleApprove = async () => {
     ]
   );
 
-  // ✅ Helper function to submit approval
+  // Helper function to submit approval
   const submitApproval = async (comments: string) => {
     setActionLoading(true);
     try {
@@ -561,14 +566,14 @@ const handleReject = async () => {
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
-              {
-                text: 'Skip',
-                style: 'cancel',
-                onPress: async () => {
-                  // Submit without comment
-                  await submitRejection('');
-                }
-              },
+              // {
+              //   text: 'Skip',
+              //   style: 'cancel',
+              //   onPress: async () => {
+              //     // Submit without comment
+              //     await submitRejection('');
+              //   }
+              // },
               {
                 text: 'Submit',
                 onPress: async (comments?: string) => {
@@ -737,11 +742,11 @@ const handleReject = async () => {
               <Text style={styles.notificationTitle} numberOfLines={1}>
                 {title}
               </Text>
-              {subtitle && (
+              {/* {subtitle && (
                 <Text style={styles.notificationSubtitle} numberOfLines={1}>
                   {subtitle}
                 </Text>
-              )}
+              )} */}
             </View>
           </View>
 
@@ -1058,7 +1063,7 @@ const handleReject = async () => {
                 </>
               )}
 
-              {/* ✅ Action Buttons - Only show if user can act */}
+              {/* Action Buttons - Only show if user can act */}
               {!loadingLeave && canUserActOnLeave && isActionableNotification(selectedItem.title) && (
                 <View style={styles.actionButtonsContainer}>
                   <TouchableOpacity

@@ -59,7 +59,6 @@ export const loginAPI = async (
   username: string,
   password: string
 ): Promise<LoginResponse> => {
-  //console.log('Calling login API...', { username });
   
   try {
     const response = await fetch(`${API_BASE_URL}/sso/login`, {
@@ -72,8 +71,6 @@ export const loginAPI = async (
         password,
       }),
     });
-
-    //console.log('API Response status:', response.status);
 
     const data = await response.json();
     //console.log('API Response data:', data);
@@ -98,14 +95,10 @@ export const loginAPI = async (
   }
 };
 
-//----------------------
 //Employee Directory API
-//____________________________
 export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryResponse> => {
   try {
     const response = await authenticatedAPI('/hr/employees', 'GET');
-    
-    //console.log('Employee Directory API Response:', response);
     
     if (response?.status === 'success' && response?.data?.employees) {
       return response;
@@ -121,15 +114,12 @@ export const getEmployeeDirectoryAPI = async (): Promise<EmployeeDirectoryRespon
   }
 };
 
-//----------------------
 //User Profile API
-//----------------------
 export const getProfileAPI = async (userId: string, token: string | null) => {
   try {
     // Call the authenticated API helper
     const response = await authenticatedAPI(`/hr/employee/${userId}/complete-profile`, 'GET',undefined);
 
-    //console.log('Full API Response:', response);
     if (response?.data?.employee) {
       return response.data.employee; 
     } else {
@@ -144,10 +134,7 @@ export const getProfileAPI = async (userId: string, token: string | null) => {
   }
 };
 
-
-// ============================================
 // Authenticated API Helper
-// ============================================
 export const authenticatedAPI = async (
   endpoint: string,
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
@@ -174,7 +161,7 @@ export const authenticatedAPI = async (
         const authStore = useAuthStore.getState();
         await authStore.logout();
         resetToLogin();
-        //return; // stop further processing
+        //return; 
       }
 
       throw { message: data.message || 'Request failed', statusCode: response.status };
@@ -186,9 +173,7 @@ export const authenticatedAPI = async (
   }
 };
 
-// ============================================
 // Leave Application API 
-// ============================================
 export interface LeaveFormPayload {
   leave_type_id: number;
   start_date: string;
