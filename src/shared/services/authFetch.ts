@@ -16,7 +16,7 @@ export const authFetch = async (url: string, options: RequestInit = {}) => {
 
     // Check for 401 Unauthorized
     if (response.status === 401) {
-      //console.log('🔴 401 Unauthorized - Logging out');
+      //console.log(' 401 Unauthorized - Logging out');
       
       // Show alert and logout
       Alert.alert(

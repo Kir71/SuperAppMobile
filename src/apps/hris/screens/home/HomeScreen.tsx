@@ -28,7 +28,7 @@ export default function HomePage() {
   // Get role_id from employee.systemAccess
   const roleId = employee?.systemAccess?.role_id;
 
-  // Check if user can approve leaves (role_id === 2)
+  // Check if user can approve leaves 
   const canApproveLeaves = roleId === 1 || roleId === 4 || roleId === 2 || roleId === 5;
 
   useEffect(() => {
