@@ -6,6 +6,7 @@ import { navigationRef } from '../../shared/navigation/NavigationService';
 
 // Import your screens
 import LoginPage from '../../apps/screens/LoginPage';
+import BranchLocatorScreen from '../../apps/screens/branchLocator';
 import TabNavigator from '../../shared/navigation/MainTabNavigator';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 import Profile from '../../apps/hris/screens/profile/Profile';
@@ -26,6 +27,7 @@ import { useAuthStore } from '../../apps/hris/store/authstores';
 // Define the types for your navigation stack
 export type RootStackParamList = { 
   Login: undefined;
+  BranchLocator: undefined;
   Home: undefined;
   Profile: undefined;
   ProfileMain: undefined;
@@ -124,7 +126,7 @@ const StackNavigator = () => {
         }}
       >
         {!isAuthenticated ? (
-          
+          <>
           <Stack.Screen 
             name="Login" 
             component={LoginPage}
@@ -134,6 +136,16 @@ const StackNavigator = () => {
               gestureEnabled: false,
             }}
           />
+
+          <Stack.Screen 
+            name="BranchLocator" 
+            component={BranchLocatorScreen}
+            options={{ 
+              title: 'BranchLocator',
+              headerShown: false,
+            }}
+          />
+          </>
         ) : (
           // MAIN APP STACK - Show ONLY when authenticated
           <>

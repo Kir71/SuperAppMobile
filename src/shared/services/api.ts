@@ -134,6 +134,22 @@ export const getProfileAPI = async (userId: string, token: string | null) => {
   }
 };
 
+export const getStaffStatusAPI = async (branchId: number, token: string | null) => {
+  const response = await fetch(`${API_BASE_URL}/hr/staff-status?branch_id=${branchId}`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch staff status');
+  }
+
+  return response.json();
+};
+
 // Authenticated API Helper
 export const authenticatedAPI = async (
   endpoint: string,

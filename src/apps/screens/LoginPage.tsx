@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
+//import BranchLocatorScreen from '../screens/branchLocator';
 //import { Colors } from '@shared/components/layout/colors';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';  
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../shared/navigation/StackNavigator';
 
 const { height, width } = Dimensions.get('window');
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function LoginScreen() {
-  const router = useRouter();  // ← ADD THIS
+  const navigation = useNavigation<NavigationProp>();
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [sidebarAnim] = useState(() => new Animated.Value(-width * 0.6));
   const [helpCenterExpanded, setHelpCenterExpanded] = useState(false);
@@ -65,7 +69,7 @@ export default function LoginScreen() {
 
   // ← ADD THIS FUNCTION
   const goToBranchLocator = () => {
-    router.push('/branch-locator');  // Navigate to branch locator screen
+    navigation.navigate('BranchLocator');  // Navigate to branch locator screen
     toggleSidebar();  // Close sidebar after navigation
   };
   

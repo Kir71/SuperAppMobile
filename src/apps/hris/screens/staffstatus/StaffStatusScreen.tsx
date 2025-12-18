@@ -1,134 +1,143 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity,TextInput,ScrollView} from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity,TextInput,ScrollView,ActivityIndicator} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
-
-interface Staff {
-  id: string;
-  name: string;
-  department: string;
-  position: string;
-  leaveType: string;
-  startDate: string;
-  endDate: string;
-  status: 'on-leave' | 'upcoming-leave';
-  avatar: string;
-}
+import { useProfileStore } from '../../store/profileStores';
+import { useStaffStatusStore } from '../../store/staffStatusStore';
 
 type StaffStatusNavigationProp = BottomTabNavigationProp<MainTabParamList, 'StaffStatus'>;
 
 const StaffStatusScreen = () => {
   const navigation = useNavigation<StaffStatusNavigationProp>();
   
+  const { employee } = useProfileStore();
+  const { summary, onLeaveToday, upcomingLeave, loading, error, fetchStaffStatus } = useStaffStatusStore();
+
   // States
   const [selectedTab, setSelectedTab] = useState<'current' | 'upcoming'>('current');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDepartment, setSelectedDepartment] = useState('All');
 
-  // Mock data
-  const [staffList] = useState<Staff[]>([
-    {
-      id: '1',
-      name: 'John Smith',
-      department: 'Engineering',
-      position: 'Senior Developer',
-      leaveType: 'Annual Leave',
-      startDate: 'Nov 24, 2024',
-      endDate: 'Nov 26, 2024',
-      status: 'on-leave',
-      avatar: 'https://i.pravatar.cc/150?img=1',
-    },
-    {
-      id: '2',
-      name: 'Sarah Johnson',
-      department: 'Marketing',
-      position: 'Marketing Manager',
-      leaveType: 'Sick Leave',
-      startDate: 'Nov 24, 2024',
-      endDate: 'Nov 24, 2024',
-      status: 'on-leave',
-      avatar: 'https://i.pravatar.cc/150?img=2',
-    },
-    {
-      id: '3',
-      name: 'Mike Davis',
-      department: 'Sales',
-      position: 'Sales Executive',
-      leaveType: 'Annual Leave',
-      startDate: 'Dec 01, 2024',
-      endDate: 'Dec 05, 2024',
-      status: 'upcoming-leave',
-      avatar: 'https://i.pravatar.cc/150?img=3',
-    },
-    {
-      id: '4',
-      name: 'Emily Brown',
-      department: 'HR',
-      position: 'HR Specialist',
-      leaveType: 'Personal Leave',
-      startDate: 'Dec 10, 2024',
-      endDate: 'Dec 12, 2024',
-      status: 'upcoming-leave',
-      avatar: 'https://i.pravatar.cc/150?img=4',
-    },
-    {
-      id: '5',
-      name: 'David Wilson',
-      department: 'Engineering',
-      position: 'Junior Developer',
-      leaveType: 'Annual Leave',
-      startDate: 'Dec 15, 2024',
-      endDate: 'Dec 20, 2024',
-      status: 'upcoming-leave',
-      avatar: 'https://i.pravatar.cc/150?img=5',
-    },
-  ]);
+  useEffect(() => {
+    const branchId = employee?.employmentInfo?.branch_id;
+    if (branchId) {
+      fetchStaffStatus(branchId);
+    }
+  }, [employee]);
 
-  const departments = ['All', 'Engineering', 'Marketing', 'Sales', 'HR'];
+  const departments = ['All', ...new Set([
+    ...onLeaveToday.map(s => s.department),
+    ...upcomingLeave.map(s => s.department)
+  ])];
   
-  const totalStaff = 27;
-  const currentlyOnLeave = staffList.filter(s => s.status === 'on-leave').length;
+  const currentList = selectedTab === 'current' ? onLeaveToday : upcomingLeave;
 
   // Filter logic
-  const filteredStaff = staffList.filter((staff) => {
-    const matchesTab = staff.status === (selectedTab === 'current' ? 'on-leave' : 'upcoming-leave');
+  const filteredStaff = currentList.filter((staff) => {
     const matchesSearch = 
-      staff.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      staff.employee_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       staff.department.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      staff.position.toLowerCase().includes(searchQuery.toLowerCase());
+      staff.division.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesDepartment = selectedDepartment === 'All' || staff.department === selectedDepartment;
     
-    return matchesTab && matchesSearch && matchesDepartment;
+    return matchesSearch && matchesDepartment;
   });
 
-  const renderStaffCard = ({ item }: { item: Staff }) => (
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  const renderStaffCard = ({ item }: { item: typeof onLeaveToday[0] }) => (
     <View style={styles.staffCard}>
-      <Image source={{ uri: item.avatar }} style={styles.avatar} />
+      {item.img_url ? (
+        <Image source={{ uri: item.img_url }} style={styles.avatar} />
+      ) : (
+        <View style={[styles.avatar, styles.avatarPlaceholder]}>
+          <Text style={styles.avatarText}>
+            {item.employee_name.split(' ').map(n => n[0]).join('').substring(0, 2)}
+          </Text>
+        </View>
+      )}
       <View style={styles.staffInfo}>
-        <Text style={styles.staffName}>{item.name}</Text>
-        <Text style={styles.staffPosition}>{item.position}</Text>
-        <Text style={styles.staffDepartment}>{item.department}</Text>
+        <Text style={styles.staffName}>{item.employee_name}</Text>
+        <Text style={styles.staffPosition}>{item.employee_no}</Text>
+        <Text style={styles.staffDepartment}>{item.department} • {item.division}</Text>
         
         <View style={styles.leaveDetails}>
           <View style={styles.leaveRow}>
             <Ionicons name="calendar-outline" size={14} color="#666" />
             <Text style={styles.leaveText}>
-              {item.startDate} - {item.endDate}
+              {formatDate(item.start_date)} - {formatDate(item.end_date)}
             </Text>
           </View>
           <View style={styles.leaveTypeTag}>
-            <Text style={styles.leaveTypeText}>{item.leaveType}</Text>
+            <Text style={styles.leaveTypeText}>{item.leave_type}</Text>
           </View>
         </View>
       </View>
     </View>
   );
 
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.navigate('Home')}
+          >
+            <Ionicons name="arrow-back" size={24} color="#ffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Staff Status</Text>
+          <View style={styles.placeholder} />
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#007AFF" />
+          <Text style={styles.loadingText}>Loading staff status...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.navigate('Home')}
+          >
+            <Ionicons name="arrow-back" size={24} color="#ffff" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Staff Status</Text>
+          <View style={styles.placeholder} />
+        </View>
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={64} color="#FF3B30" />
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => {
+              const branchId = employee?.employmentInfo?.branch_id;
+              if (branchId) fetchStaffStatus(branchId);
+            }}
+          >
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header with Back Button */}
       <View style={styles.header}>
         <TouchableOpacity 
@@ -167,11 +176,13 @@ const StaffStatusScreen = () => {
           <Text style={styles.sectionTitle}>Branch Staff Status</Text>
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
-              <Text style={styles.statNumber}>{totalStaff}</Text>
+              <Text style={styles.statNumber}>{summary?.total_staff || 0}</Text>
               <Text style={styles.statLabel}>Total Staff</Text>
             </View>
             <View style={styles.statCard}>
-              <Text style={[styles.statNumber, { color: '#FF9800' }]}>{currentlyOnLeave}</Text>
+              <Text style={[styles.statNumber, { color: '#FF9800' }]}>
+                {summary?.staff_on_leave_today || 0}
+              </Text>
               <Text style={styles.statLabel}>Currently on Leave</Text>
             </View>
           </View>
@@ -223,12 +234,16 @@ const StaffStatusScreen = () => {
           <FlatList
             data={filteredStaff}
             renderItem={renderStaffCard}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(item) => item.leave_application_id.toString()}
             scrollEnabled={false}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Ionicons name="people-outline" size={64} color="#ccc" />
-                <Text style={styles.emptyText}>No staff found</Text>
+                <Text style={styles.emptyText}>
+                  {selectedTab === 'current' 
+                    ? 'No staff currently on leave' 
+                    : 'No upcoming leave scheduled'}
+                </Text>
               </View>
             }
           />
@@ -266,6 +281,40 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 40,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 10,
+    fontSize: 16,
+    color: '#666',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#666',
+    marginTop: 10,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 20,
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 30,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  retryButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
   content: {
     flex: 1,
@@ -389,6 +438,16 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
+  },
+  avatarPlaceholder: {
+    backgroundColor: '#007AFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
   },
   staffInfo: {
     flex: 1,

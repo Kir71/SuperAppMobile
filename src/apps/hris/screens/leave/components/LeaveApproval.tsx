@@ -1605,7 +1605,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   modalCloseButton: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#1E3A8A',
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
@@ -1613,7 +1613,7 @@ const styles = StyleSheet.create({
   modalCloseText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#6B7280',
+    color: '#fff',
   },
 });
 

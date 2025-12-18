@@ -144,7 +144,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         );
 
         // Save SSO data to AsyncStorage
-        await AsyncStorage.setItem('sso_user_data', JSON.stringify(ssoUserData));
+        //await AsyncStorage.setItem('sso_user_data', JSON.stringify(ssoUserData));
         
         // Update store
         set({
@@ -160,7 +160,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       //console.error('Fetch SSO user data error:', error);
       return { 
         success: false, 
-        error: error.message || 'Failed to fetch SSO user data' 
+        //error: error.message || 'Failed to fetch SSO user data' 
       };
     }
   },
@@ -214,70 +214,122 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       };
       
       // Save to AsyncStorage
+      // await AsyncStorage.multiSet([
+      //   ['auth_token', data.token],
+      //   ['token_expiry', String(data.expiresIn)],
+      //   ['user_data', JSON.stringify(userData)],
+      //   ['token_payload', JSON.stringify(decodedToken)],
+      // ]);
+      
+      // Update Zustand store
+      // set({
+      //   token: data.token,
+      //   tokenPayload: decodedToken,
+      //   user: userData,
+      //   expiresIn: String(data.expiresIn),
+      //   isAuthenticated: true,
+      //   isLoading: false,
+      // });
+    
+      // Fetch SSO user data to check HRIS access
+      if (decodedToken.userId) {
+        //console.log('Fetching SSO user data for userId:', decodedToken.userId);
+        const ssoResult = await get().fetchSSOUserData(decodedToken.userId, data.token);
+        
+        if (!ssoResult.success) {
+          //console.warn('Failed to fetch SSO user data:', ssoResult.error);
+          // You can decide whether to proceed or fail here
+          // For now, we'll show a warning but allow login
+          set({ isLoading: false });
+          return { 
+            success: false, 
+            error: 'Unable to verify access permissions' 
+          };
+        }
+
+        // Check HRIS access
+        // const hasAccess = get().hasHRISAccess;
+        
+        // if (!hasAccess) {
+        //   // User doesn't have HRIS access - logout and show error
+        //   await get().logout();
+        //   set({ isLoading: false });
+          
+        //   // Alert.alert(
+        //   //   'Access Denied',
+        //   //   'You do not have permission to access the HRIS module. Please contact your administrator.',
+        //   //   [{ text: 'OK' }]
+        //   // );
+          
+        //   return { 
+        //     success: false, 
+        //     //errorRIS module access' 
+        //   };
+        // }
+        //console.log('HRIS access verified!');
+      const hasAccess = get().hasHRISAccess;
+        
+        if (!hasAccess) {
+          // User doesn't have HRIS access
+          // Don't save anything, don't set authenticated
+          set({ 
+            isLoading: false,
+            // Clear any temporary SSO data
+            ssoUserData: null,
+            hasHRISAccess: false,
+          });
+          
+          return { 
+            success: false, 
+            //error: 'No HRIS module access' 
+            error: 'Invalid credentials' 
+          };
+        }
+        
+        // HRIS access verified! Now we can proceed
+      }
+      
+      // ONLY NOW save to AsyncStorage (after HRIS check passed)
       await AsyncStorage.multiSet([
         ['auth_token', data.token],
         ['token_expiry', String(data.expiresIn)],
         ['user_data', JSON.stringify(userData)],
         ['token_payload', JSON.stringify(decodedToken)],
+        ['sso_user_data', JSON.stringify(get().ssoUserData)], // Save SSO data now
       ]);
       
-      // Update Zustand store
+      // ONLY NOW update Zustand store with authenticated state
       set({
         token: data.token,
         tokenPayload: decodedToken,
         user: userData,
         expiresIn: String(data.expiresIn),
-        isAuthenticated: true,
+        isAuthenticated: true, // CHANGED: Only set this AFTER HRIS check passes
         isLoading: false,
+        // ssoUserData and hasHRISAccess already set by fetchSSOUserData
       });
-    
-      // Fetch SSO user data to check HRIS access
-      if (decodedToken.userId) {
-        //console.log('Fetching SSO user data for userId:', decodedToken.userId);
-        
-        const ssoResult = await get().fetchSSOUserData(decodedToken.userId, data.token);
-        
-        if (!ssoResult.success) {
-          console.warn('Failed to fetch SSO user data:', ssoResult.error);
-          // You can decide whether to proceed or fail here
-          // For now, we'll show a warning but allow login
-        }
-
-        // Check HRIS access
-        const hasAccess = get().hasHRISAccess;
-        
-        if (!hasAccess) {
-          // User doesn't have HRIS access - logout and show error
-          await get().logout();
-          set({ isLoading: false });
-          
-          Alert.alert(
-            'Access Denied',
-            'You do not have permission to access the HRIS module. Please contact your administrator.',
-            [{ text: 'OK' }]
-          );
-          
-          return { 
-            success: false, 
-            //error: 'No HRIS module access' 
-          };
-        }
-        //console.log('HRIS access verified!');
-      }
+      
+      // Start token expiry monitoring
       get().startTokenExpiryCheck();
+      
       return { success: true };
       
     } catch (error: any) {
-      console.error('Login error:', error);
-      set({ isLoading: false });
+      // Login failed (wrong credentials or network error)
+      set({ 
+        isLoading: false,
+        // Clear any partial data
+        ssoUserData: null,
+        hasHRISAccess: false,
+      });
       
-      const apiError = error as ApiError;
       return { 
         success: false, 
-        //error: apiError.message || 'Login failed. Please try again.' 
+        error: error.message || 'Login failed. Please try again.' 
       };
     }
   },
+
   // Logout Action
   logout: async () => {
     try {

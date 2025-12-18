@@ -2,6 +2,11 @@ import React from 'react';
 import { View,Text,StyleSheet, ScrollView,TouchableOpacity,Linking,Alert,Platform} from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { RootStackParamList } from '../../shared/navigation/StackNavigator';
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 const branches = [
   {
@@ -24,6 +29,15 @@ const branches = [
   },
   {
     id: 3,
+    name: 'Puchong',
+    address: 'Jalan Wong Ah Fook, 80000 Puchong',
+    phone: '+60 7-1234 5678',
+    email: 'puchong@juruwilai.com',
+    latitude: 1.4655,
+    longitude: 103.7578,
+  },
+  {
+    id: 4,
     name: 'Johor Bahru Branch',
     address: 'Jalan Wong Ah Fook, 80000 Johor Bahru',
     phone: '+60 7-1234 5678',
@@ -34,7 +48,7 @@ const branches = [
 ];
 
 export default function BranchLocatorScreen() {
-  const router = useRouter();
+  const navigation = useNavigation<NavigationProp>();
 
   const handleCall = async (phone: string) => {
     const phoneNumber = `tel:${phone.replace(/\s/g, '')}`;
@@ -102,11 +116,13 @@ export default function BranchLocatorScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        
+
         <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => router.back()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#FFFFFF" />
+            style={styles.backButton} 
+            onPress={() => navigation.navigate('Login')}
+            >
+            <Ionicons name="arrow-back" size={24} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Branch Locator</Text>
         <View style={styles.placeholder} />
