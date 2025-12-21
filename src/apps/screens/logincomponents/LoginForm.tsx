@@ -1,27 +1,21 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Alert } from 'react-native';
-import { useRouter } from 'expo-router';
 import Input from '../../../shared/components/ui/loginInput';
 import Button from '../../../shared/components/ui/loginButton';
 import { useAuthStore } from '../../hris/store/authstores';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../../shared/navigation/StackNavigator';
 
-type LoginNavigationProp = NativeStackNavigationProp<RootStackParamList, 'Login'>;
 type Props = {
   labelColor?: string; 
 };
+
 function LoginForm({ labelColor = '#ffffffff' }: Props) {
-  const navigation = useNavigation<LoginNavigationProp>();
-  
   // Local state for form inputs
   const [username, setUsername] = useState('MSH');
   const [password, setPassword] = useState('1234pass');
   const [errors, setErrors] = useState({ username: '', password: '' });
   const { login, isLoading } = useAuthStore();
 
-  const validateForm = () => {
+  const validateForm = (): boolean => {
     let hasError = false;
     const newErrors = { username: '', password: '' };
 
@@ -43,36 +37,22 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   const handleLogin = async () => {
-    //console.log('Login button pressed');
-    
     // Reset errors
     setErrors({ username: '', password: '' });
 
-    // Validate
+    // Validate form
     if (!validateForm()) {
-      console.log('Validation failed');
       return;
     }
+
     // Call Zustand login action
     const result = await login(username, password);
 
     if (result.success) {
-      //console.log('Login successful!');
-      
-      // Debug: Check store state
-      const state = useAuthStore.getState();
-      // console.log('Current Store State:', {
-      //   hasToken: !!state.token,
-      //   hasUser: !!state.user,
-      //   username: state.user?.username,
-      //   userId: state.user?.userId,
-      //   isAuthenticated: state.isAuthenticated
-      // });
-      
+      // Navigation is handled automatically by StackNavigator
+      // when isAuthenticated becomes true
       Alert.alert('Success', 'Login successful!');
-      navigation.replace('MainTabs');
     } else {
-      console.log('Login failed:', result.error);
       Alert.alert('Error', result.error || 'Login failed. Please try again.');
     }
   };
@@ -116,4 +96,5 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
 });
+
 export default LoginForm;

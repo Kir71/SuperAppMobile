@@ -1,10 +1,10 @@
-import { EXPO_API_BASE_URL } from '@env';
+import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { ApiError } from '../../../shared/services/api';
 import { useAuthStore } from './authstores';
 
-export const API_BASE_URL = EXPO_API_BASE_URL;
+export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
 export interface LeaveFormPayload {
   leave_type_id: number;

@@ -1,9 +1,27 @@
 import { create } from 'zustand';
 import { resetToLogin } from '../../../shared/navigation/NavigationService';
-import { useAuthStore } from '../store/authstores';
+import { useAuthStore } from './authstores';
 import { getProfileAPI } from '../../../shared/services/api';
 
-// ===== Complete Employee Data Structure =====
+// Import shared types
+import {
+  BirthdayPerson,
+  BirthdayList,
+  AnniversaryPerson,
+  AnniversaryList,
+  Celebrations,
+} from '../../../shared/types';
+
+// Re-export for backward compatibility
+export type { 
+  BirthdayPerson, 
+  AnniversaryPerson, 
+  Celebrations 
+} from '../../../shared/types';
+
+// ============================================
+// Employee Data Structure Types
+// ============================================
 interface BasicInfo {
   id: number;
   company_id: number;
@@ -161,7 +179,6 @@ interface SystemAccess {
   role_description: string;
 }
 
-
 export interface CareerHistory {
   id: number;
   employee_id: number;
@@ -196,7 +213,6 @@ export interface CareerHistory {
   branch_code: string;
 }
 
-// --- Education History ---
 interface EducationHistory {
   id: number;
   employee_id: number;
@@ -209,7 +225,6 @@ interface EducationHistory {
   updated_at: string;
 }
 
-// --- Family Members ---
 interface FamilyMember {
   id: number;
   employee_id: number;
@@ -221,7 +236,6 @@ interface FamilyMember {
   updated_at: string;
 }
 
-// --- Work Model Assignments ---
 interface WorkModelAssignment {
   id: number;
   employee_id: number;
@@ -233,7 +247,6 @@ interface WorkModelAssignment {
   updated_at: string;
 }
 
-// --- Leave Entitlements ---
 interface LeaveEntitlementDetails {
   leave_type_id: number;
   leave_type_name: string;
@@ -265,7 +278,6 @@ interface LeaveEntitlementYear {
   total_entitled_days: number;
 }
 
-// --- Leave Balances ---
 interface LeaveBalanceDetails {
   leave_type_id: number;
   leave_type_name: string;
@@ -303,64 +315,6 @@ interface LeaveBalanceYear {
   last_calculated_at: string;
 }
 
-// --- Birthday / Anniversary Interfaces ---
-export interface BirthdayPerson {
-  id: number;
-  employee_no: string;
-  first_name: string;
-  last_name: string;
-  dob: string;
-  img_url: string | null;
-  birth_month: string;
-  birth_day: string;
-  job_title: string;
-  branch_name: string;
-  department_name: string;
-  division_name: string;
-  region_name: string;
-  state_name: string;
-  days_until_birthday: number;
-  current_age: number;
-  next_birthday_date: string;
-}
-
-export interface BirthdayList {
-  count: number;
-  data: BirthdayPerson[];
-}
-
-export interface AnniversaryPerson {
-  id: number;
-  employee_no: string;
-  first_name: string;
-  last_name: string;
-  joined_date: string;
-  img_url: string | null;
-  joined_month: string;
-  joined_day: string;
-  job_title: string;
-  branch_name: string;
-  department_name: string;
-  division_name: string;
-  region_name: string;
-  state_name: string;
-  years_of_service: number;
-  days_until_anniversary: number;
-  next_anniversary_date: string;
-}
-
-export interface AnniversaryList {
-  count: number;
-  data: AnniversaryPerson[];
-}
-
-// --- Celebrations container ---
-export interface Celebrations {
-  birthdays: BirthdayList;
-  anniversaries: AnniversaryList;
-}
-
-// --- Announcements ---
 export interface AnnouncementItem {
   id: number;
   created_at: string;
@@ -391,7 +345,7 @@ interface Employee {
   personalInfo: PersonalInfo;
   employmentInfo: EmploymentInfo;
   documents: Document[];
-  emergencyContacts: any[]; 
+  emergencyContacts: unknown[];
   systemAccess: SystemAccess;
   careerHistory: CareerHistory[];
   educationHistory: EducationHistory[];
@@ -399,10 +353,13 @@ interface Employee {
   workModelAssignments: WorkModelAssignment[];
   leaveEntitlements: LeaveEntitlementYear[];
   leaveBalances: LeaveBalanceYear[];
-  celebrations: Celebrations; 
+  celebrations: Celebrations;
   announcements: AnnouncementList;
 }
 
+// ============================================
+// Profile Store
+// ============================================
 interface ProfileState {
   employee: Employee | null;
   loading: boolean;
@@ -434,16 +391,21 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     try {
       const response = await getProfileAPI(userId, token);
       set({ employee: response, loading: false });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error fetching profile:', err);
 
-      if (err?.statusCode === 401 || err?.message?.includes('Session invalid')) {
+      const error = err as { statusCode?: number; message?: string };
+      
+      if (error?.statusCode === 401 || error?.message?.includes('Session invalid')) {
         await authStore.logout();
         resetToLogin();
         return;
       }
 
-      set({ error: err.message || 'Failed to fetch profile', loading: false });
+      set({ 
+        error: error?.message || 'Failed to fetch profile', 
+        loading: false 
+      });
     }
   },
 
@@ -451,12 +413,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
   getLeaveBalances: () => {
     const employee = get().employee;
-    return employee?.leaveBalances || [];
+    return employee?.leaveBalances ?? [];
   },
 
   getLeaveEntitlements: () => {
     const employee = get().employee;
-    return employee?.leaveEntitlements || [];
+    return employee?.leaveEntitlements ?? [];
   },
 
   getCurrentYearBalance: () => {
@@ -465,6 +427,10 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
     if (!employee?.leaveBalances) return null;
 
-    return employee.leaveBalances.find(b => b.year === currentYear) || employee.leaveBalances[0] || null;
+    return (
+      employee.leaveBalances.find((b) => b.year === currentYear) ?? 
+      employee.leaveBalances[0] ?? 
+      null
+    );
   },
 }));

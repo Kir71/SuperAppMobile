@@ -1,8 +1,8 @@
-import { EXPO_API_BASE_URL } from '@env';
+import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 import { create } from "zustand";
 import { useAuthStore } from './authstores';
 
-export const API_BASE_URL = EXPO_API_BASE_URL;
+export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
 interface Holiday {
   id: number;

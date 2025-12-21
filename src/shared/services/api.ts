@@ -1,9 +1,9 @@
-import { EXPO_API_BASE_URL } from '@env';
+import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resetToLogin } from '../navigation/NavigationService';
 import { useAuthStore } from '../../apps/hris/store/authstores';
 
-export const API_BASE_URL = EXPO_API_BASE_URL;
+export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
 export interface LoginResponse {
   token: string;

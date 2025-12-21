@@ -1,0 +1,26 @@
+import { BirthdayPerson, AnniversaryPerson } from '../types';
+
+// ============================================
+// Navigation Stack Types
+// ============================================
+export type RootStackParamList = { 
+  Login: undefined;
+  BranchLocator: undefined;
+  Home: undefined;
+  Profile: undefined;
+  ProfileMain: undefined;
+  profileOverview: undefined;
+  ProfilePersonal: undefined;
+  ProfileEmployment: undefined;
+  ProfileCareer: undefined;
+  MainTabs: { screen?: string } | undefined;
+  DirectoryScreen: undefined;
+  CalendarScreen: undefined;
+  ProfileDocuments: undefined;
+  RequestLeaveForm: undefined;
+  LeaveApproval: undefined;
+  UpcomingEventsListExtend: {
+    birthdays: BirthdayPerson[];
+    anniversaries: AnniversaryPerson[];
+  };
+};
