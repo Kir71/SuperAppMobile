@@ -1,9 +1,11 @@
 {
   "build": {
     "previewtest": {
+        "channel": "production",
       "android": {
         "buildType": "apk",
-        "image": "latest"
+        "image": "latest",
+        "environment": "development"
       }
     },
     "preview2": {

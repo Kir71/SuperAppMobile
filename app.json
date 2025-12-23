@@ -4,9 +4,10 @@
     "slug": "frontend_superapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./src/shared/assets/image/jb-small-logo.png",
+    "icon": "./assets/jb-small-logo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "platforms": ["ios", "android"],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -48,6 +49,12 @@
       "eas": {
         "projectId": "282aa300-fbbc-4cb9-b042-2f4ad37ab779"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/282aa300-fbbc-4cb9-b042-2f4ad37ab779"
     }
   }
 }

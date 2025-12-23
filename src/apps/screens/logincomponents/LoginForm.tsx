@@ -10,8 +10,8 @@ type Props = {
 
 function LoginForm({ labelColor = '#ffffffff' }: Props) {
   // Local state for form inputs
-  const [username, setUsername] = useState('MSH');
-  const [password, setPassword] = useState('1234pass');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({ username: '', password: '' });
   const { login, isLoading } = useAuthStore();
 
