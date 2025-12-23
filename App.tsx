@@ -47,7 +47,7 @@ export default function App() {
 
     initAuth();
 
-    // ✅ Handle app state changes (background/foreground)
+    // Handle app state changes (background/foreground)
     const subscription = AppState.addEventListener(
       'change',
       (nextAppState: AppStateStatus) => {
