@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {View,Text,StyleSheet,ScrollView,TouchableOpacity,TextInput,Platform,Alert,Modal,ActivityIndicator,} from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Platform, Alert, Modal, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -162,14 +162,14 @@ const RequestLeaveForm: React.FC = () => {
       // console.log("File URI:", attachment.uri);
       // console.log("File Type:", attachment.mimeType);
       const medicalClaimType = documentTypes.find(dt => dt.code === "MEDICAL_CLAIM");
-      const docType = requiresMedicalCert && medicalClaimType 
-        ? medicalClaimType.code 
+      const docType = requiresMedicalCert && medicalClaimType
+        ? medicalClaimType.code
         : "OTHERS";
 
       const uploadUrl = `${API_BASE_URL}/hr/employee/${user.userId}/documents/upload`;
       // Create FormData with all required fields matching your backend
       const formData = new FormData();
-      
+
       // Add the file - Field name is 'document' not 'file'
       formData.append('document', {
         uri: attachment.uri,
@@ -198,20 +198,20 @@ const RequestLeaveForm: React.FC = () => {
       });
 
       //console.log("Upload response status:", response.status);
-      
+
       const responseText = await response.text();
       //console.log("Upload response body:", responseText.substring(0, 300));
 
       if (response.status !== 200 && response.status !== 201) {
         let errorMessage = `Upload failed with status ${response.status}`;
-        
+
         try {
           const errorData = JSON.parse(responseText);
           errorMessage = errorData.message || errorMessage;
         } catch {
           errorMessage = responseText.substring(0, 100);
         }
-        
+
         throw new Error(errorMessage);
       }
 
@@ -515,13 +515,19 @@ const RequestLeaveForm: React.FC = () => {
                   minimumDate={
                     currentPicker === "end"
                       ? (() => {
-                          const minDate = new Date(startDate);
-                          minDate.setHours(0, 0, 0, 0);
-                          return minDate;
-                        })()
+                        const minDate = new Date(startDate);
+                        minDate.setHours(0, 0, 0, 0);
+                        return minDate;
+                      })()
                       : new Date()
                   }
                   onChange={(event, selected) => {
+                    // On Android with display="calendar", dismiss event fires when user presses cancel
+                    if (Platform.OS === "android" && event.type === "dismissed") {
+                      setShowCalendar(false);
+                      return;
+                    }
+
                     if (event.type === "set" && selected) {
                       if (currentPicker === "start") {
                         setStartDate(selected);
@@ -531,10 +537,26 @@ const RequestLeaveForm: React.FC = () => {
                       } else {
                         setEndDate(selected);
                       }
+
+                      // Auto-close on Android after selection
+                      if (Platform.OS === "android") {
+                        setShowCalendar(false);
+                      }
                     }
-                    setShowCalendar(false);
                   }}
                 />
+
+                {/* Add confirm/cancel buttons for iOS inline picker */}
+                {Platform.OS === "ios" && (
+                  <View style={styles.buttonRow}>
+                    <TouchableOpacity onPress={() => setShowCalendar(false)}>
+                      <Text style={styles.cancelButton}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={() => setShowCalendar(false)}>
+                      <Text style={styles.confirmButton}>Confirm</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </View>
           </Modal>
@@ -1000,6 +1022,23 @@ const styles = StyleSheet.create({
     color: "#4CAF50",
     fontWeight: "600",
     marginTop: 4,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+  cancelButton: {
+    color: '#888',
+    fontSize: 16,
+  },
+  confirmButton: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 
