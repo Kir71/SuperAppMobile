@@ -39,11 +39,13 @@ export default function LoginScreen() {
   };
 
   const handleCall = async () => {
-    const phoneNumber = 'tel:+60123456789';
+    const phoneNumber = '+60123456789';
+    const url = Platform.OS === 'ios' ? `telprompt:${phoneNumber}` : `tel:${phoneNumber}`;
+
     try {
-      const supported = await Linking.canOpenURL(phoneNumber);
+      const supported = await Linking.canOpenURL(url);
       if (supported) {
-        await Linking.openURL(phoneNumber);
+        await Linking.openURL(url);
       } else {
         Alert.alert('Error', 'Phone calls not supported');
       }
