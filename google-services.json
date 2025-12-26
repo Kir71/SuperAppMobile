@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "480973307578",
+    "project_id": "jurunilai-super-app",
+    "storage_bucket": "jurunilai-super-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:480973307578:android:f7beb1aa893d8c59f74c83",
+        "android_client_info": {
+          "package_name": "com.jurunilai.superapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDzwH9nZyLpRwPeX6EvGICsqS6AMF_6wkE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

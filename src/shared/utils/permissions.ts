@@ -35,7 +35,7 @@ export async function registerForPushNotificationsAsync() {
       projectId: projectId,
     });
 
-    console.log('📱 Push Token:', token.data);
+    console.log('Push Token:', token.data);
     return token.data;
 
   } catch (error) {

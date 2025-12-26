@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.jurunilai.dev.frontend-superapp",
+      "bundleIdentifier": "com.jurunilai.superapp",
       "infoPlist": {
         "LSApplicationQueriesSchemes": ["tel", "mailto", "sms"],
         "NSLocationWhenInUseUsageDescription": "We need your location to provide personalized services.",
@@ -29,7 +29,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.jurunilai.dev.frontend_superapp",
+      "package": "com.jurunilai.superapp",
+      "googleServicesFile": "./google-services.json",
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
@@ -44,9 +45,9 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/notification-icon.png",
-          "color": "#ffffff",
-          "sounds": ["./assets/notification-sound.wav"]
+          //"icon": "./assets/notificationIcon.png",
+          "color": "#ffffff"
+          //"sounds": ["./assets/notification-sound.wav"]
         }
       ],
       [
