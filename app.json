@@ -7,7 +7,10 @@
     "icon": "./assets/jb-small-logo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -17,7 +20,11 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.jurunilai.superapp",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["tel", "mailto", "sms"],
+        "LSApplicationQueriesSchemes": [
+          "tel",
+          "mailto",
+          "sms"
+        ],
         "NSLocationWhenInUseUsageDescription": "We need your location to provide personalized services.",
         "NSLocationAlwaysUsageDescription": "We need your location to send you location-based notifications."
       }
@@ -45,9 +52,7 @@
       [
         "expo-notifications",
         {
-          //"icon": "./assets/notificationIcon.png",
           "color": "#ffffff"
-          //"sounds": ["./assets/notification-sound.wav"]
         }
       ],
       [
@@ -67,10 +72,10 @@
             "deploymentTarget": "15.1"
           }
         }
-      ]
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/messaging"
     ],
-
-
     "extra": {
       "router": {},
       "eas": {
