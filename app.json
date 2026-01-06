@@ -4,7 +4,7 @@
     "slug": "frontend_superapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/jb-small-logo.png",
+    "icon": "./assets/jb-small-logo-resize.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "platforms": [
@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/sso-bg-splash.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
