@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/sso-bg-splash.jpg",
+      "image": "./assets/sso-bg-splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
