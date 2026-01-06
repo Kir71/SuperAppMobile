@@ -33,6 +33,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/sso-bg-splash.png",
+        "backgroundImage":"./assets/sso-bg-splash.png",
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
