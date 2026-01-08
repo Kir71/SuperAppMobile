@@ -4,7 +4,7 @@
     "slug": "frontend_superapp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/jb-small-logo-resize.png",
+    "icon": "./assets/adaptive-icon-new.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "platforms": [
@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/logo-light.png",
+      "image": "./assets/jb-small-logo-resize.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -32,7 +32,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/jb-small-logo-resize.png",
+        "foregroundImage": "./assets/logo-light.png",
         "backgroundImage":"./assets/sso-bg-splash.png",
         "backgroundColor": "#ffffff"
       },
