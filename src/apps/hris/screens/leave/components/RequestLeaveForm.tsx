@@ -91,6 +91,13 @@ const RequestLeaveForm: React.FC = () => {
     }
   }, [employees]);
 
+  useEffect(() => {
+    const days = calculateDays();
+    if (days > 1 && leaveDuration !== "Full Day") {
+      setLeaveDuration("Full Day");
+    }
+  }, [startDate, endDate]);
+
   const calculateDays = () => {
     const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
@@ -146,7 +153,7 @@ const RequestLeaveForm: React.FC = () => {
 
   const uploadAttachment = async (): Promise<number | null> => {
     if (!attachment || !user?.userId) {
-      console.log("No attachment or user ID");
+      //console.log("No attachment or user ID");
       return null;
     }
 
@@ -157,27 +164,20 @@ const RequestLeaveForm: React.FC = () => {
       if (!token) {
         throw new Error("No authentication token found");
       }
-
-      // console.log("Uploading:", attachment.name);
-      // console.log("File URI:", attachment.uri);
-      // console.log("File Type:", attachment.mimeType);
       const medicalClaimType = documentTypes.find(dt => dt.code === "MEDICAL_CLAIM");
       const docType = requiresMedicalCert && medicalClaimType
         ? medicalClaimType.code
         : "OTHERS";
 
       const uploadUrl = `${API_BASE_URL}/hr/employee/${user.userId}/documents/upload`;
-      // Create FormData with all required fields matching your backend
       const formData = new FormData();
 
-      // Add the file - Field name is 'document' not 'file'
       formData.append('document', {
         uri: attachment.uri,
         name: attachment.name,
         type: attachment.mimeType || 'application/pdf',
       } as any);
 
-      // Add required metadata fields
       formData.append('document_type', docType);
       formData.append('document_no', `LEAVE-${Date.now()}`);
       formData.append('issue_date', new Date().toISOString().split('T')[0]);
@@ -185,22 +185,15 @@ const RequestLeaveForm: React.FC = () => {
       formData.append('notes', `LEAVE-${leaveType}`);
       formData.append('tags', '["leave", "statutory", "verified"]');
 
-      //console.log("Sending file upload with metadata...");
-
-      // Upload using fetch
       const response = await fetch(uploadUrl, {
         method: 'POST',
         body: formData,
         headers: {
           'Authorization': `Bearer ${token}`,
-          // Don't set Content-Type - let fetch handle it for FormData
         },
       });
 
-      //console.log("Upload response status:", response.status);
-
       const responseText = await response.text();
-      //console.log("Upload response body:", responseText.substring(0, 300));
 
       if (response.status !== 200 && response.status !== 201) {
         let errorMessage = `Upload failed with status ${response.status}`;
@@ -211,21 +204,17 @@ const RequestLeaveForm: React.FC = () => {
         } catch {
           errorMessage = responseText.substring(0, 100);
         }
-
         throw new Error(errorMessage);
       }
 
       const responseData = JSON.parse(responseText);
-      //console.log("Upload response data:", responseData);
-
-      // Get document ID from response - based on your API it's document.id
       const documentId = responseData.data?.document?.id;
 
       if (!documentId) {
         throw new Error("No document ID returned from server");
       }
 
-      console.log("Upload successful. Document ID:", documentId);
+      //console.log("Upload successful. Document ID:", documentId);
       return documentId;
     } catch (error: any) {
       console.error("Upload error:", error.message);
@@ -246,7 +235,6 @@ const RequestLeaveForm: React.FC = () => {
   };
 
   const handleSubmit = async () => {
-    // Step 1: Validations
     if (!leaveType) {
       Alert.alert("Validation Error", "Please select a leave type");
       return;
@@ -271,16 +259,10 @@ const RequestLeaveForm: React.FC = () => {
     try {
       let documentId: number | null = null;
 
-      // Step 2: Upload attachment if exists
       if (attachment) {
         try {
-          //console.log("Uploading attachment...");
           documentId = await uploadAttachment();
-          //console.log("Document uploaded successfully. ID:", documentId);
         } catch (uploadError: any) {
-          //console.error("Upload failed:", uploadError.message);
-
-          // If medical cert required, stop here
           if (requiresMedicalCert) {
             Alert.alert(
               "Upload Failed",
@@ -290,7 +272,6 @@ const RequestLeaveForm: React.FC = () => {
             return;
           }
 
-          // Ask if want to continue without attachment
           const continueWithoutAttachment = await new Promise<boolean>(
             (resolve) => {
               Alert.alert(
@@ -316,12 +297,10 @@ const RequestLeaveForm: React.FC = () => {
           if (!continueWithoutAttachment) {
             return;
           }
-
           documentId = null;
         }
       }
 
-      // Step 3: Prepare leave application payload
       const selectedLeaveType = apiLeaveTypes.find((l) => l.name === leaveType);
 
       if (!selectedLeaveType) {
@@ -347,9 +326,6 @@ const RequestLeaveForm: React.FC = () => {
         payload.document_id = documentId;
       }
 
-      //console.log("Submitting leave application:", payload);
-
-      // Step 4: Submit leave application
       const token = useAuthStore.getState().token;
 
       if (!token) {
@@ -372,14 +348,10 @@ const RequestLeaveForm: React.FC = () => {
         throw new Error(data.message || "Leave submission failed");
       }
 
-      //console.log("Leave application submitted successfully");
-
-      // Step 5: Refresh leave list
       if (user?.userId) {
         await fetchLeaves(parseInt(user.userId, 10));
       }
 
-      // Step 6: Show success message and navigate
       const successMessage = documentId
         ? "Leave request with attachment submitted successfully!"
         : "Leave request submitted successfully!";
@@ -431,7 +403,6 @@ const RequestLeaveForm: React.FC = () => {
       </View>
 
       <ScrollView style={styles.formContainer}>
-        {/* Leave Type Dropdown */}
         <View style={styles.section}>
           <Text style={styles.label}>Leave Type *</Text>
           <TouchableOpacity
@@ -467,7 +438,6 @@ const RequestLeaveForm: React.FC = () => {
           )}
         </View>
 
-        {/* Start & End Date */}
         <View style={styles.rowContainer}>
           <View style={{ flex: 1 }}>
             <Text style={styles.label}>Start Date *</Text>
@@ -522,7 +492,6 @@ const RequestLeaveForm: React.FC = () => {
                       : new Date()
                   }
                   onChange={(event, selected) => {
-                    // On Android with display="calendar", dismiss event fires when user presses cancel
                     if (Platform.OS === "android" && event.type === "dismissed") {
                       setShowCalendar(false);
                       return;
@@ -538,7 +507,6 @@ const RequestLeaveForm: React.FC = () => {
                         setEndDate(selected);
                       }
 
-                      // Auto-close on Android after selection
                       if (Platform.OS === "android") {
                         setShowCalendar(false);
                       }
