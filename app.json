@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HRIS",
+    "name": "SuperApp",
     "slug": "frontend_superapp",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/jb-small-logo-resize.png",
+      "image": "./assets/logo-light.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -32,7 +32,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/sso-bg-splash.png",
+        "foregroundImage": "./assets/jb-small-logo-resize.png",
         "backgroundImage":"./assets/sso-bg-splash.png",
         "backgroundColor": "#ffffff"
       },
