@@ -207,7 +207,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       set({ notifications, unreadCount });
 
-      console.log('Notification marked as read successfully');
+      //console.log('Notification marked as read successfully');
     } catch (error: any) {
       console.error('Mark as read error:', error);
     }

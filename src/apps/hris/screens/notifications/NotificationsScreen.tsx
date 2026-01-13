@@ -22,6 +22,7 @@ const NotificationsScreen = () => {
   const [approvalDetails, setApprovalDetails] = useState<any>(null);
   const [loadingLeave, setLoadingLeave] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [markingAllAsRead, setMarkingAllAsRead] = useState(false);
   const { leaves, fetchLeaves,fetchLeaveById,fetchApprovalHistory,reviewLeaveApplication, loading: leaveLoading } = useLeaveStore(); 
   const[approvalDetailsCache,setApprovalDetailsCache]=useState<Map<number,any>>(new Map());
 
@@ -30,14 +31,15 @@ const NotificationsScreen = () => {
     loading, 
     error, 
     fetchNotifications, 
-    markAsRead 
+    markAsRead,
+    markAllAsRead,
+    unreadCount 
   } = useNotificationStore();
   
-  //const { leaves, fetchLeaves } = useLeaveStore();
   const { user } = useAuthStore();
   const { employee } = useProfileStore();
-  const userRoleId = employee?.systemAccess?.role_id; // Get role_id
-  //console.log('User role_id:', userRoleId);
+  const userRoleId = employee?.systemAccess?.role_id; 
+  
 
   const [inbox] = React.useState<Notification[]>([]);
 
@@ -50,7 +52,6 @@ const NotificationsScreen = () => {
 
   const loaddata = async () => {
     if(user?.userId){
-      //console.log('Loading notifications and leaves');
       await fetchNotifications(Number(user.userId));
       await fetchLeaves(Number(user.userId));
 
@@ -60,22 +61,19 @@ const NotificationsScreen = () => {
   };
 
   const fetchAllApprovalDetails = async () => {
-  const leaveNotifications = notifications.filter(
-    n => n.related_entity_type === 'leave' && n.related_entity_id != null
-  );
+    const leaveNotifications = notifications.filter(
+      n => n.related_entity_type === 'leave' && n.related_entity_id != null
+    );
 
-  //console.log(`Fetching approval details for ${leaveNotifications.length} leave notifications...`);
   const newCache = new Map<number, any>();
 
   for (const notification of leaveNotifications) {
-    // Add type guard to ensure related_entity_id is not undefined
     if (notification.related_entity_id === undefined) continue;
     
     try {
       const details = await fetchApprovalHistory(notification.related_entity_id);
       if (details) {
         newCache.set(notification.related_entity_id, details);
-        //console.log(`Cached approval details for leave ${notification.related_entity_id}`);
       }
     } catch (error) {
       console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`, error);
@@ -85,6 +83,43 @@ const NotificationsScreen = () => {
   setApprovalDetailsCache(newCache);
   console.log(`Cached ${newCache.size} approval details`);
 };
+
+const handleMarkAllAsRead = async () => {
+    if (!user?.userId) return;
+
+    const unreadNotifications = relevantNotifications.filter(n => !n.is_read);
+    
+    if (unreadNotifications.length === 0) {
+      Alert.alert('No Unread Notifications', 'All notifications are already marked as read.');
+      return;
+    }
+
+    Alert.alert(
+      'Mark All as Read',
+      `Are you sure you want to mark all ${unreadNotifications.length} notification${unreadNotifications.length > 1 ? 's' : ''} as read?`,
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Mark All',
+          onPress: async () => {
+            setMarkingAllAsRead(true);
+            try {
+              await markAllAsRead(Number(user.userId));
+              Alert.alert('Success', 'All notifications marked as read!');
+            } catch (error: any) {
+              console.error('Error marking all as read:', error);
+              Alert.alert('Error', error.message || 'Failed to mark all notifications as read.');
+            } finally {
+              setMarkingAllAsRead(false);
+            }
+          },
+        },
+      ]
+    );
+  };
 
   // Helper functions to determine notification type
   const isActionableNotification = (title: string): boolean => {
@@ -285,7 +320,6 @@ const NotificationsScreen = () => {
         const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
         setApprovalDetails(approvalHistory);
         
-        //console.log('Approval History:', approvalHistory);
       } catch (error) {
         console.error('Error fetching leave details:', error);
         setLeaveDetails(null);
@@ -295,7 +329,6 @@ const NotificationsScreen = () => {
       setLeaveDetails(null);
       setApprovalDetails(null);
     }
-    
     setLoadingLeave(false);
   };
 
@@ -483,7 +516,6 @@ const handleApprove = async () => {
               {
                 text: 'Submit',
                 onPress: async (comments? : string) => {
-                  // Submit with comment
                   await submitApproval(comments?.trim() || '');
                 }
               }
@@ -548,7 +580,6 @@ const handleReject = async () => {
     return;
   }
 
-  // CHANGED: First ask "Are you sure?"
   Alert.alert(
     'Reject Leave Request',
     'Are you sure you want to reject this leave request?',
@@ -682,8 +713,7 @@ const handleReject = async () => {
         subtitle: 'Your leave request has been approved by supervisor'
       };
     }
-    
-    // Default: return original title with no subtitle
+
     return {
       title: originalTitle,
       subtitle: ''
@@ -831,6 +861,17 @@ const handleReject = async () => {
 
         <Text style={styles.headerTitle}>Notifications</Text>
         <View style={styles.placeholder} />
+        <TouchableOpacity 
+          style={styles.markAllButton}
+          onPress={handleMarkAllAsRead}
+          disabled={markingAllAsRead}
+        >
+          {markingAllAsRead ? (
+            <ActivityIndicator size="small" color="#fff" />
+          ) : (
+            <Ionicons name="checkmark-done" size={24} color="#fff" />
+          )}
+        </TouchableOpacity>
       </View>
 
       <View style={styles.tabRow}>
@@ -1392,6 +1433,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#1E3A8A',
     flex: 1,
+  },
+  markAllButton: {
+    padding: 5,
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   closeIcon: {
     padding: 5,

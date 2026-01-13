@@ -110,65 +110,7 @@ const LeaveApproval: React.FC = () => {
         (a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
-    // const historyItems = subordinateLeaves
-    //   //.filter((n) => n.status_code === 'FULLY_APPROVED')
-    //   //   .filter((n) => {
-    //   //       // Include fully approved requests
-    //   //     const isCompleted = n.status_code === 'FULLY_APPROVED' || n.status_code === 'APPROVED'|| n.status_code==='REJECTED';
-    //   //       // Include notifications that user has acted on (marked as read)   
-    //   //      // AND were actionable (meaning user took action on them) 
-    //   //      //     const hasUserActed = n.is_read && isActionableNotification(n.title);
-    //   //      //   return isFullyApproved ||hasUserActed;
-    //   // // })
-    //   //   return isCompleted;
-    //   .filter((leave) => {
-    //   // Only completed leaves (approved/rejected)
-    //   return leave.status_code === 'FULLY_APPROVED' || leave.status_code === 'APPROVED' || leave.status_code === 'REJECTED';
-    // })
-    // .map((n) => ({
-    //   ...n,
-    //   status: determineStatus(n),
-    //   actionedAt: n.read_at || n.updated_at || n.created_at,
-    // }))
-    // .sort(
-    //   (a, b) =>
-    //     new Date(b.actionedAt || b.created_at).getTime() -
-    //     new Date(a.actionedAt || a.created_at).getTime()
-    // );
-    //.filter((n) => {
-    //   const isTerminal = 
-    //     n.status_code === 'FULLY_APPROVED' ||
-    //     n.status_code === 'APPROVED' ||
-    //     n.status_code === 'REJECTED';
-      
-    //   // Include if it's a terminal status (already acted upon)
-    //   if (isTerminal) {
-    //     return true;
-    //   }
-
-    //   // Include non-actionable notifications
-    //   if (!isActionableNotification(n.title)) {
-    //     return true;
-    //   }
-    //   // Include actionable notifications that have been read (acted upon)
-    //   // if (isActionableNotification(n.title) && n.is_read) {
-    //   //   return true;
-    //   // }
-    //   return false;
-    // })
-    // .map((n) => ({
-    //   ...n,
-    //   status: determineStatus(n),
-    //   actionedAt: n.read_at || n.updated_at || n.created_at,
-    // }))
-    // .sort(
-    //   (a, b) =>
-    //     new Date(b.actionedAt || b.created_at).getTime() -
-    //     new Date(a.actionedAt || a.created_at).getTime()
-    // );
-  //   setApprovalRequests(requests);
-  //   setHistory(historyItems);
-  // };
+    
 
   const historyItems = subordinateLeaves
       .filter((leave) => {

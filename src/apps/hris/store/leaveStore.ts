@@ -209,7 +209,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const token = useAuthStore.getState().token;
-      // console.log(` Fetching leaves for employee ${employeeId}...`);
       const response = await fetch(
         `${API_BASE_URL}/hr/leave-applications/employee/${employeeId}`,
         {
@@ -255,7 +254,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         attachment_url: item.attachment_url,
       }));
 
-      //console.log(` Fetched ${transformedLeaves.length} leaves`);
       set({ leaves: transformedLeaves, loading: false });
     } catch (error: any) {
       console.error('Fetch leaves error:', error);

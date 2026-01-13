@@ -12,6 +12,7 @@ import { useDirectoryStore } from "../../../store/directoryStores";
 import { useNavigation } from "@react-navigation/native";
 import { useRoute, RouteProp } from "@react-navigation/native";
 import { Leave } from "../../../store/leaveStore";
+import { calculateWorkingDaysAPI } from '../../../store/calculateWorkingDays';
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../../../shared/navigation/StackNavigator";
 
@@ -22,6 +23,8 @@ const RequestLeaveForm: React.FC = () => {
   const [showLeaveTypeDropdown, setLeaveTypeDropdown] = useState(false);
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
+  const [workingDays, setWorkingDays] = useState<number | null>(null);
+  const [calculatingDays, setCalculatingDays] = useState(false);
   const [reason, setReason] = useState("");
   const [address, setAddress] = useState("");
   const [showCalendar, setShowCalendar] = useState(false);
@@ -91,17 +94,55 @@ const RequestLeaveForm: React.FC = () => {
     }
   }, [employees]);
 
-  useEffect(() => {
-    const days = calculateDays();
-    if (days > 1 && leaveDuration !== "Full Day") {
-      setLeaveDuration("Full Day");
-    }
-  }, [startDate, endDate]);
+  // useEffect(() => {
+  //   const days = calculateDays();
+  //   if (days > 1 && leaveDuration !== "Full Day") {
+  //     setLeaveDuration("Full Day");
+  //   }
+  // }, [startDate, endDate]);
 
-  const calculateDays = () => {
-    const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-  };
+  // const calculateDays = () => {
+  //   const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
+  //   return Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  // };
+
+  useEffect(() => {
+    const fetchWorkingDays = async () => {
+
+      if (!employee?.employmentInfo?.state_id || !employee?.employmentInfo?.branch_id) {
+        console.log('Missing state_id or branch_id');
+        return;
+      }
+
+      setCalculatingDays(true);
+      try {
+        const startDateStr = startDate.toISOString().split("T")[0];
+        const endDateStr = endDate.toISOString().split("T")[0];
+
+        const response = await calculateWorkingDaysAPI({
+          startDate: startDateStr,
+          endDate: endDateStr,
+          state_id: employee.employmentInfo.state_id,
+          branch_id: employee.employmentInfo.branch_id,
+        });
+
+        setWorkingDays(response.data.workingDays);
+
+        if (response.data.workingDays > 1 && leaveDuration !== "Full Day") {
+          setLeaveDuration("Full Day");
+        }
+      } catch (error: any) {
+        console.error('Error calculating working days:', error);
+        setWorkingDays(null);
+      } finally {
+        setCalculatingDays(false);
+      }
+    };
+
+      if (employee?.employmentInfo?.state_id && employee?.employmentInfo?.branch_id) {
+      fetchWorkingDays();
+    }
+  }, [startDate, endDate, employee?.employmentInfo?.state_id, employee?.employmentInfo?.branch_id]);
 
   const pickDocument = async () => {
     try {
@@ -531,7 +572,7 @@ const RequestLeaveForm: React.FC = () => {
         )}
 
         {/* Total Days */}
-        <View style={styles.daysCard}>
+        {/* <View style={styles.daysCard}>
           <View style={styles.daysLeft}>
             <Text style={styles.daysLabel}>Total Days:</Text>
           </View>
@@ -539,32 +580,63 @@ const RequestLeaveForm: React.FC = () => {
           <View style={styles.daysRight}>
             <Text style={styles.daysValue}>{calculateDays()}</Text>
           </View>
+        </View> */}
+
+        <View style={styles.daysCard}>
+          <View style={styles.daysLeft}>
+            <Text style={styles.daysLabel}>
+              {calculatingDays ? "Calculating Days..." : "Working Days:"}
+            </Text>
+          </View>
+
+          <View style={styles.daysRight}>
+            {calculatingDays ? (
+              <ActivityIndicator size="small" color="#007AFF" />
+            ) : (
+              <Text style={styles.daysValue}>
+                {workingDays !== null ? workingDays : '-'}
+              </Text>
+            )}
+          </View>
         </View>
 
         {/* Leave Duration */}
         <View style={styles.section}>
           <Text style={styles.label}>Leave Duration *</Text>
           <View style={styles.durationRow}>
-            {["Full Day", "Half Day A.M", "Half Day P.M"].map((d) => (
-              <TouchableOpacity
-                key={d}
-                style={[
-                  styles.durationChip,
-                  leaveDuration === d && styles.durationChipSelected,
-                ]}
-                onPress={() => setLeaveDuration(d)}
-              >
-                <Text
+            {["Full Day", "Half Day A.M", "Half Day P.M"].map((d) => {
+              // Disable half day options if working days > 1
+              const isDisabled = workingDays !== null && workingDays > 1 && d !== "Full Day";
+              
+              return (
+                <TouchableOpacity
+                  key={d}
                   style={[
-                    styles.durationChipText,
-                    leaveDuration === d && styles.durationChipTextSelected,
+                    styles.durationChip,
+                    leaveDuration === d && styles.durationChipSelected,
+                    isDisabled && styles.durationChipDisabled, // Add disabled style
                   ]}
+                  onPress={() => {
+                    if (!isDisabled) {
+                      setLeaveDuration(d);
+                    }
+                  }}
+                  disabled={isDisabled}
                 >
-                  {d}
-                </Text>
-              </TouchableOpacity>
-            ))}
+                  <Text
+                    style={[
+                      styles.durationChipText,
+                      leaveDuration === d && styles.durationChipTextSelected,
+                      isDisabled && styles.durationChipTextDisabled, // Add disabled text style
+                    ]}
+                  >
+                    {d}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
+         
         </View>
 
         {/* Reason */}
@@ -765,6 +837,20 @@ const styles = StyleSheet.create({
     backgroundColor: "#f2f2f2",
     alignItems: "center",
   },
+  durationChipDisabled: {
+    backgroundColor: "#e0e0e0",
+    opacity: 0.5,
+  },
+  durationChipTextDisabled: {
+    color: "#999",
+  },
+  durationNote: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 8,
+    fontStyle: "italic",
+  },
+
   durationChipSelected: {
     backgroundColor: "#007AFF",
   },

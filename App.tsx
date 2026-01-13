@@ -135,7 +135,7 @@ export default function App() {
   // Log push token when it's available
   useEffect(() => {
     if (pushToken) {
-      console.log('Stored Push Token:', pushToken);
+      //console.log('Stored Push Token:', pushToken);
     }
   }, [pushToken]);
 
