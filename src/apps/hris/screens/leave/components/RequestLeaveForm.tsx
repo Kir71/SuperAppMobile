@@ -23,6 +23,14 @@ const RequestLeaveForm: React.FC = () => {
   const [showLeaveTypeDropdown, setLeaveTypeDropdown] = useState(false);
   const [startDate, setStartDate] = useState(new Date());
   const [endDate, setEndDate] = useState(new Date());
+
+  const formatDateToDDMMYYYY = (date: Date): string => {
+    const day = date.getDate().toString().padStart(2, '0');
+    const month = (date.getMonth() + 1).toString().padStart(2, '0');
+    const year = date.getFullYear();
+    return `${day}/${month}/${year}`;
+  };
+
   const [workingDays, setWorkingDays] = useState<number | null>(null);
   const [calculatingDays, setCalculatingDays] = useState(false);
   const [reason, setReason] = useState("");
@@ -491,7 +499,7 @@ const RequestLeaveForm: React.FC = () => {
             >
               <Ionicons name="calendar-outline" size={20} color="#007AFF" />
               <Text style={styles.dateText}>
-                {startDate.toLocaleDateString()}
+                {formatDateToDDMMYYYY(startDate)}
               </Text>
             </TouchableOpacity>
           </View>
@@ -509,7 +517,7 @@ const RequestLeaveForm: React.FC = () => {
             >
               <Ionicons name="calendar-outline" size={20} color="#007AFF" />
               <Text style={styles.dateText}>
-                {endDate.toLocaleDateString()}
+                {formatDateToDDMMYYYY(endDate)}
               </Text>
             </TouchableOpacity>
           </View>

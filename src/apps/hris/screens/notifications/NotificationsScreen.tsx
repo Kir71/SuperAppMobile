@@ -261,19 +261,16 @@ const handleMarkAllAsRead = async () => {
         if (isOwnLeave) {
             return true;
         }
-
         // Non-leave notifications 
         if (!isLeave) {
             return true;
         }
-
         //  HR (role_id = 4)
         if (isHR) {
             // Show actionable PENDING_HR only
             if (notification.status_code === 'PENDING_HR') {
                 return true;
             }
-
             // Hide notifications already acted on / terminal
             if (isTerminalStatus) {
                 return false;
@@ -282,18 +279,32 @@ const handleMarkAllAsRead = async () => {
         }
 
         //RULE 4: Supervisor (role_id = 1,3,5)
+    //     if (isSV) {
+    //         // Hide if status is PENDING_HR or terminal
+    //         if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
+    //             return false;
+    //         }
+
+    //         // Show actionable notifications that supervisor can still act on
+    //         const shouldShow = isActionableNotification(notification.title);
+    //         return shouldShow;
+    //     }
+
+    //     //  Everyone else  hide
+    //     return false;
+    // });
+    // For Supervisor (role_id = 1,3,5)
         if (isSV) {
-            // Hide if status is PENDING_HR or terminal
-            if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
+            // Hide only PENDING_HR (not supervisor's responsibility anymore)
+            if (notification.status_code === 'PENDING_HR') {
                 return false;
             }
 
-            // Show actionable notifications that supervisor can still act on
-            const shouldShow = isActionableNotification(notification.title);
-            return shouldShow;
+            // Show everything else (including terminal statuses for history)
+            return true;
         }
 
-        //  Everyone else  hide
+        // Default: hide for other roles
         return false;
     });
 

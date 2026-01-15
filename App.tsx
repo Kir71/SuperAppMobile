@@ -60,6 +60,7 @@ export default function App() {
   } = usePermissionStore();
 
   const [showPermissionScreen, setShowPermissionScreen] = useState(false);
+  const [isCheckingPermissions, setIsCheckingPermissions] = useState(true);
   // const notificationListener = useRef<any>();
   // const responseListener = useRef<any>();
   const notificationListener = useRef<Notifications.Subscription | null>(null);
@@ -93,15 +94,14 @@ export default function App() {
 
     // Notification listeners
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
-      console.log('Notification Received:', notification);
+      //console.log('Notification Received:', notification);
       // You can handle the notification here (e.g., show custom UI)
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      console.log(' Notification Tapped:', response);
-      // Handle notification tap (e.g., navigate to specific screen)
+      //console.log(' Notification Tapped:', response);
       const data = response.notification.request.content.data;
-      console.log('Notification Data:', data);
+      //console.log('Notification Data:', data);
     });
 
     // Handle app state changes

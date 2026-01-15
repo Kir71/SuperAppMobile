@@ -83,15 +83,27 @@ const LeaveApproval: React.FC = () => {
       }
       
       // Supervisor (role_id = 1, 3, 5)
-      if (isSV) {
-        // Hide if status is PENDING_HR or terminal
-        if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
+    //   if (isSV) {
+    //     // Hide if status is PENDING_HR or terminal
+    //     if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
+    //       return false;
+    //     }
+    //     // Show actionable notifications that supervisor can still act on
+    //     return isActionableNotification(notification.title);
+    //   }
+    //   //Everyone else - hide
+    //   return false;
+    // });
+    if (isSV) {
+        // Hide PENDING_HR (not supervisor's turn anymore)
+        if (notification.status_code === 'PENDING_HR') {
           return false;
         }
-        // Show actionable notifications that supervisor can still act on
-        return isActionableNotification(notification.title);
+        // Show actionable notifications AND terminal statuses
+        return true; // CHANGED: Show all non-PENDING_HR notifications
       }
-      //Everyone else - hide
+      
+      // Everyone else - hide
       return false;
     });
     
@@ -100,11 +112,21 @@ const LeaveApproval: React.FC = () => {
 
 
   const filterNotifications = () => {
+    // const requests = relevantNotifications
+    //   .filter((n) => isActionableNotification(n.title) && !n.is_read)
+    //   .map((n) => ({ 
+    //     ...n, 
+    //     status: n.is_read ? 'approved' as const : 'pending' as const 
+    //   }))
+    //   .sort(
+    //     (a, b) =>
+    //       new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    //   );
     const requests = relevantNotifications
-      .filter((n) => isActionableNotification(n.title) && !n.is_read)
+      .filter((n) => isActionableNotification(n.title)) // REMOVED: && !n.is_read
       .map((n) => ({ 
         ...n, 
-        status: n.is_read ? 'approved' as const : 'pending' as const 
+        status: 'pending' as const // Always mark as pending in requests tab
       }))
       .sort(
         (a, b) =>
@@ -310,10 +332,12 @@ const LeaveApproval: React.FC = () => {
       
       setModalVisible(false);
       setSelectedLeave(null);
+      setSelectedNotification(null);
       
       if (user?.userId) {
         await fetchNotifications(Number(user.userId));
         await fetchLeaves(Number(user.userId));
+        await fetchSubordinateLeaves(Number(user.userId));
       }
     } catch (error: any) {
       console.error('Error approving leave:', error);
@@ -375,7 +399,7 @@ const handleReject = async () => {
   );
 
   // Helper function to submit rejection
-  const submitRejection = async (comments: string) => {
+   const submitRejection = async (comments: string) => {
     setActionLoading(true);
       try {
         let leave = selectedLeave;
@@ -405,10 +429,12 @@ const handleReject = async () => {
         
         setModalVisible(false);
         setSelectedLeave(null);
+        setSelectedNotification(null);
         
         if (user?.userId) {
           await fetchNotifications(Number(user.userId));
           await fetchLeaves(Number(user.userId));
+          await fetchSubordinateLeaves(Number(user.userId));
         }
       } catch (error: any) {
         console.error('Error rejecting leave:', error);
@@ -625,48 +651,66 @@ const handleReject = async () => {
 
                         {/* Quick Action Buttons for pending notifications */}
                         {isPending && (
-                          <View style={styles.quickActionButtons}>
-                            <TouchableOpacity
-                              style={[styles.quickButton, styles.quickApproveButton]}
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                setSelectedNotification(notification);
-                                setSelectedLeave(leaves.find(leave => leave.id === notification.related_entity_id) || null);
+                        <View style={styles.quickActionButtons}>
+                          <TouchableOpacity
+                            style={[styles.quickButton, styles.quickApproveButton]}
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) || 
+                                              subordinateLeaves.find(leave => leave.id === notification.related_entity_id) || 
+                                              null;
+                              
+                              // Set state first
+                              setSelectedNotification(notification);
+                              setSelectedLeave(leaveData);
+                              
+                              // Use setTimeout to ensure state is set before calling handler
+                              setTimeout(() => {
                                 handleApprove();
-                              }}
-                              disabled={actionLoading}
-                            >
-                              {actionLoading ? (
-                                <ActivityIndicator size="small" color="#fff" />
-                              ) : (
-                                <>
-                                  <Ionicons name="checkmark" size={18} color="#fff" />
-                                  <Text style={styles.quickButtonText}>Approve</Text>
-                                </>
-                              )}
-                            </TouchableOpacity>
-                            
-                            <TouchableOpacity
-                              style={[styles.quickButton, styles.quickRejectButton]}
-                              onPress={(e) => {
-                                e.stopPropagation();
-                                setSelectedNotification(notification);
-                                setSelectedLeave(leaves.find(leave => leave.id === notification.related_entity_id) || null);
+                              }, 0);
+                            }}
+                            disabled={actionLoading}
+                          >
+                            {actionLoading ? (
+                              <ActivityIndicator size="small" color="#fff" />
+                            ) : (
+                              <>
+                                <Ionicons name="checkmark" size={18} color="#fff" />
+                                <Text style={styles.quickButtonText}>Approve</Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
+                          
+                          <TouchableOpacity
+                            style={[styles.quickButton, styles.quickRejectButton]}
+                            onPress={(e) => {
+                              e.stopPropagation();
+                              const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) || 
+                                              subordinateLeaves.find(leave => leave.id === notification.related_entity_id) || 
+                                              null;
+                              
+                              // Set state first
+                              setSelectedNotification(notification);
+                              setSelectedLeave(leaveData);
+                              
+                              // Use setTimeout to ensure state is set before calling handler
+                              setTimeout(() => {
                                 handleReject();
-                              }}
-                              disabled={actionLoading}
-                            >
-                              {actionLoading ? (
-                                <ActivityIndicator size="small" color="#fff" />
-                              ) : (
-                                <>
-                                  <Ionicons name="close" size={18} color="#fff" />
-                                  <Text style={styles.quickButtonText}>Reject</Text>
-                                </>
-                              )}
-                            </TouchableOpacity>
-                          </View>
-                        )}
+                              }, 0);
+                            }}
+                            disabled={actionLoading}
+                          >
+                            {actionLoading ? (
+                              <ActivityIndicator size="small" color="#fff" />
+                            ) : (
+                              <>
+                                <Ionicons name="close" size={18} color="#fff" />
+                                <Text style={styles.quickButtonText}>Reject</Text>
+                              </>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      )}
                       </View>
 
                       <Ionicons name="chevron-forward" size={20} color="#ccc" style={styles.chevronIcon} />

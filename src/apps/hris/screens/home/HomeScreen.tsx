@@ -13,6 +13,7 @@ import AnnouncementsCarousel from '../../../../shared/components/ui/Announcement
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
 import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
 
 
 type HomeNavigationProp = CompositeNavigationProp<
@@ -25,15 +26,65 @@ export default function HomePage() {
   const { logout, user } = useAuthStore();
   const { employee, fetchProfile } = useProfileStore();
 
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  //const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [showSkeleton, setShowSkeleton] = useState(true);
   // Get role_id from employee.systemAccess
   const roleId = employee?.systemAccess?.role_id;
 
   // Check if user can approve leaves 
   const canApproveLeaves = roleId === 1 || roleId === 4 || roleId === 2 || roleId === 5;
 
-  useEffect(() => {
-    fetchProfile();
+   useEffect(() => {
+    loadData();
   }, []);
+
+  const loadData = async () => {
+    const startTime = Date.now();
+    
+    // Fetch profile data
+    await fetchProfile();
+    
+    // Calculate how long the fetch took
+    const elapsed = Date.now() - startTime;
+    
+    // If fetch was faster than 1000ms, wait for remaining time
+    // This ensures skeleton shows for at least 1 second
+    const minDisplayTime = 1000; // 1 second minimum
+    if (elapsed < minDisplayTime) {
+      await new Promise(resolve => setTimeout(resolve, minDisplayTime - elapsed));
+    }
+    
+    // Hide skeleton
+    setShowSkeleton(false);
+  };
+
+  useEffect(() => {
+    if (!showSkeleton && employee) {
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 500,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [showSkeleton, employee]);
+
+  // useEffect(() => {
+  //   loadInitialData();
+  // }, []);
+
+  // const loadInitialData = async () => {
+  //   setIsInitialLoading(true);
+  //   try {
+  //     await fetchProfile();
+  //     // Add minimum loading time for smooth transition (optional)
+  //     await new Promise(resolve => setTimeout(resolve, 800));
+  //   } catch (error) {
+  //     console.error('Error loading home data:', error);
+  //   } finally {
+  //     setIsInitialLoading(false);
+  //   }
+  // };
 
   const handleLogout = () => {
     Alert.alert(
@@ -115,6 +166,37 @@ export default function HomePage() {
     navigation.navigate('LeaveApproval');
   };
 
+   // Show skeleton while loading
+  // if (isInitialLoading) {
+  //   return (
+  //     <SafeAreaView style={styles.container} edges={['top']}>
+  //       {/* Header */}
+  //       <View style={styles.header}>
+  //         <Text style={styles.headerTitle}>HRIS</Text>
+  //         <TouchableOpacity onPress={handleLogout}>
+  //           <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
+  //         </TouchableOpacity>
+  //       </View>
+  //       {/* Skeleton Content */}
+  //       <HomeSkeleton />
+  //     </SafeAreaView>
+  //   );
+  // }
+
+  if (showSkeleton || !employee) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>HRIS</Text>
+          <TouchableOpacity onPress={handleLogout}>
+            <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+        <HomeSkeleton />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
@@ -126,6 +208,7 @@ export default function HomePage() {
       </View>
 
       {/* Content Area */}
+      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
       <ScrollView style={styles.content}>
         {/* Welcome Text */}
         <View style={styles.welcomeRow}>
@@ -148,14 +231,11 @@ export default function HomePage() {
                 </View>
               )}
             </TouchableOpacity>
-
         </View>
         <Text style={styles.subtitle}>Here what can you do today!</Text>
 
         {/* 3 Cards in One Row */}
         <View style={styles.cardRow}>
-          
-          {/* Card 1 */}
           <TouchableOpacity style={styles.card} onPress={handleRequestLeave}>
             <View style={styles.iconCircle}>
               <Image
@@ -178,7 +258,6 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Balance</Text>
           </TouchableOpacity>
 
-        {/* Card 3 */}
           <TouchableOpacity style={styles.card} onPress={handleLeaveStatus}>
             <View style={styles.iconCircle}>
               <Image
@@ -189,12 +268,9 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Leave</Text>
             <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
-
         </View>
 
         <View style={styles.cardRow}>
-          
-          {/* Card 1 */}
           <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
             <View style={styles.iconCircle}>
               <Image
@@ -206,7 +282,6 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
-          {/* Card 2 */}
           <TouchableOpacity style={styles.card} onPress={handleDirectory}>
             <View style={styles.iconCircle}>
               <Image
@@ -218,7 +293,6 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Directory</Text>
           </TouchableOpacity>
 
-          {/* Card 3 */}
           <TouchableOpacity style={styles.card} onPress={openMoreModal}>
             <View style={styles.iconCircle}>
               <Ionicons
@@ -230,7 +304,6 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>View</Text>
             <Text style={styles.cardTitle}>More</Text>
           </TouchableOpacity>
-
         </View>
 
         {/* Additional Content Area */}
@@ -240,14 +313,11 @@ export default function HomePage() {
         <View>
           <UpcomingEvents />
         </View>
-
       </ScrollView>
+      </Animated.View>
 
     <Modal transparent visible={showMoreModal} animationType="none">
-      {/* Overlay */}
       <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={closeMoreModal} />
-
-        {/* Sliding Box */}
         <Animated.View
           style={[
             styles.bottomSheet,
@@ -266,7 +336,6 @@ export default function HomePage() {
         <Text style={styles.sheetTitle}>More Options</Text>
 
           <View style={styles.cardRow}>
-            {/* Card 4 */}
             <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleCalendar(); 
               }} >
               <View style={styles.iconCircle}>
@@ -317,7 +386,6 @@ export default function HomePage() {
             </TouchableOpacity>
           </View>
 
-          
         </Animated.View>
       </Modal>
     </SafeAreaView>
