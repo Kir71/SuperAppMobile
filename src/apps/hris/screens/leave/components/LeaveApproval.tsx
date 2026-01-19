@@ -99,6 +99,9 @@ const LeaveApproval: React.FC = () => {
         if (notification.status_code === 'PENDING_HR') {
           return false;
         }
+        if (isTerminalStatus) {
+          return false;
+        }
         // Show actionable notifications AND terminal statuses
         return true; // CHANGED: Show all non-PENDING_HR notifications
       }

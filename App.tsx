@@ -1,7 +1,8 @@
 import React, { useEffect,useState, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppState, AppStateStatus } from 'react-native';
+import { AppState, AppStateStatus, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import Constants from 'expo-constants';
 import StackNavigator from './src/shared/navigation/StackNavigator';
 import { useAuthStore } from './src/apps/hris/store/authstores';
 import * as Notifications from 'expo-notifications';
@@ -43,7 +44,6 @@ async function sendPushNotification(expoPushToken: string) {
   });
 }
 
-
 export default function App() {
   const { 
     loadToken, 
@@ -61,10 +61,9 @@ export default function App() {
 
   const [showPermissionScreen, setShowPermissionScreen] = useState(false);
   const [isCheckingPermissions, setIsCheckingPermissions] = useState(true);
-  // const notificationListener = useRef<any>();
-  // const responseListener = useRef<any>();
   const notificationListener = useRef<Notifications.Subscription | null>(null);
   const responseListener = useRef<Notifications.Subscription | null>(null);
+  const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
 
   useEffect(() => {
     // Initialize permissions
@@ -74,12 +73,23 @@ export default function App() {
       // Setup notification channel for Android
       await setupNotificationChannel();
 
+      // Skip permission check for iOS simulator
+      if (isIOSSimulator) {
+        console.log('iOS Simulator detected - skipping permission check');
+        // Auto-grant mock permissions for iOS simulator
+        await setPermissions('ios-simulator-mock-token', null);
+        setShowPermissionScreen(false);
+        setIsCheckingPermissions(false);
+        return;
+      }
+
       // Check if permissions are already granted
       const status = await checkPermissionsStatus();
       
       if (!status.notifications || !status.location) {
         setShowPermissionScreen(true);
       }
+      setIsCheckingPermissions(false);
     };
 
     initPermissions();
@@ -136,11 +146,22 @@ export default function App() {
   useEffect(() => {
     if (pushToken) {
       //console.log('Stored Push Token:', pushToken);
+      if (isIOSSimulator) {
+        console.log('Note: This is a mock token for iOS Simulator');
+      }
     }
   }, [pushToken]);
 
   const handlePermissionsGranted = async () => {
     try {
+
+      // Skip actual permission requests for iOS simulator
+      if (isIOSSimulator) {
+        console.log('iOS Simulator - using mock permissions');
+        await setPermissions('ios-simulator-mock-token', null);
+        setShowPermissionScreen(false);
+        return;
+      }
       // Request notifications
       const token = await registerForPushNotificationsAsync();
       
@@ -153,6 +174,10 @@ export default function App() {
       }
     } catch (error) {
       console.error('Error granting permissions:', error);
+
+      // Fallback: still allow to proceed even if permissions fail
+      await setPermissions('fallback-token', null);
+      setShowPermissionScreen(false);
     }
   };
 

@@ -9,6 +9,7 @@ import { useNotificationStore, Notification } from '../../store/notificationStor
 import { useAuthStore } from '../../store/authstores';
 import { useLeaveStore, Leave } from '../../store/leaveStore';
 import { useProfileStore } from '../../store/profileStores';
+import prompt from 'react-native-prompt-android';
 
 type NotificationsNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Notifications'>;
 
@@ -421,7 +422,7 @@ const handleMarkAllAsRead = async () => {
         text: actionText,
         style: action === 'rejected' ? 'destructive' : 'default',
         onPress: () => {
-          Alert.prompt(
+          prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
@@ -441,9 +442,12 @@ const handleMarkAllAsRead = async () => {
                 }
               }
             ],
-            'plain-text',
-            '',
-            'default'
+            {
+              type: 'plain-text',
+              cancelable: true,
+              defaultValue: '',
+              placeholder: 'Enter your comment here...'
+            }
           );
         },
       },
@@ -512,7 +516,7 @@ const handleApprove = async () => {
         text: 'Approve',
         onPress: () => {
           //  After confirming, ask for optional comment
-          Alert.prompt(
+          prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
@@ -531,9 +535,12 @@ const handleApprove = async () => {
                 }
               }
             ],
-            'plain-text',
-            '',
-            'default'
+            {
+              type: 'plain-text',
+              cancelable: true,
+              defaultValue: '',
+              placeholder: 'Enter your comment here...'
+            }
           );
         },
       },
@@ -604,7 +611,7 @@ const handleReject = async () => {
         style: 'destructive',
         onPress: () => {
           //  NEW: After confirming, ask for optional comment
-          Alert.prompt(
+          prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
@@ -624,9 +631,12 @@ const handleReject = async () => {
                 }
               }
             ],
-            'plain-text',
-            '',
-            'default'
+            {
+              type: 'plain-text',
+              cancelable: true,
+              defaultValue: '',
+              placeholder: 'Enter your comment here...'
+            }
           );
         },
       },

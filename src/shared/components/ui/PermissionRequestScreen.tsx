@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator,Dimensions,Image,Alert,Clipboard} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator,Dimensions,Image,Alert,Clipboard,Platform} from 'react-native';
 import { usePermissionStore } from '../../../apps/hris/store/permissionStore';
+import Constants from 'expo-constants';
 
 const { width } = Dimensions.get('window');
 
@@ -11,6 +12,9 @@ interface Props {
 export default function PermissionRequestScreen({ onPermissionsGranted }: Props) {
   const [loading, setLoading] = useState(false);
   const { pushToken } = usePermissionStore();
+
+  // Check if running on iOS simulator
+  const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
 
   const handleContinue = async () => {
     setLoading(true);
