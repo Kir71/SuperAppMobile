@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from "../../../../../shared/navigation/StackNavigator";
 import { useProfileStore } from '../../../store/profileStores';
+import { useLeaveApprovalNavigation } from '../../../../../shared/hooks/useLeaveApprovalNavigation';
+
 
 interface ExtendedNotification extends Notification {
   status?: 'pending' | 'approved' | 'rejected';
@@ -177,17 +179,7 @@ const LeaveApproval: React.FC = () => {
     setHistory(historyItems);
   };
 
-  useEffect(() => {
-    if (employeeId) {
-      loadNotifications();
-      fetchLeaves(employeeId); // Fetch all leaves when component mounts
-      fetchSubordinateLeaves(employeeId);
-    }
-  }, [employeeId]);
 
-  useEffect(() => {
-    filterNotifications();
-  }, [relevantNotifications,subordinateLeaves]);
 
   const loadNotifications = async () => {
     if (employeeId) {
@@ -450,6 +442,28 @@ const handleReject = async () => {
       }
     };
   };
+
+  useLeaveApprovalNavigation({
+    relevantNotifications,
+    subordinateLeaves,
+    handleCardPress,
+    setSelectedNotification,
+    setSelectedLeave,
+    setModalVisible,
+  });
+
+
+  useEffect(() => {
+    if (employeeId) {
+      loadNotifications();
+      fetchLeaves(employeeId); // Fetch all leaves when component mounts
+      fetchSubordinateLeaves(employeeId);
+    }
+  }, [employeeId]);
+
+  useEffect(() => {
+    filterNotifications();
+  }, [relevantNotifications,subordinateLeaves]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);

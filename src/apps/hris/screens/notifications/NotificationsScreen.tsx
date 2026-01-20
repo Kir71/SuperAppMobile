@@ -688,6 +688,28 @@ const handleReject = async () => {
   };
 };
 
+const handleRefer = () => {
+  if (!selectedItem || !selectedItem.related_entity_id) {
+    Alert.alert('Error', 'Cannot navigate to leave approval');
+    return;
+  }
+
+  // Close the modal
+  setModalVisible(false);
+
+  // Navigate to LeaveApproval in the root stack
+  const parentNav = navigation.getParent();
+  
+  if (parentNav) {
+    // @ts-ignore
+    parentNav.navigate('LeaveApproval', {
+      notificationId: selectedItem.id,
+      leaveId: selectedItem.related_entity_id,
+    });
+  }
+};
+
+
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -1159,6 +1181,16 @@ const handleReject = async () => {
                   </TouchableOpacity>
                 </View>
               )}
+              {/* NEW: REFER Button */}
+              {!loadingLeave && isActionableNotification(selectedItem.title) && (
+                <TouchableOpacity
+                  style={styles.referButton}
+                  onPress={handleRefer}
+                >
+                  <Ionicons name="arrow-forward-circle" size={20} color="#1E3A8A" />
+                  <Text style={styles.referButtonText}>View in Leave Approvals</Text>
+                </TouchableOpacity>
+              )}
 
               <TouchableOpacity
                 style={styles.modalCloseButton}
@@ -1202,6 +1234,23 @@ const styles = StyleSheet.create({
   backButton: {
     padding: 5,
     width: 40,
+  },
+  referButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 10,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: '#1E3A8A',
+    marginBottom: 12,
+    gap: 8,
+  },
+  referButtonText: {
+    color: '#1E3A8A',
+    fontSize: 16,
+    fontWeight: '600',
   },
   placeholder: {
     width: 40,

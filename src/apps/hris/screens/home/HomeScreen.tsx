@@ -192,7 +192,9 @@ export default function HomePage() {
             <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
           </TouchableOpacity>
         </View>
-        <HomeSkeleton />
+         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+          <HomeSkeleton />
+        </ScrollView>
       </SafeAreaView>
     );
   }
@@ -394,8 +396,9 @@ export default function HomePage() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    //flex: 1,
     backgroundColor: "#F0F4F8", 
+    minHeight: '100%',
   },
   // Header styles
   header: {

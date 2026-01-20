@@ -18,7 +18,10 @@ export type RootStackParamList = {
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
   RequestLeaveForm: undefined;
-  LeaveApproval: undefined;
+  LeaveApproval: {
+    notificationId?: number;
+    leaveId?: number;
+  } | undefined; 
   UpcomingEventsListExtend: {
     birthdays: BirthdayPerson[];
     anniversaries: AnniversaryPerson[];
