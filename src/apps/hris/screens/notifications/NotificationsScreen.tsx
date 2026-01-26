@@ -245,7 +245,6 @@ const handleMarkAllAsRead = async () => {
     const isSV = userRoleId === 1 || userRoleId === 3 || userRoleId === 5;
 
     const filtered = notifications.filter(notification => {
-        // const isLeave = notification.related_entity_type === 'leave';
         const isLeave = notification.related_entity_type === 'leave' || 
                        notification.related_entity_type === 'leave_applications';
 
@@ -285,31 +284,25 @@ const handleMarkAllAsRead = async () => {
     //         if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
     //             return false;
     //         }
-
     //         // Show actionable notifications that supervisor can still act on
     //         const shouldShow = isActionableNotification(notification.title);
     //         return shouldShow;
     //     }
-
     //     //  Everyone else  hide
     //     return false;
     // });
     // For Supervisor (role_id = 1,3,5)
         if (isSV) {
             // Hide only PENDING_HR (not supervisor's responsibility anymore)
-            if (notification.status_code === 'PENDING_HR') {
+            if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED') {
                 return false;
             }
-
             // Show everything else (including terminal statuses for history)
             return true;
         }
-
         // Default: hide for other roles
         return false;
     });
-
-    //console.log(`[Filter Result] Showing ${filtered.length} of ${notifications.length} notifications`);
     return filtered;
 }, [notifications, leaves, user?.userId, userRoleId,approvalDetailsCache]);
 
@@ -693,10 +686,8 @@ const handleRefer = () => {
     Alert.alert('Error', 'Cannot navigate to leave approval');
     return;
   }
-
   // Close the modal
   setModalVisible(false);
-
   // Navigate to LeaveApproval in the root stack
   const parentNav = navigation.getParent();
   
@@ -960,7 +951,7 @@ const handleRefer = () => {
       <FlatList
         data={selectedTab === 'notifications' ? relevantNotifications : inbox}
         renderItem={renderItem}
-        keyExtractor={(item) => item.id.toString()}
+        keyExtractor={(item) => `${item.id}-${item.is_read}-${item.status_code}`} 
         contentContainerStyle={styles.listContainer}
         ListEmptyComponent={renderEmptyState}
         showsVerticalScrollIndicator={false}

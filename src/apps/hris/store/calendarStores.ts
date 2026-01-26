@@ -7,9 +7,17 @@ export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 interface Holiday {
   id: number;
   holiday_date: string;
+  holiday_year: string;
+  holiday_day_of_week: number;
+  holiday_day_name: string;
   holiday_name: string;
+  holiday_type_id: number;
   holiday_type_code: string;
+  holiday_type_description: string;
   description: string;
+  country_id: number;
+  country_name: string;
+  scope: string;
   state_name: string | null;
 }
 

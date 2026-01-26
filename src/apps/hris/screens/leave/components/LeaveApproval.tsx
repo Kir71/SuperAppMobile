@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from "../../../../../shared/navigation/StackNavigator";
 import { useProfileStore } from '../../../store/profileStores';
 import { useLeaveApprovalNavigation } from '../../../../../shared/hooks/useLeaveApprovalNavigation';
+import prompt from 'react-native-prompt-android';
 
 
 interface ExtendedNotification extends Notification {
@@ -269,7 +270,7 @@ const LeaveApproval: React.FC = () => {
         text: 'Approve',
         onPress: () => {
           // After confirming, ask for optional comment
-          Alert.prompt(
+          prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
@@ -287,9 +288,12 @@ const LeaveApproval: React.FC = () => {
                 }
               }
             ],
-            'plain-text',
-            '',
-            'default'
+            {
+              type: 'plain-text',
+              cancelable: true,
+              defaultValue: '',
+              placeholder: 'Enter your comment here...'
+            }
           );
         },
       },
@@ -366,7 +370,7 @@ const handleReject = async () => {
         style: 'destructive',
         onPress: () => {
           // After confirming, ask for optional comment
-          Alert.prompt(
+          prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
@@ -384,9 +388,12 @@ const handleReject = async () => {
                 }
               }
             ],
-            'plain-text',
-            '',
-            'default'
+            {
+              type: 'plain-text',
+              cancelable: true,
+              defaultValue: '',
+              placeholder: 'Enter your comment here...'
+            }
           );
         },
       },

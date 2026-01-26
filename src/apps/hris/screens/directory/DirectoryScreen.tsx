@@ -82,10 +82,10 @@ const DirectoryScreen = () => {
               <Ionicons name="mail-outline" size={16} color="#666" />
               <Text style={styles.contactText}>{item.email}</Text>
             </View>
-            <View style={styles.contactRow}>
+            {/* <View style={styles.contactRow}>
               <Ionicons name="person-outline" size={16} color="#666" />
               <Text style={styles.contactText}>{item.manager_name}</Text>
-            </View>
+            </View> */}
           </View>
         </View>
       </View>

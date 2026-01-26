@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, Animated, Dimensions, Text, Image } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
 
@@ -135,7 +135,11 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
               },
             ]}
           >
-            <Text style={styles.logoText}>JB</Text>
+            <Image
+              source={require('../../../../assets/jb-small-logo-resize.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
           </Animated.View>
 
           {/* Orbit 1 - Blue Dot */}
@@ -215,7 +219,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: '#1E3A8A',
+    backgroundColor: 'transparent',  // CHANGED: transparent for PNG logo
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#1E3A8A',
@@ -227,6 +231,10 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 10,
     zIndex: 2,
+  },
+  logoImage: {  // NEW STYLE
+    width: 70,
+    height: 70,
   },
   logoText: {
     fontSize: 40,

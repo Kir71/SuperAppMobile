@@ -415,8 +415,7 @@ const RequestLeaveForm: React.FC = () => {
         },
       ]);
     } catch (error: any) {
-      console.error("Submission error:", error.message);
-
+      //console.error("Submission error:", error.message);
       Alert.alert(
         "Submission Failed",
         error.message || "Failed to submit leave request. Please try again."

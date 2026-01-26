@@ -441,8 +441,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
     }
   },
 
-
-
   submitLeave: async (payload: LeaveFormPayload) => {
     set({ submitting: true, error: null });
     try {
@@ -468,7 +466,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       const data = await response.json();
  
-
       if (!response.ok) {
         throw {
           message: data.message || 'Leave submission failed',
@@ -477,11 +474,9 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       }
 
       set({ submitting: false });
-      
       // Refresh leave list after successful submission
       const employeeId = data.data?.employee_id;
       if (employeeId) {
-  
         await get().fetchLeaves(employeeId);
       }
 
@@ -495,6 +490,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       throw error;
     }
   },
+
   reviewLeaveApplication: async (leaveId: number, payload: LeaveReviewPayload) => {
     set({ submitting: true, error: null });
     try {

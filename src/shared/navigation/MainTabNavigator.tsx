@@ -200,7 +200,7 @@ const MainTabNavigator = () => {
             shadowRadius: 10,
           },
           tabBarLabelStyle: {
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: '600',
             marginTop: 4,
           },

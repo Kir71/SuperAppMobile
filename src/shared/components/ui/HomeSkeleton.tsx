@@ -7,7 +7,7 @@ const cardWidth = (width - 60) / 3; // 3 cards with gaps
 
 const HomeSkeleton = () => {
   return (
-    <SkeletonPlaceholder borderRadius={12}>
+    <SkeletonPlaceholder borderRadius={12} backgroundColor="#E1E9EE" highlightColor="#F0F4F8" >
       <View style={styles.container}>
         {/* Welcome Section */}
         <View style={styles.welcomeSection}>
@@ -51,9 +51,10 @@ const HomeSkeleton = () => {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    //flex: 1,
     backgroundColor: '#F0F4F8',
     padding: 20,
+    minHeight: '100%',
   },
   welcomeSection: {
     flexDirection: 'row',

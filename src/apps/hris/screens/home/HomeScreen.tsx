@@ -1,5 +1,5 @@
 import React, { useEffect,useState, useRef } from 'react'; 
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image,Modal,Animated} from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image,Modal,Animated,RefreshControl} from "react-native";
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -29,6 +29,11 @@ export default function HomePage() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   //const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [showSkeleton, setShowSkeleton] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [showScrollToTop, setShowScrollToTop] = useState(false);
+  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollToTopAnim = useRef(new Animated.Value(0)).current;
   // Get role_id from employee.systemAccess
   const roleId = employee?.systemAccess?.role_id;
 
@@ -58,7 +63,7 @@ export default function HomePage() {
     // Hide skeleton
     setShowSkeleton(false);
   };
-
+  
   useEffect(() => {
     if (!showSkeleton && employee) {
       Animated.timing(fadeAnim, {
@@ -69,22 +74,47 @@ export default function HomePage() {
     }
   }, [showSkeleton, employee]);
 
-  // useEffect(() => {
-  //   loadInitialData();
-  // }, []);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    setShowSkeleton(true);
+    try {
+      await fetchProfile();
+      // Add any other data fetching you need here
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    } finally {
+      setShowSkeleton(false);
+      setRefreshing(false);
+    }
+  };
 
-  // const loadInitialData = async () => {
-  //   setIsInitialLoading(true);
-  //   try {
-  //     await fetchProfile();
-  //     // Add minimum loading time for smooth transition (optional)
-  //     await new Promise(resolve => setTimeout(resolve, 800));
-  //   } catch (error) {
-  //     console.error('Error loading home data:', error);
-  //   } finally {
-  //     setIsInitialLoading(false);
-  //   }
-  // };
+  // NEW: Handle scroll event
+  const handleScroll = (event: any) => {
+    const offsetY = event.nativeEvent.contentOffset.y;
+    const shouldShow = offsetY > 200; // Show button after scrolling down 200px
+
+    if (shouldShow && !showScrollToTop) {
+      setShowScrollToTop(true);
+      Animated.spring(scrollToTopAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 50,
+        friction: 7,
+      }).start();
+    } else if (!shouldShow && showScrollToTop) {
+      Animated.timing(scrollToTopAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start(() => setShowScrollToTop(false));
+    }
+  };
+
+  // NEW: Scroll to top function
+  const scrollToTop = () => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
 
   const handleLogout = () => {
     Alert.alert(
@@ -203,7 +233,7 @@ export default function HomePage() {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>HRIS</Text>
+        <Text style={styles.headerTitle}>SUPERAPP</Text>
         <TouchableOpacity onPress={handleLogout}>
           <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
         </TouchableOpacity>
@@ -211,8 +241,20 @@ export default function HomePage() {
 
       {/* Content Area */}
       <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
-      <ScrollView style={styles.content}>
-        {/* Welcome Text */}
+      <ScrollView 
+        ref={scrollViewRef}
+        style={styles.content}
+        onScroll={handleScroll}  
+        scrollEventThrottle={16}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={['#1E3A8A']} // Android
+              tintColor="#1E3A8A" // iOS
+            />
+          }
+        >
         <View style={styles.welcomeRow}>
             <Text style={styles.welcomeText}>Welcome back {employee?.basicInfo.first_name}!</Text>
             
@@ -227,7 +269,7 @@ export default function HomePage() {
                 />
               ) : (
                 <View style={[styles.avatar, { backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' }]}>
-                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 20 }}>
+                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 18 }}>
                     {getInitials(employee?.basicInfo.first_name, employee?.basicInfo.last_name)}
                   </Text>
                 </View>
@@ -316,6 +358,33 @@ export default function HomePage() {
           <UpcomingEvents />
         </View>
       </ScrollView>
+      {/* NEW: Scroll to Top Button */}
+        {showScrollToTop && (
+          <Animated.View
+            style={[
+              styles.scrollToTopButton,
+              {
+                opacity: scrollToTopAnim,
+                transform: [
+                  {
+                    scale: scrollToTopAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0.3, 1],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.scrollToTopTouchable}
+              onPress={scrollToTop}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="arrow-up" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          </Animated.View>
+        )}
       </Animated.View>
 
     <Modal transparent visible={showMoreModal} animationType="none">
@@ -576,6 +645,25 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
+  },
+  scrollToTopButton: {
+    position: 'absolute',
+    bottom: 70, // 20px above the tab bar
+    right: 20,
+    zIndex: 999,
+  },
+  scrollToTopTouchable: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#1E3A8A',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 8,
   },
  
 });
