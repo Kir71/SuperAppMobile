@@ -82,13 +82,13 @@ const NotificationsScreen = () => {
   }
 
   setApprovalDetailsCache(newCache);
-  console.log(`Cached ${newCache.size} approval details`);
+  //console.log(`Cached ${newCache.size} approval details`);
 };
 
 const handleMarkAllAsRead = async () => {
     if (!user?.userId) return;
 
-    const unreadNotifications = relevantNotifications.filter(n => !n.is_read);
+    const unreadNotifications = relevantNotifications.filter(n => n.is_read);
     
     if (unreadNotifications.length === 0) {
       Alert.alert('No Unread Notifications', 'All notifications are already marked as read.');
