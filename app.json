@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/adaptive-icon-new.png",
+      "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },

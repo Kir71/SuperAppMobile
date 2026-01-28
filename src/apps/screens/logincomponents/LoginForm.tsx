@@ -51,7 +51,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
     if (result.success) {
       // Navigation is handled automatically by StackNavigator
       // when isAuthenticated becomes true
-      Alert.alert('Success', 'Login successful!');
+      //Alert.alert('Success', 'Login successful!');
     } else {
       Alert.alert('Error', result.error || 'Login failed. Please try again.');
     }

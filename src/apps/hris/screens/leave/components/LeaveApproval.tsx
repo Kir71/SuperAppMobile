@@ -10,6 +10,7 @@ import { RootStackParamList } from "../../../../../shared/navigation/StackNaviga
 import { useProfileStore } from '../../../store/profileStores';
 import { useLeaveApprovalNavigation } from '../../../../../shared/hooks/useLeaveApprovalNavigation';
 import prompt from 'react-native-prompt-android';
+import NavigationLoader from '../../../../../shared/components/ui/NavigationLoader';
 
 
 interface ExtendedNotification extends Notification {
@@ -31,6 +32,7 @@ const LeaveApproval: React.FC = () => {
   const [selectedNotification, setSelectedNotification] = useState<ExtendedNotification | null>(null);
   const [selectedLeave, setSelectedLeave] = useState<Leave | null>(null); 
   const [actionLoading, setActionLoading] = useState(false);
+  const [showNavigationLoader, setShowNavigationLoader] = useState(false); 
 
   const employeeId = user?.userId ? Number(user.userId) : undefined;
   //const userRoleId = user?.roleId ? Number(user.roleId) : undefined;
@@ -209,12 +211,10 @@ const LeaveApproval: React.FC = () => {
     setSelectedLeave(null); 
 
     if (!notification.related_entity_id) {
-      //console.warn('Notification has no related_entity_id');
       return;
     }
 
     const leaveId = notification.related_entity_id;
-    //console.log('Opening leave application with ID:', leaveId);
 
     try {
       // Check if we already have this leave in our local array (optimization)
@@ -302,7 +302,10 @@ const LeaveApproval: React.FC = () => {
 
   // Helper function to submit approval
   const submitApproval = async (comments: string) => {
+    setModalVisible(false);//close modal
+    setShowNavigationLoader(true);
     setActionLoading(true);
+
     try {
       let leave = selectedLeave;
       if (!leave) {
@@ -327,9 +330,9 @@ const LeaveApproval: React.FC = () => {
 
       await markAsRead(selectedNotification.id, Number(user.userId));
       
-      Alert.alert('Success', 'Leave request approved successfully!');
-      
-      setModalVisible(false);
+      // setModalVisible(false);
+      // setSelectedLeave(null);
+      // setSelectedNotification(null);
       setSelectedLeave(null);
       setSelectedNotification(null);
       
@@ -338,8 +341,15 @@ const LeaveApproval: React.FC = () => {
         await fetchLeaves(Number(user.userId));
         await fetchSubordinateLeaves(Number(user.userId));
       }
+      // HIDE LOADER
+      setShowNavigationLoader(false);
+      
+
+      Alert.alert('Success', 'Leave request approved successfully!');
+
     } catch (error: any) {
       console.error('Error approving leave:', error);
+      setShowNavigationLoader(false);
       Alert.alert(
         'Error', 
         error.message || 'Failed to approve leave request. Please try again.'
@@ -402,7 +412,12 @@ const handleReject = async () => {
 
   // Helper function to submit rejection
    const submitRejection = async (comments: string) => {
+    // CLOSE MODAL FIRST
+    setModalVisible(false);
+    // SHOW NAVIGATION LOADER
+    setShowNavigationLoader(true);
     setActionLoading(true);
+
       try {
         let leave = selectedLeave;
         if (!leave) {
@@ -426,10 +441,7 @@ const handleReject = async () => {
         });
 
         await markAsRead(selectedNotification.id, Number(user.userId));
-        
-        Alert.alert('Success', 'Leave request rejected.');
-        
-        setModalVisible(false);
+        // Clear selected items
         setSelectedLeave(null);
         setSelectedNotification(null);
         
@@ -438,8 +450,17 @@ const handleReject = async () => {
           await fetchLeaves(Number(user.userId));
           await fetchSubordinateLeaves(Number(user.userId));
         }
+
+        setShowNavigationLoader(false);
+        
+
+        Alert.alert('Success', 'Leave request rejected.');
+
       } catch (error: any) {
         console.error('Error rejecting leave:', error);
+
+        // HIDE LOADER
+        setShowNavigationLoader(false);
         Alert.alert(
           'Error', 
           error.message || 'Failed to reject leave request. Please try again.'
@@ -565,6 +586,7 @@ const handleReject = async () => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <NavigationLoader visible={showNavigationLoader} />
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton} 
@@ -623,8 +645,11 @@ const handleReject = async () => {
                 return (
                   <TouchableOpacity
                     key={notification.id}
-                    onPress={() => handleCardPress(notification)}
+                    // ✅ FIX: Only open modal if NOT clicking quick action buttons
+                    onPress={() => !actionLoading && handleCardPress(notification)}
                     activeOpacity={0.7}
+                    // ✅ FIX: Disable the card press when action is loading
+                    disabled={actionLoading}
                   >
                     <View style={styles.cardWrapper}>
                       {/* Orange priority bar - ALWAYS show for requests tab */}

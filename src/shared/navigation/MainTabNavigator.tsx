@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
 import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
+import RequestLeave from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusScreen';
 //import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
@@ -152,7 +153,7 @@ const MainTabNavigator = () => {
                 <View style={styles.floatingButtonContainer}>
                   <FloatingTabButton
                     focused={accessibilityState?.selected || false}
-                    iconName="calendar"
+                    iconName="add"
                     onPress={() => {
                       if (onPress) {
                         onPress({} as any);
@@ -219,7 +220,7 @@ const MainTabNavigator = () => {
         />
         <Tab.Screen
           name="Leave"
-          component={LeaveScreen}
+          component={RequestLeave}
           options={{ tabBarLabel: '' }}
         />
         <Tab.Screen

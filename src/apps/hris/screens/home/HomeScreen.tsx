@@ -142,7 +142,6 @@ export default function HomePage() {
     );
   };
 
-
   const [showMoreModal, setShowMoreModal] = useState(false);
   const slideAnim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = visible
 
@@ -195,23 +194,6 @@ export default function HomePage() {
   const handleApprovalLeave = () => {
     navigation.navigate('LeaveApproval');
   };
-
-   // Show skeleton while loading
-  // if (isInitialLoading) {
-  //   return (
-  //     <SafeAreaView style={styles.container} edges={['top']}>
-  //       {/* Header */}
-  //       <View style={styles.header}>
-  //         <Text style={styles.headerTitle}>HRIS</Text>
-  //         <TouchableOpacity onPress={handleLogout}>
-  //           <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
-  //         </TouchableOpacity>
-  //       </View>
-  //       {/* Skeleton Content */}
-  //       <HomeSkeleton />
-  //     </SafeAreaView>
-  //   );
-  // }
 
   if (showSkeleton || !employee) {
     return (
@@ -653,8 +635,8 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
   scrollToTopTouchable: {
-    width: 56,
-    height: 56,
+    width: 46,
+    height: 46,
     borderRadius: 28,
     backgroundColor: '#1E3A8A',
     justifyContent: 'center',

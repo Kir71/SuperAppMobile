@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndicator, ScrollView, Alert, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndicator, ScrollView, Alert, RefreshControl,Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -307,35 +307,92 @@ const handleMarkAllAsRead = async () => {
 }, [notifications, leaves, user?.userId, userRoleId,approvalDetailsCache]);
 
 
-  const openDetails = async (item: Notification) => {
-    setSelectedItem(item);
-    setModalVisible(true);
-    setLoadingLeave(true);
+  // const openDetails = async (item: Notification) => {
+  //   setSelectedItem(item);
+  //   setModalVisible(true);
+  //   setLoadingLeave(true);
     
+  //   if (!item.is_read && user?.userId) {
+  //     await markAsRead(item.id, Number(user.userId));
+  //   }
+
+  //   if (item.related_entity_type === 'leave' && item.related_entity_id) {
+  //     try {
+  //       // Fetch leave details
+  //       const fetchedLeave = await fetchLeaveById(item.related_entity_id);
+  //       setLeaveDetails(fetchedLeave || null);
+
+  //       const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
+  //       setApprovalDetails(approvalHistory);
+        
+  //     } catch (error) {
+  //       console.error('Error fetching leave details:', error);
+  //       setLeaveDetails(null);
+  //       setApprovalDetails(null);
+  //     }
+  //   } else {
+  //     setLeaveDetails(null);
+  //     setApprovalDetails(null);
+  //   }
+  //   setLoadingLeave(false);
+  // };
+  const openDetails = async (item: Notification) => {
+  const isLeaveEntity = item.related_entity_type === 'leave' || item.related_entity_type === 'leave_applications';
+  
+  // Check if this notification is about user's own leave (read-only)
+  const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
+  
+  // Only navigate directly if it's actionable AND NOT the user's own leave
+  if (isActionableNotification(item.title) && isLeaveEntity && item.related_entity_id && !isOwnLeave) {
+    // Mark as read first
     if (!item.is_read && user?.userId) {
       await markAsRead(item.id, Number(user.userId));
     }
-
-    if (item.related_entity_type === 'leave' && item.related_entity_id) {
-      try {
-        // Fetch leave details
-        const fetchedLeave = await fetchLeaveById(item.related_entity_id);
-        setLeaveDetails(fetchedLeave || null);
-
-        const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
-        setApprovalDetails(approvalHistory);
-        
-      } catch (error) {
-        console.error('Error fetching leave details:', error);
-        setLeaveDetails(null);
-        setApprovalDetails(null);
-      }
+    
+    // Navigate to LeaveApproval in the root stack
+    const parentNav = navigation.getParent();
+    
+    if (parentNav) {
+      // @ts-ignore
+      parentNav.navigate('LeaveApproval', {
+        notificationId: item.id,
+        leaveId: item.related_entity_id,
+      });
+      return; // Exit early, don't open modal
     } else {
+      Alert.alert('Error', 'Cannot navigate to leave approval');
+      return;
+    }
+  }
+  
+  // For all other notifications (including user's own leave), show modal as usual
+  setSelectedItem(item);
+  setModalVisible(true);
+  setLoadingLeave(true);
+  
+  if (!item.is_read && user?.userId) {
+    await markAsRead(item.id, Number(user.userId));
+  }
+
+  if (isLeaveEntity && item.related_entity_id && !isOwnLeave) {
+    try {
+      const fetchedLeave = await fetchLeaveById(item.related_entity_id);
+      setLeaveDetails(fetchedLeave || null);
+
+      const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
+      setApprovalDetails(approvalHistory);
+      
+    } catch (error) {
+      console.error('Error fetching leave details:', error);
       setLeaveDetails(null);
       setApprovalDetails(null);
     }
-    setLoadingLeave(false);
-  };
+  } else {
+    setLeaveDetails(null);
+    setApprovalDetails(null);
+  }
+  setLoadingLeave(false);
+};
 
   const canUserActOnLeave = React.useMemo(() => {
     if (!selectedItem || !approvalDetails || !user?.userId) {
@@ -952,7 +1009,11 @@ const handleRefer = () => {
         data={selectedTab === 'notifications' ? relevantNotifications : inbox}
         renderItem={renderItem}
         keyExtractor={(item) => `${item.id}-${item.is_read}-${item.status_code}`} 
-        contentContainerStyle={styles.listContainer}
+        contentContainerStyle={[
+          styles.listContainer,
+          { paddingBottom: Platform.OS === 'ios' ? 100 : 80 } // Add this line
+        ]}
+
         ListEmptyComponent={renderEmptyState}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -1173,7 +1234,7 @@ const handleRefer = () => {
                 </View>
               )}
               {/* NEW: REFER Button */}
-              {!loadingLeave && isActionableNotification(selectedItem.title) && (
+              {/* {!loadingLeave && isActionableNotification(selectedItem.title) && (
                 <TouchableOpacity
                   style={styles.referButton}
                   onPress={handleRefer}
@@ -1181,7 +1242,7 @@ const handleRefer = () => {
                   <Ionicons name="arrow-forward-circle" size={20} color="#1E3A8A" />
                   <Text style={styles.referButtonText}>View in Leave Approvals</Text>
                 </TouchableOpacity>
-              )}
+              )} */}
 
               <TouchableOpacity
                 style={styles.modalCloseButton}
