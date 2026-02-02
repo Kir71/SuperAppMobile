@@ -1,5 +1,5 @@
 import React, { useEffect,useState, useRef } from 'react'; 
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image,Modal,Animated,RefreshControl} from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image,Modal,Animated,RefreshControl,Platform} from "react-native";
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -15,6 +15,7 @@ import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/Req
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
 
+const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
 type HomeNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
@@ -199,7 +200,7 @@ export default function HomePage() {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>HRIS</Text>
+          <Text style={styles.headerTitle}>SUPERAPP</Text>
           <TouchableOpacity onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
           </TouchableOpacity>
@@ -226,6 +227,7 @@ export default function HomePage() {
       <ScrollView 
         ref={scrollViewRef}
         style={styles.content}
+        contentContainerStyle={styles.scrollContentContainer}
         onScroll={handleScroll}  
         scrollEventThrottle={16}
           refreshControl={
@@ -519,17 +521,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between', 
     marginBottom: 2,
-},
+  },
 
     profileIcon: {
     flex: 3,   // 30%
     alignItems: 'flex-end',
-},
+  },
 
   // Content area
   content: {
     flex: 1,
     padding: 20,
+  },
+  scrollContentContainer: {
+    paddingBottom: TAB_BAR_HEIGHT + 20, // Added padding for tab bar
   },
 
   welcomeText: {
@@ -630,7 +635,7 @@ const styles = StyleSheet.create({
   },
   scrollToTopButton: {
     position: 'absolute',
-    bottom: 70, // 20px above the tab bar
+    bottom: 80, // 20px above the tab bar
     right: 20,
     zIndex: 999,
   },

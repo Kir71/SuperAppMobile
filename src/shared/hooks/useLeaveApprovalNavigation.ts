@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { useRoute, RouteProp } from '@react-navigation/native';
+import { useEffect, useRef } from 'react';
+import { useRoute, RouteProp, useNavigation } from '@react-navigation/native';
 import { Alert } from 'react-native';
 import { RootStackParamList } from '../../shared/navigation/types';
 import { useNotificationStore } from '../../apps/hris/store/notificationStore';
@@ -46,15 +46,27 @@ export const useLeaveApprovalNavigation = ({
   setModalVisible,
 }: UseLeaveApprovalNavigationParams) => {
   const route = useRoute<LeaveApprovalRouteProp>();
+  const navigation = useNavigation();
   const { fetchLeaveById } = useLeaveStore();
+
+  const hasProcessedRef = useRef(false);
 
   useEffect(() => {
     const handleNavigationParams = async () => {
       // Check if we have navigation params
       if (!route.params?.notificationId || !route.params?.leaveId) {
+        hasProcessedRef.current = false;
         return;
       }
+
+      if (hasProcessedRef.current) {
+        return;
+      }
+
       const { notificationId, leaveId } = route.params;
+
+      hasProcessedRef.current = true;
+
       await new Promise(resolve => setTimeout(resolve, 800));
       // Try to find the notification in relevantNotifications
       const notification = relevantNotifications.find(n => n.id === notificationId);
@@ -92,6 +104,7 @@ export const useLeaveApprovalNavigation = ({
           Alert.alert('Error', 'Could not load the leave details');
         }
       }
+      navigation.setParams({ notificationId: undefined, leaveId: undefined } as any);
     };
     // Only run if we have the required params
     if (route.params?.notificationId && route.params?.leaveId) {

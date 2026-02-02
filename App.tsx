@@ -104,12 +104,9 @@ export default function App() {
 
     // Notification listeners
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
-      //console.log('Notification Received:', notification);
-      // You can handle the notification here (e.g., show custom UI)
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      //console.log(' Notification Tapped:', response);
       const data = response.notification.request.content.data;
       //console.log('Notification Data:', data);
     });

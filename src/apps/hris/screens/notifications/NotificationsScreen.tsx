@@ -24,6 +24,8 @@ const NotificationsScreen = () => {
   const [loadingLeave, setLoadingLeave] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [markingAllAsRead, setMarkingAllAsRead] = useState(false);
+
+  const [showNavigationLoader, setShowNavigationLoader] = useState(false);
   const { leaves, fetchLeaves,fetchLeaveById,fetchApprovalHistory,reviewLeaveApplication, loading: leaveLoading } = useLeaveStore(); 
   const[approvalDetailsCache,setApprovalDetailsCache]=useState<Map<number,any>>(new Map());
 
@@ -44,10 +46,26 @@ const NotificationsScreen = () => {
 
   const [inbox] = React.useState<Notification[]>([]);
 
+  // useEffect(() => {
+  //   if (user?.userId) {
+  //     fetchNotifications(Number(user.userId));
+  //     fetchLeaves(Number(user.userId));
+  //   }
+  // }, [user?.userId]);
   useEffect(() => {
     if (user?.userId) {
       fetchNotifications(Number(user.userId));
       fetchLeaves(Number(user.userId));
+      
+      // Set up auto-refresh every 30 seconds
+      const intervalId = setInterval(() => {
+        fetchNotifications(Number(user.userId));
+        fetchLeaves(Number(user.userId));
+        setShowNavigationLoader (true);
+      }, 30000); // 30 seconds
+      
+      // Cleanup interval on unmount
+      return () => clearInterval(intervalId);
     }
   }, [user?.userId]);
 
@@ -57,7 +75,6 @@ const NotificationsScreen = () => {
       await fetchLeaves(Number(user.userId));
 
       await fetchAllApprovalDetails();
-      //console.log('data loaded');
     }
   };
 
@@ -82,7 +99,6 @@ const NotificationsScreen = () => {
   }
 
   setApprovalDetailsCache(newCache);
-  //console.log(`Cached ${newCache.size} approval details`);
 };
 
 const handleMarkAllAsRead = async () => {
@@ -175,69 +191,6 @@ const handleMarkAllAsRead = async () => {
   };
   
 
-  // const relevantNotifications = React.useMemo(() => {
-  //   if (!user?.userId) return notifications;
-
-  //   return notifications.filter(notification => {
-  //     console.log(
-  //   'Notification ID:',
-  //   notification.id,
-  //   'status_code:',
-  //   JSON.stringify(notification.status_code)
-  // );
-  //     // Show all non-leave notifications
-  //     if (notification.related_entity_type !== 'leave') {
-  //       return true;
-  //     }
-  //     if (notification.status_code==='PENDING_HR'){
-  //       console.log(`Hiding notification ${notification.id}- Status is PENDING_HR (user already acted)`);         
-  //       return false;
-  //     }
-
-  //     // For leave notifications, find the related leave
-  //     const relatedLeave = leaves.find(
-  //       leave => leave.id === notification.related_entity_id
-  //     );
-
-  //     if (!relatedLeave?.approval_details) {
-  //       return true; // Show if we can't determine
-  //     }
-
-  //     const { approval_details } = relatedLeave;
-
-  //     // Check if current user already acted on this leave
-  //     const userAlreadyActed = approval_details.approval_history?.some(
-  //       (history: any) => 
-  //         history.approver_id === Number(user.userId) && 
-  //         (history.action === 'APPROVED' || history.action === 'REJECTED')
-  //     );
-
-  //     if (userAlreadyActed) {
-  //       console.log(`Filtering out notification - User ${user.userId} already acted on leave ${relatedLeave.id}`);
-  //       return false; // Hide notification if user already acted
-  //     }
-
-  //     // Check if leave is fully approved or rejected
-  //     if (approval_details.is_fully_approved || approval_details.is_rejected) {
-  //       console.log(`Filtering out notification - Leave ${relatedLeave.id} is fully approved/rejected`);
-  //       return false; 
-  //     }
-
-
-  //     // Check if it's the current user's turn to approve
-  //     const isUsersTurn = approval_details.next_approvers?.some(
-  //       (approver: any) => approver.approver_id === Number(user.userId)
-  //     );
-
-  //     if (!isUsersTurn) {
-  //       console.log(`Hiding notification - Not user ${user.userId}'s turn for leave ${relatedLeave.id}`);
-  //       return false; 
-  //     }
-
-  //     return true;
-  //   });
-  // }, [notifications, leaves, user?.userId]);
-
   const relevantNotifications = React.useMemo(() => {
     if (!user?.userId) return [];
 
@@ -277,20 +230,6 @@ const handleMarkAllAsRead = async () => {
             }
             return false;
         }
-
-        //RULE 4: Supervisor (role_id = 1,3,5)
-    //     if (isSV) {
-    //         // Hide if status is PENDING_HR or terminal
-    //         if (notification.status_code === 'PENDING_HR' || isTerminalStatus) {
-    //             return false;
-    //         }
-    //         // Show actionable notifications that supervisor can still act on
-    //         const shouldShow = isActionableNotification(notification.title);
-    //         return shouldShow;
-    //     }
-    //     //  Everyone else  hide
-    //     return false;
-    // });
     // For Supervisor (role_id = 1,3,5)
         if (isSV) {
             // Hide only PENDING_HR (not supervisor's responsibility anymore)
@@ -337,62 +276,60 @@ const handleMarkAllAsRead = async () => {
   //   setLoadingLeave(false);
   // };
   const openDetails = async (item: Notification) => {
-  const isLeaveEntity = item.related_entity_type === 'leave' || item.related_entity_type === 'leave_applications';
-  
-  // Check if this notification is about user's own leave (read-only)
-  const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
-  
-  // Only navigate directly if it's actionable AND NOT the user's own leave
-  if (isActionableNotification(item.title) && isLeaveEntity && item.related_entity_id && !isOwnLeave) {
-    // Mark as read first
+
+    const isLeaveEntity = item.related_entity_type === 'leave' || item.related_entity_type === 'leave_applications';
+    // Check if this notification is about user's own leave (read-only)
+    const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
+    
+    // Only navigate directly if it's actionable AND NOT the user's own leave
+    if (isActionableNotification(item.title) && isLeaveEntity && item.related_entity_id && !isOwnLeave) {
+      if (!item.is_read && user?.userId) {
+        await markAsRead(item.id, Number(user.userId));
+      }
+      // Navigate to LeaveApproval in the root stack
+      const parentNav = navigation.getParent();
+      
+      if (parentNav) {
+        // @ts-ignore
+        parentNav.navigate('LeaveApproval', {
+          notificationId: item.id,
+          leaveId: item.related_entity_id,
+        });
+        return; // Exit early, don't open modal
+      } else {
+        Alert.alert('Error', 'Cannot navigate to leave approval');
+        return;
+      }
+    }
+    
+    // For all other notifications (including user's own leave), show modal as usual
+    setSelectedItem(item);
+    setModalVisible(true);
+    setLoadingLeave(true);
+    
     if (!item.is_read && user?.userId) {
       await markAsRead(item.id, Number(user.userId));
     }
-    
-    // Navigate to LeaveApproval in the root stack
-    const parentNav = navigation.getParent();
-    
-    if (parentNav) {
-      // @ts-ignore
-      parentNav.navigate('LeaveApproval', {
-        notificationId: item.id,
-        leaveId: item.related_entity_id,
-      });
-      return; // Exit early, don't open modal
+
+    if (isLeaveEntity && item.related_entity_id && !isOwnLeave) {
+      try {
+        const fetchedLeave = await fetchLeaveById(item.related_entity_id);
+        setLeaveDetails(fetchedLeave || null);
+
+        const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
+        setApprovalDetails(approvalHistory);
+        
+      } catch (error) {
+        console.error('Error fetching leave details:', error);
+        setLeaveDetails(null);
+        setApprovalDetails(null);
+      }
     } else {
-      Alert.alert('Error', 'Cannot navigate to leave approval');
-      return;
-    }
-  }
-  
-  // For all other notifications (including user's own leave), show modal as usual
-  setSelectedItem(item);
-  setModalVisible(true);
-  setLoadingLeave(true);
-  
-  if (!item.is_read && user?.userId) {
-    await markAsRead(item.id, Number(user.userId));
-  }
-
-  if (isLeaveEntity && item.related_entity_id && !isOwnLeave) {
-    try {
-      const fetchedLeave = await fetchLeaveById(item.related_entity_id);
-      setLeaveDetails(fetchedLeave || null);
-
-      const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
-      setApprovalDetails(approvalHistory);
-      
-    } catch (error) {
-      console.error('Error fetching leave details:', error);
       setLeaveDetails(null);
       setApprovalDetails(null);
     }
-  } else {
-    setLeaveDetails(null);
-    setApprovalDetails(null);
-  }
-  setLoadingLeave(false);
-};
+    setLoadingLeave(false);
+  };
 
   const canUserActOnLeave = React.useMemo(() => {
     if (!selectedItem || !approvalDetails || !user?.userId) {

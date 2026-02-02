@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator, Image, StyleSheet,Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useProfileStore } from '../../store/profileStores';
@@ -37,6 +37,8 @@ const profileSections = [
     screen: 'ProfileDocuments' 
   },
 ];
+
+const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
 export default function ProfileMain() {
   const navigation = useNavigation();
@@ -174,7 +176,7 @@ const styles = StyleSheet.create({
   },
 
   scrollContentContainer: { 
-    paddingBottom: 20 
+    paddingBottom: TAB_BAR_HEIGHT + 20
   },
 
   loaderContainer: { 

@@ -47,10 +47,16 @@ interface NotificationState {
 
   fetchNotifications: (employeeId: number, page?: number) => Promise<void>;
   fetchUnreadCount: (employeeId: number) => Promise<void>;
-  markAsRead: (notificationId: number, employeeId: number) => Promise<void>;
+  markAsRead: (notificationId: number,employeeId: number) => Promise<ApiSuccessResponse>;
   markAllAsRead: (employeeId: number) => Promise<void>;
   clearError: () => void;
 }
+
+export interface ApiSuccessResponse<T = any> {
+  status: string;
+  data: T;
+}
+
 
 export const useNotificationStore = create<NotificationState>((set, get) => ({
   notifications: [],
@@ -189,6 +195,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       }
 
       const data = await response.json();
+      //console.log("markAsRead response data",response);
+      //console.log("markAsRead response data",data);
 
       if (!response.ok) {
         throw {
@@ -207,9 +215,11 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       set({ notifications, unreadCount });
 
+      return data
       //console.log('Notification marked as read successfully');
     } catch (error: any) {
       console.error('Mark as read error:', error);
+      throw error;
     }
   },
 

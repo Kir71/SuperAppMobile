@@ -38,7 +38,7 @@ export default function PermissionRequestScreen({ onPermissionsGranted }: Props)
           resizeMode="contain"
         />
 
-        <Text style={styles.title}>Welcome to HRIS</Text>
+        <Text style={styles.title}>Welcome to SUPERAPP</Text>
         <Text style={styles.subtitle}>
           To provide you with the best experience, we need a couple of permissions
         </Text>

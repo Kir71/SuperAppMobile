@@ -1049,7 +1049,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginTop: 10,
-    marginBottom: 30,
+    marginBottom: 75,
     gap: 8,
   },
   submitButtonDisabled: {

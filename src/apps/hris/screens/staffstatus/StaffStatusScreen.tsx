@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity,TextInput,ScrollView,ActivityIndicator} from 'react-native';
+import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity,TextInput,ScrollView,ActivityIndicator,Platform} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -7,6 +7,8 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useProfileStore } from '../../store/profileStores';
 import { useStaffStatusStore } from '../../store/staffStatusStore';
+
+const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
 type StaffStatusNavigationProp = BottomTabNavigationProp<MainTabParamList, 'StaffStatus'>;
 
@@ -150,7 +152,7 @@ const StaffStatusScreen = () => {
         <View style={styles.placeholder} />
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer} >
         {/* Tab Selector */}
         <View style={styles.tabContainer}>
           <TouchableOpacity
@@ -318,6 +320,9 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
+  },
+  contentContainer: {
+    paddingBottom: TAB_BAR_HEIGHT + 20, // Add this
   },
   tabContainer: {
     flexDirection: 'row',

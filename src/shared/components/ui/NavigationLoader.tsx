@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text, Image } from 'react-native';
+import { View, StyleSheet, Animated, Dimensions, Text, Image, StatusBar, SafeAreaView } from 'react-native';
 
 const { width, height } = Dimensions.get('window');
 
@@ -96,12 +96,12 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
 
   const orbit2Rotation = orbit2Anim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['120deg', '480deg'], // Starts at different position
+    outputRange: ['120deg', '480deg'],
   });
 
   const orbit3Rotation = orbit3Anim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['240deg', '600deg'], // Starts at different position
+    outputRange: ['240deg', '600deg'],
   });
 
   if (!visible) return null;
@@ -116,75 +116,78 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
       ]}
       pointerEvents="auto"
     >
-      <Animated.View
-        style={[
-          styles.container,
-          {
-            transform: [{ scale: scaleAnim }],
-          },
-        ]}
-      >
-        {/* Logo Container */}
-        <View style={styles.logoContainer}>
-          {/* Logo with Pulse */}
-          <Animated.View
-            style={[
-              styles.logoCircle,
-              {
-                transform: [{ scale: pulseAnim }],
-              },
-            ]}
-          >
-            <Image
-              source={require('../../../../assets/jb-small-logo-resize.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-          </Animated.View>
+      <StatusBar backgroundColor="rgba(243, 244, 246, 0.95)" barStyle="dark-content" />
+      <SafeAreaView style={styles.safeArea}>
+        <Animated.View
+          style={[
+            styles.container,
+            {
+              transform: [{ scale: scaleAnim }],
+            },
+          ]}
+        >
+          {/* Logo Container */}
+          <View style={styles.logoContainer}>
+            {/* Logo with Pulse */}
+            <Animated.View
+              style={[
+                styles.logoCircle,
+                {
+                  transform: [{ scale: pulseAnim }],
+                },
+              ]}
+            >
+              <Image
+                source={require('../../../../assets/jb-small-logo-resize.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
+            </Animated.View>
 
-          {/* Orbit 1 - Blue Dot */}
-          <Animated.View
-            style={[
-              styles.orbitContainer,
-              {
-                transform: [{ rotate: orbit1Rotation }],
-              },
-            ]}
-          >
-            <View style={[styles.dot, styles.dot1]} />
-          </Animated.View>
+            {/* Orbit 1 - Blue Dot */}
+            <Animated.View
+              style={[
+                styles.orbitContainer,
+                {
+                  transform: [{ rotate: orbit1Rotation }],
+                },
+              ]}
+            >
+              <View style={[styles.dot, styles.dot1]} />
+            </Animated.View>
 
-          {/* Orbit 2 - Light Blue Dot */}
-          <Animated.View
-            style={[
-              styles.orbitContainer,
-              {
-                transform: [{ rotate: orbit2Rotation }],
-              },
-            ]}
-          >
-            <View style={[styles.dot, styles.dot2]} />
-          </Animated.View>
+            {/* Orbit 2 - Light Blue Dot */}
+            <Animated.View
+              style={[
+                styles.orbitContainer,
+                {
+                  transform: [{ rotate: orbit2Rotation }],
+                },
+              ]}
+            >
+              <View style={[styles.dot, styles.dot2]} />
+            </Animated.View>
 
-          {/* Orbit 3 - White Dot */}
-          <Animated.View
-            style={[
-              styles.orbitContainer,
-              {
-                transform: [{ rotate: orbit3Rotation }],
-              },
-            ]}
-          >
-            <View style={[styles.dot, styles.dot3]} />
-          </Animated.View>
+            {/* Orbit 3 - White Dot */}
+            <Animated.View
+              style={[
+                styles.orbitContainer,
+                {
+                  transform: [{ rotate: orbit3Rotation }],
+                },
+              ]}
+            >
+              <View style={[styles.dot, styles.dot3]} />
+            </Animated.View>
 
-          {/* Orbit Path */}
-          <View style={styles.orbitPath} />
-        </View>
+            {/* Orbit Path */}
+            <View style={styles.orbitPath} />
+          </View>
 
-        {/* Loading Text */}
-        <Text style={styles.loadingText}>Loading...</Text>
-      </Animated.View>
+          {/* Loading Text */}
+          <Text style={styles.loadingText}>Loading...</Text>
+        </Animated.View>
+      </SafeAreaView>
     </Animated.View>
   );
 };
@@ -196,13 +199,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    width: width,
-    height: height,
+    width: '100%',
+    height: '100%',
     backgroundColor: 'rgba(243, 244, 246, 0.95)',
-    justifyContent: 'center',
-    alignItems: 'center',
     zIndex: 99999,
     elevation: 99999,
+  },
+  safeArea: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   container: {
     alignItems: 'center',
@@ -219,7 +225,7 @@ const styles = StyleSheet.create({
     width: 90,
     height: 90,
     borderRadius: 45,
-    backgroundColor: 'transparent',  // CHANGED: transparent for PNG logo
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#1E3A8A',
@@ -232,7 +238,7 @@ const styles = StyleSheet.create({
     elevation: 10,
     zIndex: 2,
   },
-  logoImage: {  // NEW STYLE
+  logoImage: {
     width: 70,
     height: 70,
   },
@@ -265,13 +271,13 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   dot1: {
-    backgroundColor: '#1E3A8A', // Dark blue
+    backgroundColor: '#1E3A8A',
   },
   dot2: {
-    backgroundColor: '#3B82F6', // Light blue
+    backgroundColor: '#3B82F6',
   },
   dot3: {
-    backgroundColor: '#FFFFFF', // White
+    backgroundColor: '#FFFFFF',
   },
   orbitPath: {
     position: 'absolute',
