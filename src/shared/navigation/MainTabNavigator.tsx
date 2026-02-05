@@ -1,6 +1,7 @@
 import React , { useEffect,useRef } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
 import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
 import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
@@ -12,6 +13,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { View, Text,StyleSheet,Animated, Platform,TouchableOpacity } from 'react-native';
 import { useNotificationStore } from '../../apps/hris/store/notificationStore';
 import { useAuthStore } from '../../apps/hris/store/authstores';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from './types';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -93,6 +96,7 @@ const FloatingTabButton = ({
 const MainTabNavigator = () => {
   const { user } = useAuthStore();
   const { unreadCount, fetchUnreadCount } = useNotificationStore();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>(); 
 
   useEffect(() => {
     if (user?.userId) {
@@ -155,9 +159,8 @@ const MainTabNavigator = () => {
                     focused={accessibilityState?.selected || false}
                     iconName="add"
                     onPress={() => {
-                      if (onPress) {
-                        onPress({} as any);
-                      }
+                      // Navigate to RequestLeaveForm instead of the Leave tab
+                      navigation.navigate('RequestLeaveForm');
                     }}
                   />
                 </View>
@@ -220,7 +223,7 @@ const MainTabNavigator = () => {
         />
         <Tab.Screen
           name="Leave"
-          component={RequestLeave}
+          component={LeaveScreen}
           options={{ tabBarLabel: '' }}
         />
         <Tab.Screen

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,6 +9,8 @@ import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
+
+const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
 type LeaveScreenRouteProp = RouteProp<MainTabParamList, 'Leave'>;
 type LeaveNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Leave'>;
@@ -386,7 +388,8 @@ const LeaveScreen = () => {
         ))}
       </View>
 
-      <ScrollView style={styles.content}>
+      <ScrollView style={styles.content}
+      contentContainerStyle={styles.scrollContentContainer} >
         {selectedTab === "Status" && (
           <LeaveStatus
             currentYearBalances={getCurrentYearBalances()}
@@ -427,6 +430,9 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 15,
+  },
+  scrollContentContainer: {
+    paddingBottom: TAB_BAR_HEIGHT + 35, 
   },
   circle: {
     width: 55,
