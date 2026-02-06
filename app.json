@@ -44,6 +44,19 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
+      ],
+        "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "tel"
+            },
+            {
+              "scheme": "mailto"
+            }
+          ]
+        }
       ]
     },
     "web": {
@@ -68,10 +81,26 @@
         {
           "android": {
             "compileSdkVersion": 35,
-            "targetSdkVersion": 35
+            "targetSdkVersion": 35,
+            "manifestQueries": {
+              "intent": [
+                {
+                  "action": "android.intent.action.DIAL"
+                },
+                {
+                  "action": "android.intent.action.SENDTO",
+                  "data": {
+                    "scheme": "mailto"
+                  }
+                }
+              ]
+            }
           },
           "ios": {
-            "deploymentTarget": "15.1"
+            "deploymentTarget": "15.1",
+            "infoPlist": {
+              "LSApplicationQueriesSchemes": ["tel", "mailto"]
+            }
           }
         }
       ],

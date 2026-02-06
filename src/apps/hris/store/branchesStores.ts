@@ -43,7 +43,7 @@ export const useBranchesStore = create<BranchesStore>((set) => ({
     try {
 
         const token = useAuthStore.getState().token;
-        const res = await fetch(`${API_BASE_URL}/hr/branches`, {
+        const res = await fetch(`${API_BASE_URL}/hr/app/branches`, {
             method: 'GET',
             headers: {
             'Content-Type': 'application/json',
