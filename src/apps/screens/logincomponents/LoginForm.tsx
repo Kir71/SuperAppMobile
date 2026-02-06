@@ -37,16 +37,11 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   const handleLogin = async () => {
-    // Reset errors
     setErrors({ username: '', password: '' });
-
-    // Validate form
     if (!validateForm()) {
       return;
     }
-
-    // Call Zustand login action
-    const result = await login(username, password);
+    const result = await login(username.toUpperCase(), password);
 
     if (result.success) {
       // Navigation is handled automatically by StackNavigator
@@ -64,7 +59,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         labelColor={labelColor}
         placeholder="Enter your username"
         value={username}
-        onChangeText={(text) => setUsername(text.toUpperCase())}
+        onChangeText={setUsername}
         error={errors.username}
         autoCapitalize="characters"
       />

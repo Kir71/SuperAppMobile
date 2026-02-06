@@ -392,7 +392,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
       const response = await getProfileAPI(userId, token);
       set({ employee: response, loading: false });
     } catch (err: unknown) {
-      console.error('Error fetching profile:', err);
+      //console.error('Error fetching profile:', err);
 
       const error = err as { statusCode?: number; message?: string };
       

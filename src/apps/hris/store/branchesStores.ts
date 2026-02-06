@@ -51,14 +51,14 @@ export const useBranchesStore = create<BranchesStore>((set) => ({
             },
         });
 
-      console.log('Response status:', res.status);
+      //console.log('Response status:', res.status);
 
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
 
       const data = await res.json();
-      console.log('Response data:', data);
+      //console.log('Response data:', data);
 
       if (data.status === 'success') {
         set({
@@ -72,7 +72,7 @@ export const useBranchesStore = create<BranchesStore>((set) => ({
         });
       }
     } catch (err: any) {
-      console.error('Fetch branches error:', err);
+      //console.error('Fetch branches error:', err);
       set({
         error: err.message || 'Network error. Please check your connection.',
         loading: false,
