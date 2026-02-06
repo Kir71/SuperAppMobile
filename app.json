@@ -44,19 +44,6 @@
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS"
-      ],
-        "intentFilters": [
-        {
-          "action": "VIEW",
-          "data": [
-            {
-              "scheme": "tel"
-            },
-            {
-              "scheme": "mailto"
-            }
-          ]
-        }
       ]
     },
     "web": {
@@ -91,6 +78,12 @@
                   "action": "android.intent.action.SENDTO",
                   "data": {
                     "scheme": "mailto"
+                  }
+                },
+                {
+                  "action": "android.intent.action.VIEW",
+                  "data": {
+                    "scheme": "geo"
                   }
                 }
               ]

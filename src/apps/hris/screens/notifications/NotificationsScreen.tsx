@@ -25,6 +25,8 @@ const NotificationsScreen = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [markingAllAsRead, setMarkingAllAsRead] = useState(false);
 
+  const [showAllNotifications, setShowAllNotifications] = useState(false);
+
   const [showNavigationLoader, setShowNavigationLoader] = useState(false);
   const { leaves, fetchLeaves,fetchLeaveById,fetchApprovalHistory,reviewLeaveApplication, loading: leaveLoading } = useLeaveStore(); 
   const[approvalDetailsCache,setApprovalDetailsCache]=useState<Map<number,any>>(new Map());
@@ -245,36 +247,23 @@ const handleMarkAllAsRead = async () => {
     return filtered;
 }, [notifications, leaves, user?.userId, userRoleId,approvalDetailsCache]);
 
-
-  // const openDetails = async (item: Notification) => {
-  //   setSelectedItem(item);
-  //   setModalVisible(true);
-  //   setLoadingLeave(true);
+// NEW: Get displayed notifications based on showAllNotifications state
+  const displayedNotifications = React.useMemo(() => {
+    const dataToShow = selectedTab === 'notifications' ? relevantNotifications : inbox;
     
-  //   if (!item.is_read && user?.userId) {
-  //     await markAsRead(item.id, Number(user.userId));
-  //   }
+    if (showAllNotifications) {
+      return dataToShow;
+    }
+    
+    return dataToShow.slice(0, 10);
+  }, [relevantNotifications, inbox, selectedTab, showAllNotifications]);
 
-  //   if (item.related_entity_type === 'leave' && item.related_entity_id) {
-  //     try {
-  //       // Fetch leave details
-  //       const fetchedLeave = await fetchLeaveById(item.related_entity_id);
-  //       setLeaveDetails(fetchedLeave || null);
+  // NEW: Check if there are more notifications to show
+  const hasMoreNotifications = React.useMemo(() => {
+    const dataToShow = selectedTab === 'notifications' ? relevantNotifications : inbox;
+    return dataToShow.length > 10;
+  }, [relevantNotifications, inbox, selectedTab]);
 
-  //       const approvalHistory = await fetchApprovalHistory(item.related_entity_id);
-  //       setApprovalDetails(approvalHistory);
-        
-  //     } catch (error) {
-  //       console.error('Error fetching leave details:', error);
-  //       setLeaveDetails(null);
-  //       setApprovalDetails(null);
-  //     }
-  //   } else {
-  //     setLeaveDetails(null);
-  //     setApprovalDetails(null);
-  //   }
-  //   setLoadingLeave(false);
-  // };
   const openDetails = async (item: Notification) => {
 
     const isLeaveEntity = item.related_entity_type === 'leave' || item.related_entity_type === 'leave_applications';
@@ -302,7 +291,6 @@ const handleMarkAllAsRead = async () => {
       }
     }
     
-    // For all other notifications (including user's own leave), show modal as usual
     setSelectedItem(item);
     setModalVisible(true);
     setLoadingLeave(true);
@@ -757,12 +745,6 @@ const handleRefer = () => {
   // Check if this notification is about user's own leave (read-only)
   const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
   
-  // Check if user already acted based on status_code
-  // const userAlreadyActed = item.status_code === 'PENDING_HR' || 
-  //                           item.status_code === 'FULLY_APPROVED' || 
-  //                           item.status_code === 'APPROVED' || 
-  //                           item.status_code === 'REJECTED'||
-  //                           (!isHR && item.status_code === 'PENDING_HR'); 
 
   const isTerminalStatus =
     item.status_code === 'FULLY_APPROVED' ||
@@ -877,6 +859,43 @@ const handleRefer = () => {
     </View>
   );
 
+  const renderFooter = () => {
+    if (!hasMoreNotifications ) {
+      return null;
+    }
+
+    const dataToShow = selectedTab === 'notifications' ? relevantNotifications : inbox;
+    const remainingCount = dataToShow.length - 10;
+
+    if (showAllNotifications) {
+      return (
+        <TouchableOpacity
+          style={styles.seeLessButton}
+          onPress={() => setShowAllNotifications(false)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.seeLessButtonText}>
+            See Less
+          </Text>
+          <Ionicons name="chevron-up" size={20} color="#1E3A8A" />
+        </TouchableOpacity>
+      );
+    }
+
+    return (
+      <TouchableOpacity
+        style={styles.moreButton}
+        onPress={() => setShowAllNotifications(true)}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.moreButtonText}>
+          More Notifications ({remainingCount})
+        </Text>
+        <Ionicons name="chevron-down" size={20} color="#1E3A8A" />
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
@@ -905,7 +924,10 @@ const handleRefer = () => {
       <View style={styles.tabRow}>
         <TouchableOpacity
           style={[styles.tabButton, selectedTab === 'notifications' && styles.activeTab]}
-          onPress={() => setSelectedTab('notifications')}
+          onPress={() => {
+            setSelectedTab('notifications');
+            setShowAllNotifications(false); 
+          }}
         >
           <Text style={[styles.tabText, selectedTab === 'notifications' && styles.activeTabText]}>
             Notifications
@@ -914,7 +936,10 @@ const handleRefer = () => {
 
         <TouchableOpacity
           style={[styles.tabButton, selectedTab === 'inbox' && styles.activeTab]}
-          onPress={() => setSelectedTab('inbox')}
+          onPress={() => {
+            setSelectedTab('inbox'); 
+            setShowAllNotifications(false); 
+          }}
         >
           <Text style={[styles.tabText, selectedTab === 'inbox' && styles.activeTabText]}>
             Inbox
@@ -943,7 +968,7 @@ const handleRefer = () => {
       )}
 
       <FlatList
-        data={selectedTab === 'notifications' ? relevantNotifications : inbox}
+        data={displayedNotifications} 
         renderItem={renderItem}
         keyExtractor={(item) => `${item.id}-${item.is_read}-${item.status_code}`} 
         contentContainerStyle={[
@@ -952,6 +977,7 @@ const handleRefer = () => {
         ]}
 
         ListEmptyComponent={renderEmptyState}
+        ListFooterComponent={renderFooter}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -1340,6 +1366,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#007AFF',
   },
+  moreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    marginHorizontal: 16,
+    marginVertical: 12,
+    backgroundColor: '#F0F4FF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#1E3A8A',
+    borderStyle: 'dashed',
+  },
+  moreButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1E3A8A',
+    marginRight: 8,
+  },
   priorityBar: {
     width: 5,
     height: '100%',
@@ -1549,6 +1594,25 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 15,
     marginBottom: 20,
+  },
+  seeLessButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    marginHorizontal: 16,
+    marginVertical: 12,
+    backgroundColor: '#F0F4FF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#1E3A8A',
+    borderStyle: 'dashed',
+  },
+  seeLessButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1E3A8A',
+    marginRight: 8,
   },
   sectionTitle: {
     fontSize: 16,
