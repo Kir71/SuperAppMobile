@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState , useEffect} from 'react';
 import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
 //import BranchLocatorScreen from '../screens/branchLocator';
@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../shared/navigation/StackNavigator';
+import { checkBiometricSupport, isBiometricLoginEnabled, getBiometricType } from '../../shared/utils/biometricAuth';
 
 const { height, width } = Dimensions.get('window');
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -16,6 +17,38 @@ export default function LoginScreen() {
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [sidebarAnim] = useState(() => new Animated.Value(-width * 0.6));
   const [helpCenterExpanded, setHelpCenterExpanded] = useState(false);
+
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricType, setBiometricType] = useState('');
+
+  useEffect(() => {
+    checkBiometricAvailability();
+  }, []);
+
+    const checkBiometricAvailability = async () => {
+    try {
+      const isSupported = await checkBiometricSupport();
+      
+      if (!isSupported) {
+        return;
+      }
+
+      // Check if user has enabled biometric login before
+      // This reads from SecureStore to see if they set it up
+      const isEnabled = await isBiometricLoginEnabled();
+      
+      if (isEnabled) {
+        // Get the friendly name for display (Face ID, Touch ID, Fingerprint)
+        const type = await getBiometricType();
+        setBiometricType(type);
+        setBiometricAvailable(true);
+      }
+    } catch (error) {
+      console.error('Error checking biometric availability:', error);
+      // Silent fail - just don't show the indicator
+    }
+  };
+
 
   const toggleSidebar = () => {
     if (sidebarVisible) {

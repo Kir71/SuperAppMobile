@@ -3,12 +3,10 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginAPI } from '../../../shared/services/api';
 import { decodeToken, isTokenExpired, JWTPayload } from '../../../shared/utils/jwtHelper';
+import { enableBiometricLogin, disableBiometricLogin, isBiometricLoginEnabled, checkBiometricSupport} from '../../../shared/utils/biometricAuth';
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
-// ============================================
-// Types
-// ============================================
 interface User {
   username: string;
   userId?: string;
@@ -53,9 +51,10 @@ interface AuthState {
   ssoUserData: SSOUserData | null;
   hasHRISAccess: boolean;
   sessionExpired: boolean;
+  biometricEnabled: boolean; 
   
   // Actions
-  login: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (username: string, password: string, storedToken?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
   setUser: (user: User) => void;
   loadToken: () => Promise<void>;
@@ -66,6 +65,10 @@ interface AuthState {
   checkModuleAccess: (moduleName: string) => boolean;
   getModuleByName: (moduleName: string) => SSOModule | null;
   clearSessionExpired: () => void;
+
+  enableBiometric: (token: string) => Promise<boolean>;
+  disableBiometric: () => Promise<void>;
+  loadBiometricStatus: () => Promise<void>;
 }
 
 // ============================================
@@ -99,6 +102,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     ssoUserData: null,
     hasHRISAccess: false,
     sessionExpired: false,
+    biometricEnabled: false,
 
     // Clear session expired flag (call after handling in UI)
     clearSessionExpired: () => {
@@ -209,16 +213,60 @@ export const useAuthStore = create<AuthState>((set, get) => {
       ) ?? null;
     },
 
+    /**
+     * Login user with username/password OR biometric token
+     * @param username - User's username (can be empty if using biometricToken)
+     * @param password - User's password (can be empty if using biometricToken)
+     * @param biometricToken - Optional: Token from biometric authentication
+     */
+
     // Login Action
-    login: async (username: string, password: string) => {
+    login: async (username: string, password: string, biometricToken?: string) => {
       set({ isLoading: true });
       
       try {
-        const data = await loginAPI(username, password);
-        const decodedToken = decodeToken(data.token);
+        let data;
+        let decodedToken;
 
-        if (!decodedToken) {
-          throw new Error('Failed to decode token');
+        if (biometricToken) {
+          // User is logging in with biometrics
+          // We already have the token, just need to validate it's not expired
+          
+          if (isTokenExpired(biometricToken)) {
+            // Token expired, biometric login fails
+            set({ isLoading: false });
+            return { 
+              success: false, 
+              error: 'Session expired. Please login with your password.' 
+            };
+          }
+
+          // Decode the biometric token
+          decodedToken = decodeToken(biometricToken);
+          
+          if (!decodedToken) {
+            set({ isLoading: false });
+            return { 
+              success: false, 
+              error: 'Invalid session. Please login with your password.' 
+            };
+          }
+
+          // Use the biometric token as the auth token
+          data = {
+            token: biometricToken,
+            expiresIn: decodedToken.exp || 3600, // Use token's expiry
+            username: decodedToken.username || '',
+          };
+
+        } else {
+          // Call your login API with username/password
+          data = await loginAPI(username, password);
+          decodedToken = decodeToken(data.token);
+
+          if (!decodedToken) {
+            throw new Error('Failed to decode token');
+          }
         }
         
         const userData: User = {
@@ -372,6 +420,76 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } catch (error) {
         console.error('Load token error:', error);
         await get().logout();
+      }
+    },
+  // ============================================
+    // NEW: Biometric Methods
+    // ============================================
+
+    /**
+     * Enable biometric login for the current user
+     * @param token - The auth token to save for biometric login
+     * @returns true if enabled successfully, false otherwise
+     * 
+     * Why async? Needs to:
+     * 1. Show biometric prompt to authenticate
+     * 2. Save encrypted data to SecureStore
+     */
+    enableBiometric: async (token: string) => {
+      try {
+        // Check if device supports biometrics
+        const isSupported = await checkBiometricSupport();
+        
+        if (!isSupported) {
+          console.log('Biometric not supported on this device');
+          return false;
+        }
+
+        // enableBiometricLogin will:
+        // 1. Show Face ID/Fingerprint prompt
+        // 2. Save token to SecureStore if authenticated
+        const success = await enableBiometricLogin(token);
+        
+        if (success) {
+          set({ biometricEnabled: true });
+          console.log('Biometric login enabled successfully');
+        }
+        
+        return success;
+      } catch (error) {
+        console.error('Error enabling biometric:', error);
+        return false;
+      }
+    },
+
+    /**
+     * Disable biometric login
+     * Why async? Needs to delete from SecureStore
+     */
+    disableBiometric: async () => {
+      try {
+        // Delete encrypted biometric data from device
+        await disableBiometricLogin();
+        set({ biometricEnabled: false });
+        console.log('Biometric login disabled');
+      } catch (error) {
+        console.error('Error disabling biometric:', error);
+      }
+    },
+
+    /**
+     * Load biometric enabled status from SecureStore
+     * Why async? Needs to read from SecureStore
+     */
+    loadBiometricStatus: async () => {
+      try {
+        // Check if biometric login is enabled
+        // This reads from SecureStore to see if user set it up
+        const isEnabled = await isBiometricLoginEnabled();
+        set({ biometricEnabled: isEnabled });
+      } catch (error) {
+        console.error('Error loading biometric status:', error);
+        set({ biometricEnabled: false });
       }
     },
   };

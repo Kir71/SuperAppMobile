@@ -14,7 +14,7 @@
     "splash": {
       "image": "./assets/adaptive-icon-new.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#1E3A8A"
     },
     "ios": {
       "supportsTablet": true,
@@ -27,14 +27,14 @@
           "sms"
         ],
         "NSLocationWhenInUseUsageDescription": "We need your location to provide personalized services.",
-        "NSLocationAlwaysUsageDescription": "We need your location to send you location-based notifications."
+        "NSLocationAlwaysUsageDescription": "We need your location to send you location-based notifications.",
+        "NSFaceIDUsageDescription": "Allow SuperApp to use Face ID for secure and convenient authentication."
       }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/logo-light.png",
-        "backgroundImage":"./assets/sso-bg-splash.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/adaptive-icon-new.png",
+        "backgroundColor": "#1E3A8A"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
@@ -43,7 +43,9 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "POST_NOTIFICATIONS"
+        "POST_NOTIFICATIONS",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
       ]
     },
     "web": {
@@ -54,6 +56,7 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/adaptive-icon-new.png",
           "color": "#ffffff"
         }
       ],
@@ -92,13 +95,23 @@
           "ios": {
             "deploymentTarget": "15.1",
             "infoPlist": {
-              "LSApplicationQueriesSchemes": ["tel", "mailto"]
+              "LSApplicationQueriesSchemes": [
+                "tel",
+                "mailto"
+              ]
             }
           }
         }
       ],
       "@react-native-firebase/app",
-      "@react-native-firebase/messaging"
+      "@react-native-firebase/messaging",
+      "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow SuperApp to use Face ID for secure and convenient authentication."
+        }
+      ]
     ],
     "extra": {
       "router": {},

@@ -45,20 +45,8 @@ async function sendPushNotification(expoPushToken: string) {
 }
 
 export default function App() {
-  const { 
-    loadToken, 
-    startTokenExpiryCheck, 
-    stopTokenExpiryCheck,
-    checkTokenExpiry 
-  } = useAuthStore();
-
-  const { 
-    hasGrantedPermissions, 
-    setPermissions, 
-    loadPermissions,
-    pushToken 
-  } = usePermissionStore();
-
+  const { loadToken, startTokenExpiryCheck, stopTokenExpiryCheck,checkTokenExpiry } = useAuthStore();
+  const { hasGrantedPermissions, setPermissions,loadPermissions, pushToken } = usePermissionStore();
   const [showPermissionScreen, setShowPermissionScreen] = useState(false);
   const [isCheckingPermissions, setIsCheckingPermissions] = useState(true);
   const notificationListener = useRef<Notifications.Subscription | null>(null);
@@ -69,10 +57,8 @@ export default function App() {
     // Initialize permissions
     const initPermissions = async () => {
       await loadPermissions();
-      
       // Setup notification channel for Android
       await setupNotificationChannel();
-
       // Skip permission check for iOS simulator
       if (isIOSSimulator) {
         console.log('iOS Simulator detected - skipping permission check');
@@ -82,7 +68,6 @@ export default function App() {
         setIsCheckingPermissions(false);
         return;
       }
-
       // Check if permissions are already granted
       const status = await checkPermissionsStatus();
       
@@ -108,7 +93,6 @@ export default function App() {
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data;
-      //console.log('Notification Data:', data);
     });
 
     // Handle app state changes
@@ -142,7 +126,6 @@ export default function App() {
   // Log push token when it's available
   useEffect(() => {
     if (pushToken) {
-      //console.log('Stored Push Token:', pushToken);
       if (isIOSSimulator) {
         console.log('Note: This is a mock token for iOS Simulator');
       }
