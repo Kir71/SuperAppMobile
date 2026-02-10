@@ -6,10 +6,7 @@ import { Alert, Platform } from 'react-native';
 const BIOMETRIC_ENABLED_KEY = 'biometric_enabled';
 const BIOMETRIC_TOKEN_KEY = 'biometric_user_token';
 
-/**
- * Check if device supports biometric authentication
- * Why async? Needs to query device hardware capabilities
- */
+ //Check if device supports biometric authentication
 export const checkBiometricSupport = async (): Promise<boolean> => {
   try {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -55,7 +52,7 @@ export const getBiometricType = async (): Promise<string> => {
       }
     }
     
-    // iOS: Prioritize Face ID over Touch ID (newer devices)
+    // iOS: Prioritize Face ID over Touch ID 
     if (Platform.OS === 'ios') {
       // Check Face ID first on iOS
       if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
@@ -76,10 +73,7 @@ export const getBiometricType = async (): Promise<string> => {
   }
 };
 
-/**
- * Authenticate user with biometrics
- * Why async? User needs time to scan face/finger
- */
+//Authenticate user with biometrics
 export const authenticateWithBiometrics = async (
   promptMessage?: string
 ): Promise<boolean> => {
@@ -102,9 +96,7 @@ export const authenticateWithBiometrics = async (
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage: promptMessage || `Authenticate with ${biometricType}`,
       // Message shown to user in the biometric prompt
-      
       cancelLabel: 'Cancel',
-      
       disableDeviceFallback: false,
       // false = allows PIN/password fallback if biometric fails
       // true = biometric only, no fallback option
@@ -117,11 +109,10 @@ export const authenticateWithBiometrics = async (
       return true;
     } else {
       // User cancelled or authentication failed
-      //console.log('Biometric authentication failed or cancelled');
       return false;
     }
   } catch (error) {
-    console.error('Error during biometric authentication:', error);
+    //console.error('Error during biometric authentication:', error);
     Alert.alert('Error', 'An error occurred during authentication');
     return false;
   }
