@@ -43,7 +43,7 @@ export default function Button({
 const styles = StyleSheet.create({
   button: {
     backgroundColor: Colors.white,
-    padding: 16,
+    padding: 13,
     borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center',
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: Colors.primary,
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '700',
   },
   buttonTextOutline: {

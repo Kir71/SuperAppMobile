@@ -17,6 +17,7 @@ import ProfileEmployment from '../../apps/hris/screens/profile/ProfileEmployment
 import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
+import Settings from '../../apps/hris/screens/profile/Settings';
 import UpcomingEventsListExtend from '../components/ui/UpcomingEventsListExtend';
 import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import LeaveApproval from '../../apps/hris/screens/leave/components/LeaveApproval';
@@ -154,6 +155,7 @@ const StackNavigatorContent = () => {
               <Stack.Screen name="ProfilePersonal" component={ProfilePersonal} />
               <Stack.Screen name="ProfileCareer" component={ProfileCareer} />
               <Stack.Screen name="ProfileDocuments" component={ProfileDocuments} />
+              <Stack.Screen name="Settings" component={Settings} />
               <Stack.Screen name="DirectoryScreen" component={DirectoryScreen} />
               <Stack.Screen name="ProfileEmployment" component={ProfileEmployment} />
               <Stack.Screen name="UpcomingEventsListExtend" component={UpcomingEventsListExtend} />

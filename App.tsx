@@ -45,54 +45,31 @@ async function sendPushNotification(expoPushToken: string) {
 }
 
 export default function App() {
-  const { loadToken, startTokenExpiryCheck, stopTokenExpiryCheck,checkTokenExpiry } = useAuthStore();
-  const { hasGrantedPermissions, setPermissions,loadPermissions, pushToken } = usePermissionStore();
-  const [showPermissionScreen, setShowPermissionScreen] = useState(false);
-  const [isCheckingPermissions, setIsCheckingPermissions] = useState(true);
+  const { loadToken, startTokenExpiryCheck, stopTokenExpiryCheck, checkTokenExpiry } = useAuthStore();
   const notificationListener = useRef<Notifications.Subscription | null>(null);
   const responseListener = useRef<Notifications.Subscription | null>(null);
-  const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
 
   useEffect(() => {
-    // Initialize permissions
-    const initPermissions = async () => {
-      await loadPermissions();
+    // Initialize
+    const init = async () => {
       // Setup notification channel for Android
       await setupNotificationChannel();
-      // Skip permission check for iOS simulator
-      if (isIOSSimulator) {
-        console.log('iOS Simulator detected - skipping permission check');
-        // Auto-grant mock permissions for iOS simulator
-        await setPermissions('ios-simulator-mock-token', null);
-        setShowPermissionScreen(false);
-        setIsCheckingPermissions(false);
-        return;
-      }
-      // Check if permissions are already granted
-      const status = await checkPermissionsStatus();
       
-      if (!status.notifications || !status.location) {
-        setShowPermissionScreen(true);
-      }
-      setIsCheckingPermissions(false);
-    };
-
-    initPermissions();
-
-    // Initialize authentication
-    const initAuth = async () => {
+      // Initialize authentication
       await loadToken();
       checkTokenExpiry();
     };
 
-    initAuth();
+    init();
 
     // Notification listeners
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
+      // Handle notification received
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
       const data = response.notification.request.content.data;
+      // Handle notification response
     });
 
     // Handle app state changes
@@ -113,7 +90,6 @@ export default function App() {
       subscription.remove();
       stopTokenExpiryCheck();
       
-      // Fix: Use remove() method instead of removeNotificationSubscription
       if (notificationListener.current) {
         notificationListener.current.remove();
       }
@@ -122,53 +98,6 @@ export default function App() {
       }
     };
   }, []);
-
-  // Log push token when it's available
-  useEffect(() => {
-    if (pushToken) {
-      if (isIOSSimulator) {
-        console.log('Note: This is a mock token for iOS Simulator');
-      }
-    }
-  }, [pushToken]);
-
-  const handlePermissionsGranted = async () => {
-    try {
-
-      // Skip actual permission requests for iOS simulator
-      if (isIOSSimulator) {
-        console.log('iOS Simulator - using mock permissions');
-        await setPermissions('ios-simulator-mock-token', null);
-        setShowPermissionScreen(false);
-        return;
-      }
-      // Request notifications
-      const token = await registerForPushNotificationsAsync();
-      
-      // Request location
-      const location = await requestLocationPermission();
-
-      if (token) {
-        await setPermissions(token, location);
-        setShowPermissionScreen(false);
-      }
-    } catch (error) {
-      console.error('Error granting permissions:', error);
-
-      // Fallback: still allow to proceed even if permissions fail
-      await setPermissions('fallback-token', null);
-      setShowPermissionScreen(false);
-    }
-  };
-
-  if (showPermissionScreen && !hasGrantedPermissions) {
-    return (
-      <SafeAreaProvider>
-        <PermissionRequestScreen onPermissionsGranted={handlePermissionsGranted} />
-        <StatusBar style="auto" />
-      </SafeAreaProvider>
-    );
-  }
 
   return (
     <SafeAreaProvider>

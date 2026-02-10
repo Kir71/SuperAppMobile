@@ -9,11 +9,14 @@ import { RootStackParamList } from '../../../../shared/navigation/StackNavigator
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
+import { usePermissionStore } from '../../store/permissionStore';
 import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
 import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
 import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
+import Constants from 'expo-constants';
+import {registerForPushNotificationsAsync,requestLocationPermission,} from '../../../../shared/utils/permissions';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
@@ -26,6 +29,7 @@ export default function HomePage() {
   const navigation = useNavigation<HomeNavigationProp>();
   const { logout, user } = useAuthStore();
   const { employee, fetchProfile } = useProfileStore();
+  const { checkAndResetPermissionRequest, setPermissions, hasGrantedPermissions } = usePermissionStore(); 
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   //const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -42,25 +46,62 @@ export default function HomePage() {
   const canApproveLeaves = roleId === 1 || roleId === 4 || roleId === 2 || roleId === 5;
 
    useEffect(() => {
+    requestPermissionsIfNeeded();
     loadData();
   }, []);
+
+  const requestPermissionsIfNeeded = async () => {
+    try {
+      // Check if we should request permissions (first login)
+      const shouldRequest = await checkAndResetPermissionRequest();
+      
+      if (!shouldRequest ) {
+        return; // Don't request if not needed or already granted
+      }
+
+      // Skip actual permission requests for iOS simulator
+      const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
+      
+      if (isIOSSimulator) {
+        //console.log('iOS Simulator - using mock permissions');
+        await setPermissions('ios-simulator-mock-token', null);
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 500));
+
+      // Request notifications first
+      const token = await registerForPushNotificationsAsync();
+      const location = await requestLocationPermission();
+
+      if (token) {
+        await setPermissions(token, location);
+        
+        Alert.alert(
+          'Complete',
+          'You will now receive notifications and location-based features.',
+          [{ text: 'OK' }]
+        );
+      } else {
+        // If user denied permissions, still save something so we don't keep asking
+        await setPermissions('permission-denied', null);
+      }
+    } catch (error) {
+      console.error('Error requesting permissions:', error);
+      
+      // Fallback: save something so we don't keep asking
+      await setPermissions('fallback-token', null);
+    }
+  };
 
   const loadData = async () => {
     const startTime = Date.now();
     
-    // Fetch profile data
     await fetchProfile();
-    
-    // Calculate how long the fetch took
     const elapsed = Date.now() - startTime;
-    
-    // If fetch was faster than 1000ms, wait for remaining time
-    // This ensures skeleton shows for at least 1 second
-    const minDisplayTime = 1000; // 1 second minimum
+    const minDisplayTime = 1000; 
     if (elapsed < minDisplayTime) {
       await new Promise(resolve => setTimeout(resolve, minDisplayTime - elapsed));
     }
-    
     // Hide skeleton
     setShowSkeleton(false);
   };
@@ -80,7 +121,6 @@ export default function HomePage() {
     setShowSkeleton(true);
     try {
       await fetchProfile();
-      // Add any other data fetching you need here
     } catch (error) {
       console.error('Error refreshing data:', error);
     } finally {
@@ -89,10 +129,9 @@ export default function HomePage() {
     }
   };
 
-  // NEW: Handle scroll event
   const handleScroll = (event: any) => {
     const offsetY = event.nativeEvent.contentOffset.y;
-    const shouldShow = offsetY > 200; // Show button after scrolling down 200px
+    const shouldShow = offsetY > 200; 
 
     if (shouldShow && !showScrollToTop) {
       setShowScrollToTop(true);
@@ -111,7 +150,7 @@ export default function HomePage() {
     }
   };
 
-  // NEW: Scroll to top function
+  // Scroll to top function
   const scrollToTop = () => {
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   };

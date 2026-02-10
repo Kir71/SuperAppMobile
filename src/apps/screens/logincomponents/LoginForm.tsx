@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Alert, TouchableOpacity, Text } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Input from '../../../shared/components/ui/loginInput';
 import Button from '../../../shared/components/ui/loginButton';
 import { useAuthStore } from '../../hris/store/authstores';
-import { 
-  loginWithBiometrics, 
-  isBiometricLoginEnabled, 
-  getBiometricType,
-  checkBiometricSupport,
-  enableBiometricLogin 
-} from '../../../shared/utils/biometricAuth';
+import { usePermissionStore } from '../../hris/store/permissionStore';
+import { loginWithBiometrics, isBiometricLoginEnabled, getBiometricType,checkBiometricSupport,enableBiometricLogin } from '../../../shared/utils/biometricAuth';
 
 type Props = {
   labelColor?: string; 
@@ -27,18 +23,18 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const [usePasswordLogin, setUsePasswordLogin] = useState(false);
 
   const { login, isLoading, token } = useAuthStore();
+  const { setFirstLoginFlag } = usePermissionStore();
 
   useEffect(() => {
     checkBiometricAvailability();
   }, []);
 
-  // Check if biometric authentication is available and enabled
   const checkBiometricAvailability = async () => {
     try {
       const isSupported = await checkBiometricSupport();
       
       if (!isSupported) {
-        setUsePasswordLogin(true); // No biometric, show password form
+        setUsePasswordLogin(true); // No biometric,show password form
         return;
       }
 
@@ -48,13 +44,13 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         const type = await getBiometricType();
         setBiometricType(type);
         setShowBiometricButton(true);
-        setUsePasswordLogin(false); // Hide password form, show biometric
+        setUsePasswordLogin(false); 
       } else {
-        setUsePasswordLogin(true); // Biometric not set up, show password form
+        setUsePasswordLogin(true); 
       }
     } catch (error) {
       console.error('Error checking biometric availability:', error);
-      setUsePasswordLogin(true); // On error, show password form
+      setUsePasswordLogin(true); 
     }
   };
 
@@ -93,7 +89,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
     }
   };
 
-  // Offer to enable biometric login after successful password login
+  // Enable biometric login after successful password login
   const offerBiometricSetup = async (userToken: string) => {
     try {
       const isSupported = await checkBiometricSupport();
@@ -178,6 +174,11 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
 
     if (result.success) {
       const currentToken = useAuthStore.getState().token;
+
+      const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
+    if (hasGranted !== 'true') {
+      await setFirstLoginFlag();
+    }
       
       if (currentToken) {
         setTimeout(() => {
@@ -191,7 +192,6 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
 
   return (
     <View style={styles.form}>
-      {/* Biometric Login Section */}
       {showBiometricButton && !usePasswordLogin && (
         <>
           <TouchableOpacity 
@@ -224,9 +224,11 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
             onPress={() => setUsePasswordLogin(true)}
             activeOpacity={0.7}
           >
-            <Text style={styles.passwordToggleLinkText}>
-              Login with Password
-            </Text>
+            <View style={styles.biometricContent}>
+              <Text style={styles.passwordToggleLinkText}>
+                Login with Password
+              </Text>
+            </View>
           </TouchableOpacity>
         </>
       )}
@@ -290,8 +292,8 @@ const styles = StyleSheet.create({
   biometricButton: {
     backgroundColor: '#f8f9fa',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
+    padding: 5,
+    marginBottom: 14,
     borderWidth: 1,
     borderColor: '#e0e0e0',
   },
@@ -327,14 +329,16 @@ const styles = StyleSheet.create({
   },
   passwordToggleLink: {
     paddingVertical: 12,
+    paddingHorizontal: 8,
     alignItems: 'center',
     marginBottom: 16,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
   },
   passwordToggleLinkText: {
-    fontSize: 14,
+    fontSize: 16,
     color: '#007AFF',
-    fontWeight: '500',
-    textDecorationLine: 'underline',
+    fontWeight: '600',
   },
     backToBiometricLink: {
     paddingVertical: 8,

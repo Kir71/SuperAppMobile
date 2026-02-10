@@ -17,6 +17,7 @@ export type RootStackParamList = {
   DirectoryScreen: undefined;
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
+  Settings: undefined;
   RequestLeaveForm: undefined;
   LeaveApproval: {
     notificationId?: number;

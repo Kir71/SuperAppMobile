@@ -36,6 +36,12 @@ const profileSections = [
     color: '#EF4444', 
     screen: 'ProfileDocuments' 
   },
+  { id: 6, 
+    title: 'Settings', 
+    icon: 'settings-outline', 
+    color: '#ef447a', 
+    screen: 'Settings' 
+  },
 ];
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
