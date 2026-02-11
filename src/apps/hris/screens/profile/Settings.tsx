@@ -38,7 +38,6 @@ export default function Settings() {
 
   const handleNotificationToggle = async (value: boolean) => {
     if (value) {
-      // User wants to enable - request permission
       try {
         const token = await registerForPushNotificationsAsync();
         
@@ -73,7 +72,6 @@ export default function Settings() {
         setNotificationsEnabled(false);
       }
     } else {
-      // User wants to disable - direct them to settings
       Alert.alert(
         'Disable Notifications',
         'To disable notifications, please go to your device settings.',
@@ -88,7 +86,6 @@ export default function Settings() {
 
   const handleLocationToggle = async (value: boolean) => {
     if (value) {
-      // User wants to enable - request permission
       try {
         const locationData = await requestLocationPermission();
         
@@ -123,7 +120,6 @@ export default function Settings() {
         setLocationEnabled(false);
       }
     } else {
-      // User wants to disable - direct them to settings
       Alert.alert(
         'Disable Location',
         'To disable location services, please go to your device settings.',

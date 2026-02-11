@@ -5,7 +5,7 @@ import Input from '../../../shared/components/ui/loginInput';
 import Button from '../../../shared/components/ui/loginButton';
 import { useAuthStore } from '../../hris/store/authstores';
 import { usePermissionStore } from '../../hris/store/permissionStore';
-import { loginWithBiometrics, isBiometricLoginEnabled, getBiometricType,checkBiometricSupport,enableBiometricLogin } from '../../../shared/utils/biometricAuth';
+import { loginWithBiometrics, isBiometricLoginEnabled, getBiometricType,checkBiometricSupport,enableBiometricLogin, disableBiometricLogin } from '../../../shared/utils/biometricAuth';
 
 type Props = {
   labelColor?: string; 
@@ -21,6 +21,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const [biometricType, setBiometricType] = useState('Biometric');
   const [isBiometricLoading, setIsBiometricLoading] = useState(false);
   const [usePasswordLogin, setUsePasswordLogin] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const { login, isLoading, token } = useAuthStore();
   const { setFirstLoginFlag } = usePermissionStore();
@@ -65,12 +66,24 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         
         if (result.success) {
           // Success - navigation handled automatically
+          setSessionExpired(false);
         } else {
+          await disableBiometricLogin();
+
           Alert.alert(
             'Session Expired',
-            'Please login with your username and password'
+            'Your session has expired. Please login with your username and password to continue.',
+            [
+              {
+                text: 'OK',
+                onPress: () => {
+                  setSessionExpired(true);
+                  setUsePasswordLogin(true);
+                  setShowBiometricButton(false);
+                }
+              }
+            ]
           );
-          setUsePasswordLogin(true); 
         }
       } else {
         Alert.alert(
@@ -100,44 +113,49 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
 
       const isEnabled = await isBiometricLoginEnabled();
       
-      if (isEnabled) {
-        return;
-      }
+      // If biometric was already enabled and we're here due to session expiry,
+      // or if it's never been enabled, offer setup
+      if (!isEnabled || sessionExpired) {
+        const type = await getBiometricType();
 
-      const type = await getBiometricType();
+        const message = sessionExpired
+          ? `Your previous session expired. Would you like to set up ${type} login again for faster access next time?`
+          : `Login faster next time with ${type}. You won't need to enter your password every time.`;
 
-      Alert.alert(
-        `Enable ${type}?`,
-        `Login faster next time with ${type}. You won't need to enter your password every time.`,
-        [
-          {
-            text: 'Not Now',
-            style: 'cancel',
-          },
-          {
-            text: 'Enable',
-            onPress: async () => {
-              const success = await enableBiometricLogin(userToken);
-              
-              if (success) {
-                Alert.alert(
-                  'Success!',
-                  `${type} login enabled. You can now use ${type} to login quickly.`
-                );
+        Alert.alert(
+          `Enable ${type}?`,
+          message,
+          [
+            {
+              text: 'Not Now',
+              style: 'cancel',
+            },
+            {
+              text: 'Enable',
+              onPress: async () => {
+                const success = await enableBiometricLogin(userToken);
                 
-                setBiometricType(type);
-                setShowBiometricButton(true);
-                setUsePasswordLogin(false);
-              } else {
-                Alert.alert(
-                  'Failed',
-                  `Could not enable ${type} login. You can try again later in settings.`
-                );
+                if (success) {
+                  Alert.alert(
+                    'Success!',
+                    `${type} login enabled. You can now use ${type} to login quickly.`
+                  );
+                  
+                  setBiometricType(type);
+                  setShowBiometricButton(true);
+                  setUsePasswordLogin(false);
+                  setSessionExpired(false);
+                } else {
+                  Alert.alert(
+                    'Failed',
+                    `Could not enable ${type} login. You can try again later in settings.`
+                  );
+                }
               }
             }
-          }
-        ]
-      );
+          ]
+        );
+      }
     } catch (error) {
       console.error('Error offering biometric setup:', error);
     }
@@ -346,7 +364,7 @@ const styles = StyleSheet.create({
   },
   backToBiometricText: {
     fontSize: 13,
-    color: '#007AFF',
+    color: '#f8f9fa',
     fontWeight: '500',
   },
 
