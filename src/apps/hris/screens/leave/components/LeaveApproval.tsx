@@ -90,7 +90,7 @@ const LeaveApproval: React.FC = () => {
       // Supervisor (role_id = 1, 3, 5)
       if (isSV) {
         // Hide PENDING_HR (not supervisor's turn anymore)
-        if (notification.status_code === 'PENDING_HR') {
+        if (notification.status_code === 'PENDING_HR' || notification.status_code === 'WITHDRAWN' ) {
           return false;
         }
         if (isTerminalStatus) {

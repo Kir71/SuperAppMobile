@@ -235,7 +235,7 @@ const handleMarkAllAsRead = async () => {
     // For Supervisor (role_id = 1,3,5)
         if (isSV) {
             // Hide only PENDING_HR (not supervisor's responsibility anymore)
-            if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED') {
+            if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED' || notification.status_code === 'WITHDRAWN') {
                 return false;
             }
             // Show everything else (including terminal statuses for history)
@@ -247,7 +247,7 @@ const handleMarkAllAsRead = async () => {
     return filtered;
 }, [notifications, leaves, user?.userId, userRoleId,approvalDetailsCache]);
 
-// NEW: Get displayed notifications based on showAllNotifications state
+// Get displayed notifications based on showAllNotifications state
   const displayedNotifications = React.useMemo(() => {
     const dataToShow = selectedTab === 'notifications' ? relevantNotifications : inbox;
     
@@ -258,7 +258,7 @@ const handleMarkAllAsRead = async () => {
     return dataToShow.slice(0, 10);
   }, [relevantNotifications, inbox, selectedTab, showAllNotifications]);
 
-  // NEW: Check if there are more notifications to show
+  // Check if there are more notifications to show
   const hasMoreNotifications = React.useMemo(() => {
     const dataToShow = selectedTab === 'notifications' ? relevantNotifications : inbox;
     return dataToShow.length > 10;
