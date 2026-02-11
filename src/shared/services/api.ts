@@ -1,7 +1,7 @@
 import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resetToLogin } from '../navigation/NavigationService';
-import { useAuthStore } from '../../apps/hris/store/authstores';
+//import { useAuthStore } from '../../apps/hris/store/authstores';
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
@@ -61,7 +61,7 @@ export const loginAPI = async (
 ): Promise<LoginResponse> => {
   
   try {
-    const response = await fetch(`${API_BASE_URL}/sso/login`, {
+    const response = await fetch(`${API_BASE_URL}/sso/app/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -73,7 +73,7 @@ export const loginAPI = async (
     });
 
     const data = await response.json();
-    //console.log('API Response data:', data);
+    console.log('API Response data:', data);
 
     if (!response.ok) {
       throw {
@@ -174,10 +174,11 @@ export const authenticatedAPI = async (
     if (!response.ok) {
       // Handle 401 globally
       if (response.status === 401 || data.message?.includes('Session invalid')) {
-        const authStore = useAuthStore.getState();
-        await authStore.logout();
-        resetToLogin();
-        //return; 
+        throw { 
+          message: 'Session expired', 
+          statusCode: 401,
+          isAuthError: true // Add flag to identify auth errors
+        };
       }
 
       throw { message: data.message || 'Request failed', statusCode: response.status };

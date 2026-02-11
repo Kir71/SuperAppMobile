@@ -3,6 +3,7 @@ import { View, StyleSheet, Alert, TouchableOpacity, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Input from '../../../shared/components/ui/loginInput';
 import Button from '../../../shared/components/ui/loginButton';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../hris/store/authstores';
 import { usePermissionStore } from '../../hris/store/permissionStore';
 import { loginWithBiometrics, isBiometricLoginEnabled, getBiometricType,checkBiometricSupport,enableBiometricLogin, disableBiometricLogin } from '../../../shared/utils/biometricAuth';
@@ -261,8 +262,14 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
               onPress={() => setUsePasswordLogin(false)}
               activeOpacity={0.7}
             >
+              <Ionicons
+                  name="arrow-back"
+                  size={18}
+                  color={styles.backToBiometricText.color}
+                  style={{ marginRight: 6 }}
+                />
               <Text style={styles.backToBiometricText}>
-                ← Back to Biometric Login
+                Back to Biometric Login
               </Text>
             </TouchableOpacity>
           )}
@@ -360,7 +367,9 @@ const styles = StyleSheet.create({
   },
     backToBiometricLink: {
     paddingVertical: 8,
-    marginBottom: 16,
+    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   backToBiometricText: {
     fontSize: 13,

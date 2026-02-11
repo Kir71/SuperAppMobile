@@ -1,8 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import * as Location from 'expo-location';
 import * as Device from 'expo-device';
+import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Platform, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Request Push Notification Permission and Get Token
 export async function registerForPushNotificationsAsync() {
@@ -82,6 +84,40 @@ export async function requestLocationPermission() {
   }
 }
 
+export async function getDeviceId(): Promise<string | null> {
+  try {
+    let deviceId = await AsyncStorage.getItem('deviceId');
+    
+    if (deviceId) {
+      return deviceId;
+    }
+    if (Platform.OS === 'android') {
+      deviceId = Application.getAndroidId() || null;
+    } else if (Platform.OS === 'ios') {
+      deviceId = await Application.getIosIdForVendorAsync();
+    }
+
+    // Save to storage for future use
+    if (deviceId) {
+      await AsyncStorage.setItem('deviceId', deviceId);
+    }
+
+    return deviceId;
+  } catch (error) {
+    console.error('Error getting device ID:', error);
+    return null;
+  }
+}
+
+export async function clearDeviceId() {
+  try {
+    await AsyncStorage.removeItem('deviceId');
+  } catch (error) {
+    console.error('Error clearing device ID:', error);
+  }
+}
+
+
 // Setup Android Notification Channel (Required for Android 8.0+)
 export async function setupNotificationChannel() {
   if (Platform.OS === 'android') {
@@ -95,7 +131,6 @@ export async function setupNotificationChannel() {
   }
 }
 
-// Check if permissions are already granted
 export async function checkPermissionsStatus() {
   const notificationStatus = await Notifications.getPermissionsAsync();
   const locationStatus = await Location.getForegroundPermissionsAsync();

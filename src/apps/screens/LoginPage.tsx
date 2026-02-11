@@ -275,9 +275,10 @@ const styles = StyleSheet.create({
   formContent: {
     padding: 24,
     paddingTop: 32,
+    paddingBottom: 14,
   },
   formWrapper: {
-    marginTop: 24,
+    marginTop: 12,
   },
   title: {
     fontSize: 24,

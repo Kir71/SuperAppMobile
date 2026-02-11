@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginAPI } from '../../../shared/services/api';
 import { decodeToken, isTokenExpired, JWTPayload } from '../../../shared/utils/jwtHelper';
 import { enableBiometricLogin, disableBiometricLogin, isBiometricLoginEnabled, checkBiometricSupport} from '../../../shared/utils/biometricAuth';
+import { getDeviceId } from '../../../shared/utils/permissions';
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
@@ -229,18 +230,14 @@ export const useAuthStore = create<AuthState>((set, get) => {
         let decodedToken;
 
         if (biometricToken) {
-          // User is logging in with biometrics
-          // We already have the token, just need to validate it's not expired
           
           if (isTokenExpired(biometricToken)) {
-            // Token expired, biometric login fails
             set({ isLoading: false });
             return { 
               success: false, 
               error: 'Session expired. Please login with your password.' 
             };
           }
-
           // Decode the biometric token
           decodedToken = decodeToken(biometricToken);
           
@@ -303,6 +300,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
             };
           }
         }
+
+        const deviceId = await getDeviceId();
+        //console.log('Device ID captured on login:', deviceId);
         
         // Save to AsyncStorage after HRIS check passes
         await AsyncStorage.multiSet([
@@ -313,6 +313,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
           [STORAGE_KEYS.SSO_USER_DATA, JSON.stringify(get().ssoUserData)],
         ]);
         
+        const { setEmployeeId } = require('./permissionStore').usePermissionStore.getState();
+        const ssoData = get().ssoUserData;
+        if (ssoData?.user_id) {
+          await setEmployeeId(ssoData.user_id);
+        }
         // Update store with authenticated state
         set({
           token: data.token,
@@ -323,6 +328,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
           isLoading: false,
         });
         
+        // Try to sync system access immediately if we have a stored push token
+        const { syncSystemAccess } = require('./permissionStore').usePermissionStore.getState();
+        try {
+          await syncSystemAccess();
+        } catch (error) {
+          console.log('Will sync system access after permissions are granted');
+        }
         // Start token expiry monitoring
         get().startTokenExpiryCheck();
         
@@ -422,18 +434,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await get().logout();
       }
     },
-  // ============================================
-    // NEW: Biometric Methods
-    // ============================================
+ 
 
     /**
-     * Enable biometric login for the current user
      * @param token - The auth token to save for biometric login
      * @returns true if enabled successfully, false otherwise
-     * 
-     * Why async? Needs to:
-     * 1. Show biometric prompt to authenticate
-     * 2. Save encrypted data to SecureStore
      */
     enableBiometric: async (token: string) => {
       try {
@@ -444,10 +449,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
           console.log('Biometric not supported on this device');
           return false;
         }
-
-        // enableBiometricLogin will:
-        // 1. Show Face ID/Fingerprint prompt
-        // 2. Save token to SecureStore if authenticated
         const success = await enableBiometricLogin(token);
         
         if (success) {
@@ -462,10 +463,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
     },
 
-    /**
-     * Disable biometric login
-     * Why async? Needs to delete from SecureStore
-     */
+   
     disableBiometric: async () => {
       try {
         // Delete encrypted biometric data from device
@@ -477,14 +475,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
     },
 
-    /**
-     * Load biometric enabled status from SecureStore
-     * Why async? Needs to read from SecureStore
-     */
     loadBiometricStatus: async () => {
       try {
-        // Check if biometric login is enabled
-        // This reads from SecureStore to see if user set it up
         const isEnabled = await isBiometricLoginEnabled();
         set({ biometricEnabled: isEnabled });
       } catch (error) {
