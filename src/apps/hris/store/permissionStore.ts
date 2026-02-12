@@ -35,13 +35,11 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
     try {
       const deviceId = await getDeviceId();
       set({ deviceId });
-      //console.log('Device ID loaded:', deviceId);
     } catch (error) {
       //console.error('Error loading device ID:', error);
     }
   },
 
-  // Set and store employee ID
   setEmployeeId: async (id: number) => {
     try {
       await AsyncStorage.setItem('employeeId', String(id));
@@ -68,7 +66,7 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
     try {
         await get().syncSystemAccess();
       } catch (error) {
-        //console.log('Failed to sync system access immediately, will retry later');
+        //console.log('Failed to sync system access immediately');
       }
     } catch (error) {
       //console.error('Error saving permissions:', error);
@@ -105,7 +103,6 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
       await AsyncStorage.removeItem('location');
       await AsyncStorage.removeItem('shouldRequestPermissions');
       await AsyncStorage.removeItem('employeeId'); // Clear employee ID
-      // Note: We DON'T remove deviceId - it's device-specific, not user-specific
       
       set({ 
         hasGrantedPermissions: false, 
@@ -146,7 +143,6 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
     try {
       const state = get();
       
-      // Ensure device ID is loaded
       if (!state.deviceId) {
         await get().loadDeviceId();
       }
@@ -210,13 +206,11 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
       }
 
       const result = await response.json();
-      console.log('System access synced successfully:', result);
+      //console.log('System access synced successfully:', result);
 
     } catch (error) {
       //console.error('Error syncing system access:', error);
       throw error;
     }
   },
-
-
 }));

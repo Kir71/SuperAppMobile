@@ -187,7 +187,7 @@ const LeaveScreen = () => {
                   <Text style={styles.entitlementCode}>({balance.leave_type_code})</Text>
                 </View>
                 <Text style={[styles.entitlementRemaining, { color }]}>
-                  {balance.balance_days} days left
+                  {balance.entitled_days} Entitled
                 </Text>
               </View>
 
@@ -203,7 +203,7 @@ const LeaveScreen = () => {
                 />
               </View>
 
-              <View style={styles.entitlementStats}>
+              {/* <View style={styles.entitlementStats}>
                 <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Entitled</Text>
                   <Text style={styles.statValue}>{balance.entitled_days}</Text>
@@ -219,8 +219,8 @@ const LeaveScreen = () => {
                   <Text style={[styles.statValue, { color }]}>
                     {balance.balance_days}
                   </Text>
-                </View> */}
-              </View>
+                </View> 
+              </View> */}
 
               <View style={styles.entitlementFooter}>
                 
