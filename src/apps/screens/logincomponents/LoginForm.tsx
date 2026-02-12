@@ -195,9 +195,9 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       const currentToken = useAuthStore.getState().token;
 
       const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
-    if (hasGranted !== 'true') {
-      await setFirstLoginFlag();
-    }
+      if (hasGranted !== 'true') {
+        await setFirstLoginFlag();
+      }
       
       if (currentToken) {
         setTimeout(() => {

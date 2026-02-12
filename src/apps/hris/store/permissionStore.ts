@@ -121,7 +121,7 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
     try {
       const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
       if (hasGranted !== 'true') {
-        await AsyncStorage.setItem('shouldRequestPermissions', 'true');
+        await AsyncStorage.setItem('isFirstLogin', 'true');
         set({ shouldRequestPermissions: true });
       }
     } catch (error) {

@@ -41,7 +41,7 @@ export async function registerForPushNotificationsAsync() {
     return token.data;
 
   } catch (error) {
-    console.error('Error getting push token:', error);
+    //console.error('Error getting push token:', error);
     Alert.alert('Error', 'Failed to get push notification token');
     return null;
   }
@@ -139,4 +139,17 @@ export async function checkPermissionsStatus() {
     notifications: notificationStatus.granted,
     location: locationStatus.granted,
   };
+}
+export async function shouldShowPermissionPrompt(): Promise<boolean> {
+  const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
+  const isFirstLogin = await AsyncStorage.getItem('isFirstLogin');
+  
+  // Only show if it's first login AND permissions haven't been granted
+  return isFirstLogin === 'true' && hasGranted !== 'true';
+}
+
+// Mark permissions as granted and clear first login flag
+export async function markPermissionsAsGranted() {
+  await AsyncStorage.setItem('hasGrantedPermissions', 'true');
+  await AsyncStorage.removeItem('isFirstLogin');
 }

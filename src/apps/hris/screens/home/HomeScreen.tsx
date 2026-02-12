@@ -16,7 +16,7 @@ import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/Req
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
 import Constants from 'expo-constants';
-import {registerForPushNotificationsAsync,requestLocationPermission,} from '../../../../shared/utils/permissions';
+import {registerForPushNotificationsAsync,requestLocationPermission,shouldShowPermissionPrompt,markPermissionsAsGranted,} from '../../../../shared/utils/permissions';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
@@ -53,28 +53,27 @@ export default function HomePage() {
   const requestPermissionsIfNeeded = async () => {
     try {
       // Check if we should request permissions (first login)
-      const shouldRequest = await checkAndResetPermissionRequest();
-      
-      if (!shouldRequest ) {
+      const shouldShow = await shouldShowPermissionPrompt();
+      if (!shouldShow ) {
         return; // Don't request if not needed or already granted
       }
-
       // Skip actual permission requests for iOS simulator
       const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
-      
+  
       if (isIOSSimulator) {
         //console.log('iOS Simulator - using mock permissions');
         await setPermissions('ios-simulator-mock-token', null);
+        await markPermissionsAsGranted();
         return;
       }
       await new Promise(resolve => setTimeout(resolve, 500));
-
       // Request notifications first
       const token = await registerForPushNotificationsAsync();
       const location = await requestLocationPermission();
 
       if (token) {
         await setPermissions(token, location);
+        await markPermissionsAsGranted();
         
         Alert.alert(
           'Complete',
@@ -84,12 +83,13 @@ export default function HomePage() {
       } else {
         // If user denied permissions, still save something so we don't keep asking
         await setPermissions('permission-denied', null);
+        await markPermissionsAsGranted();
       }
     } catch (error) {
       console.error('Error requesting permissions:', error);
-      
       // Fallback: save something so we don't keep asking
       await setPermissions('fallback-token', null);
+      await markPermissionsAsGranted();
     }
   };
 
