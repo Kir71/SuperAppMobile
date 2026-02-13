@@ -151,7 +151,7 @@ export default function LoginScreen() {
             styles.bottomSection,
             keyboardHeight > 0 && {
               height: height - keyboardHeight,
-              marginTop: -(height * 0.45),
+              marginTop: -(height * 0.30),
             }
           ]}
         >

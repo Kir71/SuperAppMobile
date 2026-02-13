@@ -1,6 +1,6 @@
 import React, { useEffect,useState, useRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppState, AppStateStatus, Platform } from 'react-native';
+import { AppState, AppStateStatus, Platform , Alert} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import Constants from 'expo-constants';
 import StackNavigator from './src/shared/navigation/StackNavigator';
@@ -11,7 +11,7 @@ import { usePermissionStore } from './src/apps/hris/store/permissionStore';
 import {registerForPushNotificationsAsync,requestLocationPermission,setupNotificationChannel,checkPermissionsStatus,} from './src/shared/utils/permissions';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
+  handleNotification: async (notification) => ({
     shouldPlaySound: true,
     shouldSetBadge: true,
     shouldShowBanner: true,
@@ -49,6 +49,14 @@ export default function App() {
     const init = async () => {
       // Setup notification channel for Android
       await setupNotificationChannel();
+
+      const { status } = await Notifications.getPermissionsAsync();
+      console.log('📱 Notification permission status:', status);
+      
+      if (status !== 'granted') {
+        const { status: newStatus } = await Notifications.requestPermissionsAsync();
+        console.log('📱 New permission status:', newStatus);
+      }
       
       // Initialize authentication
       await loadToken();
@@ -57,8 +65,15 @@ export default function App() {
 
     init();
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
+      console.log('📬 FOREGROUND Notification received:', JSON.stringify(notification, null, 2));
       // Handle notification received
       const { title, body, data } = notification.request.content;
+            Alert.alert(
+        title || 'Notification',
+        body || 'New notification received',
+        [{ text: 'OK' }]
+      );
+
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
