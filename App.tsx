@@ -8,12 +8,7 @@ import { useAuthStore } from './src/apps/hris/store/authstores';
 import * as Notifications from 'expo-notifications';
 import PermissionRequestScreen from './src/shared/components/ui/PermissionRequestScreen';
 import { usePermissionStore } from './src/apps/hris/store/permissionStore';
-import {
-  registerForPushNotificationsAsync,
-  requestLocationPermission,
-  setupNotificationChannel,
-  checkPermissionsStatus,
-} from './src/shared/utils/permissions';
+import {registerForPushNotificationsAsync,requestLocationPermission,setupNotificationChannel,checkPermissionsStatus,} from './src/shared/utils/permissions';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -21,36 +16,36 @@ Notifications.setNotificationHandler({
     shouldSetBadge: true,
     shouldShowBanner: true,
     shouldShowList: true,
+    shouldShowAlert: true,
   }),
 });
 
-async function sendPushNotification(expoPushToken: string) {
-  const message = {
-    to: expoPushToken,
-    sound: 'default',
-    title: 'Original Title',
-    body: 'And here is the body!',
-    data: { someData: 'goes here' },
-  };
+// async function sendPushNotification(expoPushToken: string) {
+//   const message = {
+//     to: expoPushToken,
+//     sound: 'default',
+//     title: 'Original Title',
+//     body: 'And here is the body!',
+//     data: { someData: 'goes here' },
+//   };
 
-  await fetch('https://exp.host/--/api/v2/push/send', {
-    method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      'Accept-encoding': 'gzip, deflate',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(message),
-  });
-}
+//   await fetch('https://exp.host/--/api/v2/push/send', {
+//     method: 'POST',
+//     headers: {
+//       Accept: 'application/json',
+//       'Accept-encoding': 'gzip, deflate',
+//       'Content-Type': 'application/json',
+//     },
+//     body: JSON.stringify(message),
+//   });
+// }
 
 export default function App() {
   const { loadToken, startTokenExpiryCheck, stopTokenExpiryCheck, checkTokenExpiry } = useAuthStore();
-  const notificationListener = useRef<Notifications.Subscription | null>(null);
-  const responseListener = useRef<Notifications.Subscription | null>(null);
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
-    // Initialize
     const init = async () => {
       // Setup notification channel for Android
       await setupNotificationChannel();
@@ -61,10 +56,9 @@ export default function App() {
     };
 
     init();
-
-    // Notification listeners
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       // Handle notification received
+      const { title, body, data } = notification.request.content;
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {

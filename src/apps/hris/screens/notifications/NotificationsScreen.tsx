@@ -48,12 +48,7 @@ const NotificationsScreen = () => {
 
   const [inbox] = React.useState<Notification[]>([]);
 
-  // useEffect(() => {
-  //   if (user?.userId) {
-  //     fetchNotifications(Number(user.userId));
-  //     fetchLeaves(Number(user.userId));
-  //   }
-  // }, [user?.userId]);
+  
   useEffect(() => {
     if (user?.userId) {
       fetchNotifications(Number(user.userId));
@@ -66,7 +61,6 @@ const NotificationsScreen = () => {
         setShowNavigationLoader (true);
       }, 30000); // 30 seconds
       
-      // Cleanup interval on unmount
       return () => clearInterval(intervalId);
     }
   }, [user?.userId]);
@@ -140,7 +134,7 @@ const handleMarkAllAsRead = async () => {
     );
   };
 
-  // Helper functions to determine notification type
+  // Notification type
   const isActionableNotification = (title: string): boolean => {
     return title.includes('Pending HR Review') || 
            title.includes('Pending Review') ||
@@ -232,7 +226,7 @@ const handleMarkAllAsRead = async () => {
             }
             return false;
         }
-    // For Supervisor (role_id = 1,3,5)
+        // For Supervisor (role_id = 1,3,5)
         if (isSV) {
             // Hide only PENDING_HR (not supervisor's responsibility anymore)
             if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED' || notification.status_code === 'WITHDRAWN') {
@@ -279,18 +273,16 @@ const handleMarkAllAsRead = async () => {
       const parentNav = navigation.getParent();
       
       if (parentNav) {
-        // @ts-ignore
         parentNav.navigate('LeaveApproval', {
           notificationId: item.id,
           leaveId: item.related_entity_id,
         });
-        return; // Exit early, don't open modal
+        return; 
       } else {
         Alert.alert('Error', 'Cannot navigate to leave approval');
         return;
       }
     }
-    
     setSelectedItem(item);
     setModalVisible(true);
     setLoadingLeave(true);
@@ -401,18 +393,9 @@ const handleMarkAllAsRead = async () => {
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
-              // {
-              //   text: 'Skip',
-              //   style: 'cancel',
-              //   onPress: async () => {
-              //     // Submit without comment
-              //     await submitAction(notification, actionValue, '');
-              //   }
-              // },
               {
                 text: 'Submit',
                 onPress: async (comments?: string) => {
-                  // Submit with comment
                   await submitAction(notification, actionValue, comments?.trim() || '');
                 }
               }
@@ -429,7 +412,7 @@ const handleMarkAllAsRead = async () => {
     ]
   );
 
-  // Helper function to submit the action
+  // submit action
   const submitAction = async (notification: Notification, actionValue: string, comments: string) => {
     setActionLoading(true);
     try {
@@ -478,7 +461,6 @@ const handleApprove = async () => {
     return;
   }
 
-  // CHANGED: First ask "Are you sure?"
   Alert.alert(
     'Approve Leave Request',
     'Are you sure you want to approve this leave request?',
@@ -522,7 +504,7 @@ const handleApprove = async () => {
     ]
   );
 
-  // Helper function to submit approval
+  //submit approval
   const submitApproval = async (comments: string) => {
     setActionLoading(true);
     try {
@@ -585,23 +567,13 @@ const handleReject = async () => {
         text: 'Reject',
         style: 'destructive',
         onPress: () => {
-          //  NEW: After confirming, ask for optional comment
           prompt(
             'Add Comment',
             'Would you like to add a comment? (Optional)',
             [
-              // {
-              //   text: 'Skip',
-              //   style: 'cancel',
-              //   onPress: async () => {
-              //     // Submit without comment
-              //     await submitRejection('');
-              //   }
-              // },
               {
                 text: 'Submit',
                 onPress: async (comments?: string) => {
-                  // Submit with comment
                   await submitRejection(comments?.trim() || '');
                 }
               }
@@ -618,7 +590,7 @@ const handleReject = async () => {
     ]
   );
 
-  // Helper function to submit rejection
+  //submit rejection
   const submitRejection = async (comments: string) => {
     setActionLoading(true);
     try {
@@ -668,13 +640,10 @@ const handleRefer = () => {
     Alert.alert('Error', 'Cannot navigate to leave approval');
     return;
   }
-  // Close the modal
   setModalVisible(false);
-  // Navigate to LeaveApproval in the root stack
   const parentNav = navigation.getParent();
   
   if (parentNav) {
-    // @ts-ignore
     parentNav.navigate('LeaveApproval', {
       notificationId: selectedItem.id,
       leaveId: selectedItem.related_entity_id,
@@ -706,7 +675,7 @@ const handleRefer = () => {
   };
 
   const getTransformedTitle = (originalTitle: string): { title: string; subtitle: string } => {
-  // Condition 1: "Leave Request Fully Approved"
+    // Condition 1: "Leave Request Fully Approved"
     if (originalTitle.includes('Fully Approved')) {
       return {
         title: 'Leave Request Approved',
@@ -745,15 +714,13 @@ const handleRefer = () => {
   // Check if this notification is about user's own leave (read-only)
   const isOwnLeave = leaves.find(leave => leave.id === item.related_entity_id);
   
-
   const isTerminalStatus =
     item.status_code === 'FULLY_APPROVED' ||
     item.status_code === 'APPROVED' ||
     item.status_code === 'REJECTED';
 
-  // Has this user already acted?
   const userAlreadyActed = isHR
-    ? isTerminalStatus               // HR can act until terminal
+    ? isTerminalStatus             
     : item.status_code === 'PENDING_HR' || isTerminalStatus;
   
   // Only show buttons if: it's actionable AND NOT user's own leave AND user hasn't acted yet
@@ -782,11 +749,6 @@ const handleRefer = () => {
               <Text style={styles.notificationTitle} numberOfLines={1}>
                 {title}
               </Text>
-              {/* {subtitle && (
-                <Text style={styles.notificationSubtitle} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              )} */}
             </View>
           </View>
 
@@ -806,10 +768,10 @@ const handleRefer = () => {
             {formatTime(item.created_at)}
           </Text>
           
-          <View style={styles.typeContainer}>
+          {/* <View style={styles.typeContainer}>
             <Ionicons name="pricetag-outline" size={12} color="#999" />
             <Text style={styles.typeText}>{item.notification_type}</Text>
-          </View>
+          </View> */}
         </View>
 
         {shouldShowActionButtons && (

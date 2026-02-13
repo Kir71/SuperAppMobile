@@ -1,5 +1,5 @@
-import React, { useState , useEffect} from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert} from 'react-native';
+import React, { useState , useEffect, useRef} from 'react';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
 //import BranchLocatorScreen from '../screens/branchLocator';
 //import { Colors } from '@shared/components/layout/colors';
@@ -20,9 +20,27 @@ export default function LoginScreen() {
 
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricType, setBiometricType] = useState('');
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     checkBiometricAvailability();
+    const keyboardDidShowListener = Keyboard.addListener(
+      'keyboardDidShow',
+      (e) => {
+        setKeyboardHeight(e.endCoordinates.height);
+      }
+    );
+    const keyboardDidHideListener = Keyboard.addListener(
+      'keyboardDidHide',
+      () => {
+        setKeyboardHeight(0);
+      }
+    );
+
+    return () => {
+      keyboardDidShowListener.remove();
+      keyboardDidHideListener.remove();
+    };
   }, []);
 
     const checkBiometricAvailability = async () => {
@@ -32,7 +50,6 @@ export default function LoginScreen() {
       if (!isSupported) {
         return;
       }
-
       // Check if user has enabled biometric login before
       // This reads from SecureStore to see if they set it up
       const isEnabled = await isBiometricLoginEnabled();
@@ -102,10 +119,9 @@ export default function LoginScreen() {
     }
   };
 
-  // ← ADD THIS FUNCTION
   const goToBranchLocator = () => {
     navigation.navigate('BranchLocator');  // Navigate to branch locator screen
-    toggleSidebar();  // Close sidebar after navigation
+    toggleSidebar();  
   };
   
   return (
@@ -130,30 +146,29 @@ export default function LoginScreen() {
           </View>
         </View>
 
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.bottomSection}
+        <View 
+          style={[
+            styles.bottomSection,
+            keyboardHeight > 0 && {
+              height: height - keyboardHeight,
+              marginTop: -(height * 0.45),
+            }
+          ]}
         >
-          <ScrollView 
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={styles.formContent}>
-              <Text style={styles.title}>Let's Get You Started -</Text>
-              <Text style={styles.title}>Sign In Here</Text>
-              
-              <View style={styles.formWrapper}>
-                <LoginForm />
-              </View>
+          <View style={styles.formContent}>
+            <Text style={styles.title}>Let's Get You Started -</Text>
+            <Text style={styles.title}>Sign In Here</Text>
+            
+            <View style={styles.formWrapper}>
+              <LoginForm />
             </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+          </View>
+        </View>
 
         {/* Sidebar */}
         <Animated.View style={[styles.sidebar, { left: sidebarAnim }]}>
           <Text style={styles.sidebarTitle}>Quick Menu</Text>
 
-          {/* Help Center - Expandable */}
           <View>
             <TouchableOpacity 
               style={styles.menuItemRow} 
@@ -203,7 +218,6 @@ export default function LoginScreen() {
             )}
           </View>
 
-          {/* Branch Locator*/}
           <TouchableOpacity 
             style={styles.menuItemRow}
             onPress={goToBranchLocator}  
@@ -268,9 +282,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E3A8A',
     borderTopRightRadius: 40,
     borderTopLeftRadius: 40,
-  },
-  scrollContent: {
-    flexGrow: 1,
   },
   formContent: {
     padding: 24,

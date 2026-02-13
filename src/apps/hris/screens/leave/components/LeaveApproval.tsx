@@ -600,14 +600,13 @@ const LeaveApproval: React.FC = () => {
                 return (
                   <TouchableOpacity
                     key={notification.id}
-                    // FIX: Only open modal if NOT clicking quick action buttons
+                    // Only open modal if NOT clicking quick action buttons
                     onPress={() => !actionLoading && handleCardPress(notification)}
                     activeOpacity={0.7}
-                    // FIX: Disable the card press when action is loading
+                    // Disable the card press when action is loading
                     disabled={actionLoading}
                   >
                     <View style={styles.cardWrapper}>
-                      {/* Orange priority bar - ALWAYS show for requests tab */}
                       {isPending && <View style={styles.priorityBar} />}
 
                       <View style={styles.card}>
@@ -647,10 +646,10 @@ const LeaveApproval: React.FC = () => {
                             {formatDate(notification.created_at)}
                           </Text>
 
-                          <View style={styles.typeContainer}>
+                          {/* <View style={styles.typeContainer}>
                             <Ionicons name="pricetag-outline" size={12} color="#999" />
                             <Text style={styles.typeText}>{notification.notification_type}</Text>
-                          </View>
+                          </View> */}
                         </View>
 
                         {/* Quick Action Buttons for pending notifications */}
@@ -663,11 +662,9 @@ const LeaveApproval: React.FC = () => {
                                 const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) ||
                                   subordinateLeaves.find(leave => leave.id === notification.related_entity_id) ||
                                   null;
-
                                 // Set state first
                                 setSelectedNotification(notification);
                                 setSelectedLeave(leaveData);
-
                                 // Use setTimeout to ensure state is set before calling handler
                                 setTimeout(() => {
                                   handleApprove();
@@ -746,7 +743,6 @@ const LeaveApproval: React.FC = () => {
                     activeOpacity={0.7}
                   >
                     <View style={styles.cardWrapper}>
-                      {/* Green bar for approved, Red bar for rejected */}
                       <View style={[
                         styles.priorityBar,
                         isApproved ? styles.approvedBar : styles.rejectedBar
@@ -765,11 +761,6 @@ const LeaveApproval: React.FC = () => {
                               <Text style={styles.cardTitle} numberOfLines={1}>
                                 {title}
                               </Text>
-                              {/* {subtitle &&(
-                                <Text style={styles.cardSubtitle} numberOfLines={1}>
-                                {subtitle}
-                                </Text>
-                              )} */}
                             </View>
                           </View>
                         </View>
@@ -782,11 +773,10 @@ const LeaveApproval: React.FC = () => {
                           <Text style={styles.cardDate}>
                             {formatDate(notification.actionedAt || notification.created_at)}
                           </Text>
-
-                          <View style={styles.typeContainer}>
+                          {/* <View style={styles.typeContainer}>
                             <Ionicons name="pricetag-outline" size={12} color="#999" />
                             <Text style={styles.typeText}>{notification.notification_type}</Text>
-                          </View>
+                          </View> */}
                         </View>
                       </View>
 
@@ -797,72 +787,9 @@ const LeaveApproval: React.FC = () => {
               })
             )}
           </View>
-
-          //       return (
-          //         <TouchableOpacity
-          //           key={notification.id}
-          //           onPress={() => handleCardPress(notification)}
-          //           activeOpacity={0.7}
-          //         >
-          //           <View style={styles.card}>
-          //             <View style={styles.cardHeader}>
-          //               <View
-          //                 style={[
-          //                   styles.iconContainer,
-          //                   isApproved ? styles.approvedIcon : styles.rejectedIcon,
-          //                 ]}
-          //               >
-          //                 <Text style={styles.iconText}>{isApproved ? '✓' : '✕'}</Text>
-          //               </View>
-          //               <View style={styles.cardHeaderContent}>
-          //                 <Text style={styles.cardTitle}>{notification.title}</Text>
-          //                 <View style={styles.historyHeader}>
-          //                   <Text style={styles.cardDate}>
-          //                     {formatDate(notification.actionedAt || notification.created_at)}
-          //                   </Text>
-          //                   <View
-          //                     style={[
-          //                       styles.statusBadge,
-          //                       isApproved ? styles.approvedBadge : styles.rejectedBadge,
-          //                     ]}
-          //                   >
-          //                     <Text
-          //                       style={[
-          //                         styles.statusText,
-          //                         isApproved ? styles.approvedText : styles.rejectedText,
-          //                       ]}
-          //                     >
-          //                       {isApproved ? 'Approved' : 'Rejected'}
-          //                     </Text>
-          //                   </View>
-          //                 </View>
-          //               </View>
-          //             </View>
-
-          //             <View style={styles.detailsContainer}>
-          //               {info.employee && (
-          //                 <View style={styles.detailRow}>
-          //                   <Text style={styles.detailLabel}>Employee:</Text>
-          //                   <Text style={styles.detailValue}>{info.employee}</Text>
-          //                 </View>
-          //               )}
-          //               {info.type && (
-          //                 <Text style={styles.detailValue}>{info.type}</Text>
-          //               )}
-          //               {info.dates && (
-          //                 <Text style={styles.detailValue}>{info.dates}</Text>
-          //               )}
-          //             </View>
-          //           </View>
-          //         </TouchableOpacity>
-          //       );
-          //     })
-          //   )}
-          // </View>
         )}
       </ScrollView>
 
-      {/* MODAL - Shows data from leaves array */}
       <Modal
         visible={modalVisible}
         transparent
