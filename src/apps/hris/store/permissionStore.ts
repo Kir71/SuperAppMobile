@@ -120,9 +120,14 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
   setFirstLoginFlag: async () => {
     try {
       const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
-      if (hasGranted !== 'true') {
+      console.log('🔍 setFirstLoginFlag - hasGrantedPermissions:', hasGranted);
+        if (hasGranted !== 'true') {
+        console.log('✅ setFirstLoginFlag - Setting isFirstLogin to true');
         await AsyncStorage.setItem('isFirstLogin', 'true');
         set({ shouldRequestPermissions: true });
+        console.log('✅ setFirstLoginFlag - Done!');
+      } else {
+        console.log('❌ setFirstLoginFlag - Skipping (already granted)');
       }
     } catch (error) {
       console.error('Error setting first login flag:', error);

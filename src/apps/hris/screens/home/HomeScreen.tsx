@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
 import Constants from 'expo-constants';
 import {registerForPushNotificationsAsync,requestLocationPermission,shouldShowPermissionPrompt,markPermissionsAsGranted,} from '../../../../shared/utils/permissions';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
@@ -53,7 +54,13 @@ export default function HomePage() {
   const requestPermissionsIfNeeded = async () => {
     try {
       // Check if we should request permissions (first login)
+      // Debug: Check values before calling shouldShowPermissionPrompt
+    const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
+    const isFirstLogin = await AsyncStorage.getItem('isFirstLogin');
+    console.log('HomeScreen - hasGrantedPermissions:', hasGranted);
+    console.log('HomeScreen - isFirstLogin:', isFirstLogin);
       const shouldShow = await shouldShowPermissionPrompt();
+      console.log('HomeScreen - shouldShowPermissionPrompt result:', shouldShow);
       if (!shouldShow ) {
         return; // Don't request if not needed or already granted
       }
@@ -381,7 +388,7 @@ export default function HomePage() {
           <UpcomingEvents />
         </View>
       </ScrollView>
-      {/* NEW: Scroll to Top Button */}
+      {/* Scroll to Top Button */}
         {showScrollToTop && (
           <Animated.View
             style={[
