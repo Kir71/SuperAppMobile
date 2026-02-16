@@ -6,7 +6,6 @@ import Constants from 'expo-constants';
 import StackNavigator from './src/shared/navigation/StackNavigator';
 import { useAuthStore } from './src/apps/hris/store/authstores';
 import * as Notifications from 'expo-notifications';
-import PermissionRequestScreen from './src/shared/components/ui/PermissionRequestScreen';
 import { usePermissionStore } from './src/apps/hris/store/permissionStore';
 import {registerForPushNotificationsAsync,requestLocationPermission,setupNotificationChannel,checkPermissionsStatus,} from './src/shared/utils/permissions';
 

@@ -40,7 +40,6 @@ export default function HomePage() {
   const [showScrollToTop, setShowScrollToTop] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const scrollToTopAnim = useRef(new Animated.Value(0)).current;
-  // Get role_id from employee.systemAccess
   const roleId = employee?.systemAccess?.role_id;
 
   // Check if user can approve leaves 
@@ -53,16 +52,14 @@ export default function HomePage() {
 
   const requestPermissionsIfNeeded = async () => {
     try {
-      // Check if we should request permissions (first login)
-      // Debug: Check values before calling shouldShowPermissionPrompt
     const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
     const isFirstLogin = await AsyncStorage.getItem('isFirstLogin');
-    console.log('HomeScreen - hasGrantedPermissions:', hasGranted);
-    console.log('HomeScreen - isFirstLogin:', isFirstLogin);
+    // console.log('HomeScreen - hasGrantedPermissions:', hasGranted);
+    // console.log('HomeScreen - isFirstLogin:', isFirstLogin);
       const shouldShow = await shouldShowPermissionPrompt();
-      console.log('HomeScreen - shouldShowPermissionPrompt result:', shouldShow);
+      //console.log('HomeScreen - shouldShowPermissionPrompt result:', shouldShow);
       if (!shouldShow ) {
-        return; // Don't request if not needed or already granted
+        return; 
       }
       // Skip actual permission requests for iOS simulator
       const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
@@ -109,7 +106,6 @@ export default function HomePage() {
     if (elapsed < minDisplayTime) {
       await new Promise(resolve => setTimeout(resolve, minDisplayTime - elapsed));
     }
-    // Hide skeleton
     setShowSkeleton(false);
   };
   
@@ -499,7 +495,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F0F4F8", 
     minHeight: '100%',
   },
-  // Header styles
+  
   header: {
     backgroundColor: "#1E3A8A",
     paddingTop: 15,
@@ -569,12 +565,11 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
 
-    profileIcon: {
-    flex: 3,   // 30%
+  profileIcon: {
+    flex: 3,  
     alignItems: 'flex-end',
   },
 
-  // Content area
   content: {
     flex: 1,
     padding: 20,
@@ -642,7 +637,6 @@ const styles = StyleSheet.create({
     color: "#1E3A8A",
   },
 
-  // Additional content
   additionalContent: {
     marginTop: 10,
   },

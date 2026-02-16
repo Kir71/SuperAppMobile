@@ -62,11 +62,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#232323",
-          "image": "./assets/sso-bg-splash.png",
+          "backgroundColor": "#1E3A8A",
+          "image": "./assets/adaptive-icon-new.png",
           "dark": {
             "image": "./assets/adaptive-icon-new.png",
-            "backgroundColor": "#000000"
+            "backgroundColor": "#1E3A8A"
           },
           "imageWidth": 200
         }
@@ -86,10 +86,13 @@
             "manifestQueries": {
               "intent": [
                 {
-                  "action": "android.intent.action.DIAL"
+                  "action": "android.intent.action.VIEW",
+                  "data": {
+                    "scheme": "tel"
+                  }
                 },
                 {
-                  "action": "android.intent.action.SENDTO",
+                  "action": "android.intent.action.VIEW",
                   "data": {
                     "scheme": "mailto"
                   }

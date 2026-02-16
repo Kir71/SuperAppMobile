@@ -89,7 +89,6 @@ const STORAGE_KEYS = {
 // Zustand Store
 // ============================================
 export const useAuthStore = create<AuthState>((set, get) => {
-  // Keep interval reference inside the store closure to avoid global state issues
   let expiryCheckInterval: NodeJS.Timeout | null = null;
 
   return {
@@ -105,7 +104,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
     sessionExpired: false,
     biometricEnabled: false,
 
-    // Clear session expired flag (call after handling in UI)
     clearSessionExpired: () => {
       set({ sessionExpired: false });
     },
@@ -248,7 +246,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
               error: 'Invalid session. Please login with your password.' 
             };
           }
-
           // Use the biometric token as the auth token
           data = {
             token: biometricToken,
@@ -286,7 +283,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
             };
           }
 
-          // Check HRIS access
           if (!get().hasHRISAccess) {
             set({ 
               isLoading: false,
@@ -302,7 +298,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
 
         const deviceId = await getDeviceId();
-        //console.log('Device ID captured on login:', deviceId);
         
         // Save to AsyncStorage after HRIS check passes
         await AsyncStorage.multiSet([
@@ -466,7 +461,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
    
     disableBiometric: async () => {
       try {
-        // Delete encrypted biometric data from device
         await disableBiometricLogin();
         set({ biometricEnabled: false });
         console.log('Biometric login disabled');
