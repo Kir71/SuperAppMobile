@@ -14,34 +14,35 @@ export default function BranchLocatorScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { branches, loading, error, fetchBranches } = useBranchesStore();
 
-  // Fetch branches when component mounts
   useEffect(() => {
     fetchBranches();
   }, [fetchBranches]);
 
-  const handleCall = async (phone: string) => {
+  const handleCall = async (phone: string | null | undefined) => {
+  
+    if (!phone || phone.trim() === '') {
+      Alert.alert('Error', 'No phone number available');
+      return;
+    }
     const phoneNumber = `tel:${phone.replace(/\s/g, '')}`;
+    //console.log('Attempting to call:', phoneNumber); 
+    
     try {
-      const supported = await Linking.canOpenURL(phoneNumber);
-      if (supported) {
-        await Linking.openURL(phoneNumber);
-      } else {
-        Alert.alert('Error', 'Phone calls not supported');
-      }
+      await Linking.openURL(phoneNumber);
     } catch (error) {
       Alert.alert('Error', 'Failed to open phone dialer');
     }
   };
 
-  const handleEmail = async (email: string) => {
+  const handleEmail = async (email: string | null | undefined) => {
+  
+    if (!email || email.trim() === '') {
+      Alert.alert('Error', 'No email address available');
+      return;
+    }
     const mailtoUrl = `mailto:${email}?subject=Branch Inquiry`;
     try {
-      const supported = await Linking.canOpenURL(mailtoUrl);
-      if (supported) {
-        await Linking.openURL(mailtoUrl);
-      } else {
-        Alert.alert('Error', 'No email app found');
-      }
+      await Linking.openURL(mailtoUrl);
     } catch (error) {
       Alert.alert('Error', 'Failed to open email app');
     }
