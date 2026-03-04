@@ -226,9 +226,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         let data;
         let decodedToken;
+        console.log('first')
 
         if (biometricToken) {
-          
+          console.log('biometric')
           if (isTokenExpired(biometricToken)) {
             set({ isLoading: false });
             return { 
@@ -257,6 +258,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           // Call your login API with username/password
           data = await loginAPI(username, password);
           decodedToken = decodeToken(data.token);
+          console.log('data',data)
 
           if (!decodedToken) {
             throw new Error('Failed to decode token');

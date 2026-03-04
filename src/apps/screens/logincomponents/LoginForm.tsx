@@ -189,7 +189,9 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       return;
     }
     
+    
     const result = await login(username.toUpperCase(), password);
+    console.log('test data',result)
 
     if (result.success) {
       const currentToken = useAuthStore.getState().token;
