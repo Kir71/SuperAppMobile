@@ -173,10 +173,14 @@ export default function AnnouncementsCarousel() {
   // Empty state
   if (announcements.length === 0) {
     return (
-      <View style={[styles.container, styles.centerContent]}>
-        <Ionicons name="megaphone-outline" size={48} color="#CBD5E1" />
-        <Text style={styles.emptyText}>No announcements available</Text>
-      </View>
+      <TouchableOpacity
+          style={[styles.card, { width: CARD_WIDTH, marginRight: CARD_MARGIN }]}
+          activeOpacity={0.9}>
+        <View style={[styles.container, styles.centerContent]}>
+          <Ionicons name="megaphone-outline" size={48} color="#1E3A8A" />
+          <Text style={styles.emptyText}>No announcements available yet</Text>
+        </View>
+      </TouchableOpacity>
     );
   }
 

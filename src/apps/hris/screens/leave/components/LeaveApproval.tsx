@@ -454,7 +454,11 @@ const LeaveApproval: React.FC = () => {
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
 
     if (diffInHours < 24) {
-      return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      return date.toLocaleTimeString('en-US', { 
+        hour: '2-digit', 
+        minute: '2-digit',
+        hour12: false  
+      });
     } else if (diffInHours < 48) {
       return 'Yesterday';
     } else {
@@ -466,11 +470,12 @@ const LeaveApproval: React.FC = () => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Asia/Kuala_Lumpur'
+      day: 'numeric'
     });
+  };
+
+  const formatFullDateSubmit = (dateString: string) => {
+    return dateString.replace('T', ' ').slice(0, 19);
   };
 
   const extractLeaveInfo = (message: string) => {
@@ -887,7 +892,7 @@ const LeaveApproval: React.FC = () => {
                           <Ionicons name="time-outline" size={18} color="#666" />
                           <Text style={styles.modalDetailLabel}>Submitted:</Text>
                           <Text style={styles.modalDetailValue}>
-                            {formatFullDate(selectedLeave.created_at || selectedNotification.created_at)}
+                            {formatFullDateSubmit(selectedLeave.created_at || selectedNotification.created_at)}
                           </Text>
                         </View>
 

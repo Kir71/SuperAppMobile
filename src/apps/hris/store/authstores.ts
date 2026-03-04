@@ -226,10 +226,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         let data;
         let decodedToken;
-        console.log('first')
 
         if (biometricToken) {
-          console.log('biometric')
           if (isTokenExpired(biometricToken)) {
             set({ isLoading: false });
             return { 
@@ -258,7 +256,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
           // Call your login API with username/password
           data = await loginAPI(username, password);
           decodedToken = decodeToken(data.token);
-          console.log('data',data)
 
           if (!decodedToken) {
             throw new Error('Failed to decode token');
@@ -330,7 +327,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         try {
           await syncSystemAccess();
         } catch (error) {
-          console.log('Will sync system access after permissions are granted');
+          //console.log('Will sync system access after permissions are granted');
         }
         // Start token expiry monitoring
         get().startTokenExpiryCheck();
@@ -369,7 +366,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           hasHRISAccess: false,
         });
       } catch (error) {
-        console.error('Logout error:', error);
+        //console.error('Logout error:', error);
       }
     },
 
@@ -427,7 +424,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           await get().fetchSSOUserData(userData.userId, storedToken);
         }
       } catch (error) {
-        console.error('Load token error:', error);
+        //console.error('Load token error:', error);
         await get().logout();
       }
     },
@@ -443,19 +440,19 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const isSupported = await checkBiometricSupport();
         
         if (!isSupported) {
-          console.log('Biometric not supported on this device');
+          //console.log('Biometric not supported on this device');
           return false;
         }
         const success = await enableBiometricLogin(token);
         
         if (success) {
           set({ biometricEnabled: true });
-          console.log('Biometric login enabled successfully');
+          //console.log('Biometric login enabled successfully');
         }
         
         return success;
       } catch (error) {
-        console.error('Error enabling biometric:', error);
+        //console.error('Error enabling biometric:', error);
         return false;
       }
     },
@@ -465,9 +462,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         await disableBiometricLogin();
         set({ biometricEnabled: false });
-        console.log('Biometric login disabled');
+        //console.log('Biometric login disabled');
       } catch (error) {
-        console.error('Error disabling biometric:', error);
+        //console.error('Error disabling biometric:', error);
       }
     },
 
@@ -476,7 +473,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const isEnabled = await isBiometricLoginEnabled();
         set({ biometricEnabled: isEnabled });
       } catch (error) {
-        console.error('Error loading biometric status:', error);
+        //console.error('Error loading biometric status:', error);
         set({ biometricEnabled: false });
       }
     },

@@ -51,7 +51,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         setUsePasswordLogin(true); 
       }
     } catch (error) {
-      console.error('Error checking biometric availability:', error);
+      //console.error('Error checking biometric availability:', error);
       setUsePasswordLogin(true); 
     }
   };
@@ -93,7 +93,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         );
       }
     } catch (error) {
-      console.error('Biometric login error:', error);
+      //console.error('Biometric login error:', error);
       Alert.alert(
         'Error',
         'An error occurred during biometric login. Please use your password.'
@@ -158,7 +158,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         );
       }
     } catch (error) {
-      console.error('Error offering biometric setup:', error);
+      //console.error('Error offering biometric setup:', error);
     }
   };
 
@@ -189,10 +189,8 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       return;
     }
     
-    
     const result = await login(username.toUpperCase(), password);
-    console.log('test data',result)
-
+   
     if (result.success) {
       const currentToken = useAuthStore.getState().token;
 
