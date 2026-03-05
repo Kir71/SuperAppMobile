@@ -10,12 +10,13 @@ import { RootStackParamList } from '../../shared/navigation/StackNavigator';
 import { checkBiometricSupport, isBiometricLoginEnabled, getBiometricType } from '../../shared/utils/biometricAuth';
 
 const { height, width } = Dimensions.get('window');
+const isTablet = width >= 768;
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function LoginScreen() {
   const navigation = useNavigation<NavigationProp>();
   const [sidebarVisible, setSidebarVisible] = useState(false);
-  const [sidebarAnim] = useState(() => new Animated.Value(-width * 0.6));
+  const [sidebarAnim] = useState(() => new Animated.Value(isTablet ? -width * 0.35 : -width * 0.6));
   const [helpCenterExpanded, setHelpCenterExpanded] = useState(false);
 
   const [biometricAvailable, setBiometricAvailable] = useState(false);
@@ -61,8 +62,7 @@ export default function LoginScreen() {
         setBiometricAvailable(true);
       }
     } catch (error) {
-      console.error('Error checking biometric availability:', error);
-      // Silent fail - just don't show the indicator
+      //console.error('Error checking biometric availability:', error);
     }
   };
 
@@ -155,12 +155,14 @@ export default function LoginScreen() {
             }
           ]}
         >
-          <View style={styles.formContent}>
-            <Text style={styles.title}>Let's Get You Started -</Text>
-            <Text style={styles.title}>Sign In Here</Text>
-            
-            <View style={styles.formWrapper}>
-              <LoginForm />
+          <View style={isTablet ? styles.tabletFormContainer : null}>
+            <View style={styles.formContent}>
+              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Let's Get You Started -</Text>
+              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Sign In Here</Text>
+              
+              <View style={styles.formWrapper}>
+                <LoginForm />
+              </View>
             </View>
           </View>
         </View>
@@ -273,8 +275,8 @@ const styles = StyleSheet.create({
     borderRadius: 50,
   },
   logo: {
-    width: 120,
-    height: 120,
+    width: isTablet ? 160 : 120,
+    height: isTablet ? 160 : 120,
     borderRadius: 15,
   },
   bottomSection: {
@@ -301,7 +303,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: width * 0.6,
+    width: isTablet ? width * 0.35 : width * 0.6,
     backgroundColor: '#fff',
     paddingTop: 60,
     paddingHorizontal: 20,
@@ -313,6 +315,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 30,
     color: '#000',
+  },
+  tabletFormContainer: {
+    maxWidth: 600,
+    width: '100%',
+    alignSelf: 'center',
   },
   menuItemRow: {
     flexDirection: 'row',

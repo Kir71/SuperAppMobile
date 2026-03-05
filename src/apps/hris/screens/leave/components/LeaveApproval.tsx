@@ -310,7 +310,7 @@ const LeaveApproval: React.FC = () => {
         Alert.alert('Success', 'Leave request approved successfully!');
 
       } catch (error: any) {
-        console.error('Error approving leave:', error);
+        //console.error('Error approving leave:', error);
         setShowNavigationLoader(false);
         setActionLoading(false);
         Alert.alert(
@@ -409,7 +409,7 @@ const LeaveApproval: React.FC = () => {
         Alert.alert('Success', 'Leave request rejected.');
 
       } catch (error: any) {
-        console.error('Error rejecting leave:', error);
+        //console.error('Error rejecting leave:', error);
 
         // HIDE LOADER
         setShowNavigationLoader(false);

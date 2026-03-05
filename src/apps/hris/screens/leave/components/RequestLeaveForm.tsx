@@ -118,7 +118,7 @@ const RequestLeaveForm: React.FC = () => {
     const fetchWorkingDays = async () => {
 
       if (!employee?.employmentInfo?.state_id || !employee?.employmentInfo?.branch_id) {
-        console.log('Missing state_id or branch_id');
+        //console.log('Missing state_id or branch_id');
         return;
       }
 
@@ -180,7 +180,7 @@ const RequestLeaveForm: React.FC = () => {
         Alert.alert("Success", `File "${file.name}" selected successfully!`);
       }
     } catch (err) {
-      console.error("Error picking document:", err);
+      //console.error("Error picking document:", err);
       Alert.alert("Error", "Failed to pick document. Please try again.");
     }
   };
@@ -266,7 +266,7 @@ const RequestLeaveForm: React.FC = () => {
       //console.log("Upload successful. Document ID:", documentId);
       return documentId;
     } catch (error: any) {
-      console.error("Upload error:", error.message);
+      //console.error("Upload error:", error.message);
       throw error;
     } finally {
       setUploadingFile(false);

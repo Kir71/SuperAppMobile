@@ -37,7 +37,7 @@ export async function registerForPushNotificationsAsync() {
       projectId: projectId,
     });
 
-    console.log('Push Token:', token.data);
+    //console.log('Push Token:', token.data);
     return token.data;
 
   } catch (error) {
@@ -67,10 +67,10 @@ export async function requestLocationPermission() {
       accuracy: Location.Accuracy.Balanced,
     });
     
-    console.log('Current Location:', {
-      latitude: location.coords.latitude,
-      longitude: location.coords.longitude,
-    });
+    // console.log('Current Location:', {
+    //   latitude: location.coords.latitude,
+    //   longitude: location.coords.longitude,
+    // });
     
     return {
       latitude: location.coords.latitude,
@@ -78,7 +78,7 @@ export async function requestLocationPermission() {
     };
 
   } catch (error) {
-    console.error('Error getting location:', error);
+    //console.error('Error getting location:', error);
     Alert.alert('Error', 'Failed to get location');
     return null;
   }
@@ -104,7 +104,7 @@ export async function getDeviceId(): Promise<string | null> {
 
     return deviceId;
   } catch (error) {
-    console.error('Error getting device ID:', error);
+    //console.error('Error getting device ID:', error);
     return null;
   }
 }
@@ -113,7 +113,7 @@ export async function clearDeviceId() {
   try {
     await AsyncStorage.removeItem('deviceId');
   } catch (error) {
-    console.error('Error clearing device ID:', error);
+    //console.error('Error clearing device ID:', error);
   }
 }
 

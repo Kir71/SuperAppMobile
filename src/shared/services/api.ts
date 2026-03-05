@@ -73,7 +73,6 @@ export const loginAPI = async (
     });
 
     const data = await response.json();
-    console.log('API Response data:', data);
 
     if (!response.ok) {
       throw {

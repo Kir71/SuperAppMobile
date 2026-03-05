@@ -327,7 +327,7 @@ export default function AnnouncementsCarousel() {
                     );
                   }
                 } catch (error) {
-                  console.error('Error opening URL:', error);
+                  //console.error('Error opening URL:', error);
                   Alert.alert(
                     'Error',
                     'Failed to open the announcements. Please try again.',

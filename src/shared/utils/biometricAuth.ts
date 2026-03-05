@@ -68,7 +68,7 @@ export const getBiometricType = async (): Promise<string> => {
     // Fallback
     return 'Biometric';
   } catch (error) {
-    console.error('Error getting biometric type:', error);
+    //console.error('Error getting biometric type:', error);
     return 'Biometric';
   }
 };
@@ -145,7 +145,7 @@ export const enableBiometricLogin = async (userToken: string): Promise<boolean> 
     
     return true;
   } catch (error) {
-    console.error('Error enabling biometric login:', error);
+    //console.error('Error enabling biometric login:', error);
     return false;
   }
 };
@@ -157,7 +157,7 @@ export const isBiometricLoginEnabled = async (): Promise<boolean> => {
     const enabled = await SecureStore.getItemAsync(BIOMETRIC_ENABLED_KEY);
     return enabled === 'true';
   } catch (error) {
-    console.error('Error checking biometric login status:', error);
+    //console.error('Error checking biometric login status:', error);
     return false;
   }
 };
@@ -186,7 +186,7 @@ export const loginWithBiometrics = async (): Promise<string | null> => {
     const token = await SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY);
     return token;
   } catch (error) {
-    console.error('Error during biometric login:', error);
+    //console.error('Error during biometric login:', error);
     return null;
   }
 };
@@ -198,6 +198,6 @@ export const disableBiometricLogin = async (): Promise<void> => {
     await SecureStore.deleteItemAsync(BIOMETRIC_ENABLED_KEY);
     await SecureStore.deleteItemAsync(BIOMETRIC_TOKEN_KEY);
   } catch (error) {
-    console.error('Error disabling biometric login:', error);
+    //console.error('Error disabling biometric login:', error);
   }
 };

@@ -15,11 +15,13 @@ import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
 import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
+import {useResponsive} from '../../../../shared/hooks/useResponsite';
 import Constants from 'expo-constants';
 import {registerForPushNotificationsAsync,requestLocationPermission,shouldShowPermissionPrompt,markPermissionsAsGranted,} from '../../../../shared/utils/permissions';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
+
 
 type HomeNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'Home'>,
@@ -27,6 +29,7 @@ type HomeNavigationProp = CompositeNavigationProp<
 >;
 
 export default function HomePage() {
+  const { isTablet } = useResponsive();
   const navigation = useNavigation<HomeNavigationProp>();
   const { logout, user } = useAuthStore();
   const { employee, fetchProfile } = useProfileStore();
@@ -54,10 +57,8 @@ export default function HomePage() {
     try {
     const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
     const isFirstLogin = await AsyncStorage.getItem('isFirstLogin');
-    // console.log('HomeScreen - hasGrantedPermissions:', hasGranted);
     // console.log('HomeScreen - isFirstLogin:', isFirstLogin);
       const shouldShow = await shouldShowPermissionPrompt();
-      //console.log('HomeScreen - shouldShowPermissionPrompt result:', shouldShow);
       if (!shouldShow ) {
         return; 
       }
@@ -90,7 +91,7 @@ export default function HomePage() {
         await markPermissionsAsGranted();
       }
     } catch (error) {
-      console.error('Error requesting permissions:', error);
+      //console.error('Error requesting permissions:', error);
       // Fallback: save something so we don't keep asking
       await setPermissions('fallback-token', null);
       await markPermissionsAsGranted();
@@ -125,7 +126,7 @@ export default function HomePage() {
     try {
       await fetchProfile();
     } catch (error) {
-      console.error('Error refreshing data:', error);
+      //console.error('Error refreshing data:', error);
     } finally {
       setShowSkeleton(false);
       setRefreshing(false);

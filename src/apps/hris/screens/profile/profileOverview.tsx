@@ -26,7 +26,7 @@ export default function ProfileOverview() {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.loaderContainer}> {/* ✅ Wrap error state */}
+      <SafeAreaView style={styles.loaderContainer}> {/* Wrap error state */}
         <Text style={styles.error}>{error}</Text>
       </SafeAreaView>
     );

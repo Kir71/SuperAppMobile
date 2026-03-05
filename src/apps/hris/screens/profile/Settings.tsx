@@ -68,7 +68,7 @@ export default function Settings() {
           );
         }
       } catch (error) {
-        console.error('Error requesting notification permission:', error);
+        //console.error('Error requesting notification permission:', error);
         setNotificationsEnabled(false);
       }
     } else {

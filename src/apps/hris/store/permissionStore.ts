@@ -92,7 +92,7 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
       // Also load device ID
       await get().loadDeviceId();
     } catch (error) {
-      console.error('Error loading permissions:', error);
+      //console.error('Error loading permissions:', error);
     }
   },
 
@@ -113,24 +113,23 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
         // deviceId stays - it's tied to the device, not the user
       });
     } catch (error) {
-      console.error('Error clearing permissions:', error);
+      //console.error('Error clearing permissions:', error);
     }
   },
 
   setFirstLoginFlag: async () => {
     try {
       const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
-      console.log('🔍 setFirstLoginFlag - hasGrantedPermissions:', hasGranted);
         if (hasGranted !== 'true') {
-        console.log('✅ setFirstLoginFlag - Setting isFirstLogin to true');
+        //console.log('setFirstLoginFlag - Setting isFirstLogin to true');
         await AsyncStorage.setItem('isFirstLogin', 'true');
         set({ shouldRequestPermissions: true });
-        console.log('✅ setFirstLoginFlag - Done!');
+        //console.log('setFirstLoginFlag - Done');
       } else {
-        console.log('❌ setFirstLoginFlag - Skipping (already granted)');
+        //console.log('setFirstLoginFlag - Skipping (already granted)');
       }
     } catch (error) {
-      console.error('Error setting first login flag:', error);
+      //console.error('Error setting first login flag:', error);
     }
   },
   checkAndResetPermissionRequest: async () => {
@@ -203,10 +202,6 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error('System access sync failed:', {
-          status: response.status,
-          error: errorData,
-        });
         throw new Error(`Failed to update system access: ${response.status}`);
       }
 
