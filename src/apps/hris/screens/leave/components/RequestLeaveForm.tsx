@@ -15,6 +15,7 @@ import { Leave } from "../../../store/leaveStore";
 import { calculateWorkingDaysAPI } from '../../../store/calculateWorkingDays';
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../../../../shared/navigation/StackNavigator";
+import AppHeader from '../../../../../shared/components/ui/AppHeader';
 
 const RequestLeaveForm: React.FC = () => {
   const navigation =
@@ -442,13 +443,10 @@ const RequestLeaveForm: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleClose}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Request Leave</Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <AppHeader
+          title="Request Leave"
+          onBack={handleClose}
+        />
 
       <ScrollView style={styles.formContainer}>
         <View style={styles.section}>
@@ -798,20 +796,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f5f5f5",
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: "#1E3A8A",
-    padding: 22,
-    borderBottomWidth: 1,
-    borderBottomColor: "#e0e0e0",
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: "bold",
-    color: "#ffff",
-  },
+  
   formContainer: {
     flex: 1,
     padding: 20,

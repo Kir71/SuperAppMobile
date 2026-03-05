@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, TouchableOpacity,ScrollView, } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useProfileStore } from "../../store/profileStores";
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 export default function CareerCard() {
 
@@ -11,25 +12,15 @@ export default function CareerCard() {
   const { employee, fetchProfile,loading,error } = useProfileStore();
 
   useEffect(() => {
-    fetchProfile();   // Load API data on screen open
+    fetchProfile();   
   }, []);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#f2f2f2" }}>
-      
-      {/* FIXED: Header sits at TOP */}
-      <View style={styles.topHeader}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitleTop}>Profile Career</Text>
-
-        <View style={styles.backButton} />
-      </View>
+      <AppHeader
+        title="Profile Career"
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={{ paddingBottom: 50 }}>
 
@@ -49,13 +40,11 @@ export default function CareerCard() {
           <Text style={styles.headerTitle}>Career History</Text>
         </View>
 
-        {/* Timeline */}
         <View style={styles.timelineContainer}>
           <View style={styles.timelineDot} />
           <View style={styles.timelineLine} />
         </View>
 
-        {/* Content */}
         <View style={styles.contentContainer}>
 
           <View style={styles.titleRow}>
@@ -113,24 +102,6 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 3,
     position: "relative", 
-  },
-
-  topHeader: {
-    backgroundColor: "#1E3A8A",
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-
-  backButton: { 
-    width: 40, 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
   },
 
   headerTitleTop: { 

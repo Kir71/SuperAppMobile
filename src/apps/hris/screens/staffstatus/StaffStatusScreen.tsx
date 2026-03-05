@@ -7,6 +7,7 @@ import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
 import { useProfileStore } from '../../store/profileStores';
 import { useStaffStatusStore } from '../../store/staffStatusStore';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
@@ -90,16 +91,10 @@ const StaffStatusScreen = () => {
   if (loading) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.navigate('Home')}
-          >
-            <Ionicons name="arrow-back" size={24} color="#ffff" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Staff Status</Text>
-          <View style={styles.placeholder} />
-        </View>
+        <AppHeader
+          title="Staff Status"
+          onBack={() => navigation.navigate('Home')}
+        />
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#007AFF" />
           <Text style={styles.loadingText}>Loading staff status...</Text>
@@ -111,16 +106,10 @@ const StaffStatusScreen = () => {
   if (error) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.navigate('Home')}
-          >
-            <Ionicons name="arrow-back" size={24} color="#ffff" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Staff Status</Text>
-          <View style={styles.placeholder} />
-        </View>
+        <AppHeader
+          title="Staff Status"
+          onBack={() => navigation.navigate('Home')}
+        />
         <View style={styles.errorContainer}>
           <Ionicons name="alert-circle-outline" size={64} color="#FF3B30" />
           <Text style={styles.errorText}>{error}</Text>
@@ -140,17 +129,10 @@ const StaffStatusScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header with Back Button */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Staff Status</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <AppHeader
+        title="Staff Status"
+        onBack={() => navigation.navigate('Home')}
+      />
 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer} >
         {/* Tab Selector */}
@@ -260,27 +242,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#f5f5f5',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1E3A8A',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  backButton: {
-    padding: 5,
-    width: 40,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#ffff',
-    flex: 1,
-    textAlign: 'center',
-  },
+  
   placeholder: {
     width: 40,
   },
@@ -322,7 +284,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
-    paddingBottom: TAB_BAR_HEIGHT + 20, // Add this
+    paddingBottom: TAB_BAR_HEIGHT + 20, 
   },
   tabContainer: {
     flexDirection: 'row',

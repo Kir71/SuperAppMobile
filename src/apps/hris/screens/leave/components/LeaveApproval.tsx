@@ -11,7 +11,7 @@ import { useProfileStore } from '../../../store/profileStores';
 import { useLeaveApprovalNavigation } from '../../../../../shared/hooks/useLeaveApprovalNavigation';
 import prompt from 'react-native-prompt-android';
 import NavigationLoader from '../../../../../shared/components/ui/NavigationLoader';
-
+import AppHeader from '../../../../../shared/components/ui/AppHeader';
 
 interface ExtendedNotification extends Notification {
   status?: 'pending' | 'approved' | 'rejected';
@@ -409,9 +409,6 @@ const LeaveApproval: React.FC = () => {
         Alert.alert('Success', 'Leave request rejected.');
 
       } catch (error: any) {
-        //console.error('Error rejecting leave:', error);
-
-        // HIDE LOADER
         setShowNavigationLoader(false);
         setActionLoading(false);
         Alert.alert(
@@ -495,9 +492,9 @@ const LeaveApproval: React.FC = () => {
 
   const getNotificationTypeIcon = (title: string): string => {
     if (isActionableNotification(title)) {
-      return 'alert-circle'; // Alert icon for actionable
+      return 'alert-circle'; 
     } else {
-      return 'information-circle'; // Info icon for others
+      return 'information-circle'; 
     }
   };
 
@@ -550,17 +547,10 @@ const LeaveApproval: React.FC = () => {
   return (
     <SafeAreaView style={styles.container}>
       <NavigationLoader visible={showNavigationLoader} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Leave Approvals</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <AppHeader
+        title="Leave Approvals"
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView style={styles.scrollView}>
         {/* Tabs */}

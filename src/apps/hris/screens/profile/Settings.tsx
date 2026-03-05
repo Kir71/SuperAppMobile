@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import * as Location from 'expo-location';
 import { usePermissionStore } from '../../store/permissionStore';
 import { registerForPushNotificationsAsync, requestLocationPermission } from '../../../../shared/utils/permissions';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 export default function Settings() {
   const navigation = useNavigation();
@@ -134,17 +135,10 @@ export default function Settings() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.topHeader}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Settings</Text>
-        <View style={styles.backButton} />
-      </View>
+      <AppHeader
+        title="Settings"
+        onBack={() => navigation.goBack()}
+      />
 
       <View style={styles.content}>
         <Text style={styles.sectionTitle}>Permissions</Text>
@@ -206,31 +200,6 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#F3F4F6' 
   },
-  
-  topHeader: {
-    backgroundColor: "#1E3A8A",
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-
-  backButton: { 
-    width: 40, 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-
-  headerTitle: { 
-    fontSize: 22, 
-    fontWeight: 'bold', 
-    color: '#ffff' 
-  },
-
   content: {
     padding: 20,
   },
@@ -246,7 +215,6 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginBottom: 20,
   },
-
   settingCard: {
     flexDirection: 'row',
     alignItems: 'center',

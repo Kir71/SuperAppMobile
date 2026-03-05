@@ -10,6 +10,7 @@ import { useAuthStore } from '../../store/authstores';
 import { useLeaveStore, Leave } from '../../store/leaveStore';
 import { useProfileStore } from '../../store/profileStores';
 import prompt from 'react-native-prompt-android';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 type NotificationsNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Notifications'>;
 
@@ -860,28 +861,16 @@ const handleRefer = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Ionicons name="arrow-back" size={24} color="#fff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Notifications</Text>
-        <View style={styles.placeholder} />
-        <TouchableOpacity 
-          style={styles.markAllButton}
-          onPress={handleMarkAllAsRead}
-          disabled={markingAllAsRead}
-        >
-          {markingAllAsRead ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Ionicons name="checkmark-done" size={20} color="#fff" />
-          )}
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="Notifications"
+        onBack={() => navigation.navigate('Home')}
+        rightActions={[{
+          icon: 'checkmark-done',
+          onPress: handleMarkAllAsRead,
+          loading: markingAllAsRead,
+          accessibilityLabel: 'Mark all as read',
+        }]}
+      />
 
       <View style={styles.tabRow}>
         <TouchableOpacity
@@ -1198,16 +1187,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontWeight: '400',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1E3A8A',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
   backButton: {
     padding: 5,
     width: 40,
@@ -1231,13 +1210,6 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 40,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#fff',
-    flex: 1,
-    textAlign: 'center',
   },
   tabRow: {
     flexDirection: 'row',

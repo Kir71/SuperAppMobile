@@ -4,14 +4,12 @@ import { useProfileStore } from '../../store/profileStores';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-
-
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 export default function ProfileOverview() {
-    const navigation = useNavigation();
-    const { employee, loading, error, fetchProfile } = useProfileStore();
+  const navigation = useNavigation();
+  const { employee, loading, error, fetchProfile } = useProfileStore();
 
-  // Fetch profile when component mounts
   useEffect(() => {
     fetchProfile();
   }, []);
@@ -26,7 +24,7 @@ export default function ProfileOverview() {
 
   if (error) {
     return (
-      <SafeAreaView style={styles.loaderContainer}> {/* Wrap error state */}
+      <SafeAreaView style={styles.loaderContainer}> 
         <Text style={styles.error}>{error}</Text>
       </SafeAreaView>
     );
@@ -46,19 +44,10 @@ export default function ProfileOverview() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}> 
-        <View style={styles.topHeader}>
-        
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Overview</Text>
-        <View style={styles.backButton} />
-
-      </View>
+        <AppHeader
+          title="Overview"
+          onBack={() => navigation.goBack()}
+        />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Header with profile icon and name */}
@@ -190,23 +179,6 @@ const styles = StyleSheet.create({
     color: '#ffff' 
   },
 
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: "#1E3A8A",
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-
-  backButton: { 
-    width: 40, 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -220,8 +192,8 @@ const styles = StyleSheet.create({
   },
 
   infoRow: {
-  marginBottom: 12,  // Spacing between info items
-},
+    marginBottom: 12,
+  },
 avatarPlaceholder: {
   width: 70,
   height: 70,

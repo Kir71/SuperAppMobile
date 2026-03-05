@@ -9,6 +9,7 @@ import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
 import { useProfileStore } from '../../store/profileStores';
 import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
@@ -348,16 +349,10 @@ const LeaveScreen = () => {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Leave Overview</Text>
-        <View style={{ width: 22 }} />
-      </View>
+      <AppHeader
+        title="Leave Overview"
+        onBack={() => navigation.navigate('Home')}
+      />
 
       <View style={styles.tabRow}>
         {tabsData.map((tab) => (
@@ -412,20 +407,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1E3A8A',
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#ffff',
   },
   content: {
     flex: 1,

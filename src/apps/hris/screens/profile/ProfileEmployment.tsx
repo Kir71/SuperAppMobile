@@ -4,14 +4,12 @@ import { useProfileStore } from '../../store/profileStores';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-
-
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 export default function ProfileEmployment() {
-    const navigation = useNavigation();
-    const { employee, loading, error, fetchProfile } = useProfileStore();
+  const navigation = useNavigation();
+  const { employee, loading, error, fetchProfile } = useProfileStore();
 
-  // Fetch profile when component mounts
   useEffect(() => {
     fetchProfile();
   }, []);
@@ -46,22 +44,12 @@ export default function ProfileEmployment() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}> 
-        <View style={styles.topHeader}>
-        
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitle}>Employment Details</Text>
-        <View style={styles.backButton} />
-
-      </View>
+      <AppHeader
+        title="Employment Details"
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header with profile icon and name */}
          <View style={styles.header}>
           {personalInfo?.img_url ? (
             <Image 
@@ -142,7 +130,6 @@ export default function ProfileEmployment() {
           </View>
         )}
 
-        {/* Employment Dates Info Card */}
         {(
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Employment Dates</Text>
@@ -232,25 +219,25 @@ const styles = StyleSheet.create({
   },
 
   infoRow: {
-  marginBottom: 12,  // Spacing between info items
-},
-avatarPlaceholder: {
-  width: 70,
-  height: 70,
-  borderRadius: 35,
-  marginRight: 15,
-  backgroundColor: '#1E3A8A',
-  justifyContent: 'center',
-  alignItems: 'center',
-},
-avatarText: {
-  fontSize: 24,
-  fontWeight: 'bold',
-  color: '#FFFFFF',
-},
-headerTextContainer: {
-  flex: 1,
-},
+    marginBottom: 12,  
+  },
+  avatarPlaceholder: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    marginRight: 15,
+    backgroundColor: '#1E3A8A',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  headerTextContainer: {
+    flex: 1,
+  },
 
   username: {
     fontSize: 22,
@@ -265,14 +252,14 @@ headerTextContainer: {
     shadowOpacity: 0.1,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
-    elevation: 5, // For Android shadow
+    elevation: 5, 
   },
   label: {
     fontWeight: 'bold',
     marginBottom: 4,
     marginTop: 10,
   },
-sectionTitle: {
+  sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 15,

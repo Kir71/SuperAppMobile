@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useProfileStore } from '../../store/profileStores';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const profileSections = [
   { id: 1, 
@@ -90,16 +91,10 @@ export default function ProfileMain() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.topHeader}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Profile</Text>
-        <View style={styles.backButton} />
-      </View>
+      <AppHeader
+        title="My Profile"
+        onBack={() => navigation.goBack()}
+      />
 
       <ScrollView 
         style={styles.scrollContent} 
@@ -151,24 +146,6 @@ const styles = StyleSheet.create({
   container: { 
     flex: 1, 
     backgroundColor: '#F3F4F6' 
-  },
-  
-  topHeader: {
-    backgroundColor: "#1E3A8A",
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-
-  backButton: { 
-    width: 40, 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
   },
 
   headerTitle: { 

@@ -7,6 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../../../shared/navigation/StackNavigator';
 import { useDirectoryStore } from '../../store/directoryStores';
 import { EmployeeDirectory } from '../../../../shared/services/api';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 type DirectoryNavigationProp = NativeStackNavigationProp<RootStackParamList, 'DirectoryScreen'>;
 
@@ -96,17 +97,10 @@ const DirectoryScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header with Back Button */}
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Directory</Text>
-        <View style={styles.placeholder} />
-      </View>
+      <AppHeader
+        title="Directory"
+        onBack={() => navigation.goBack()}
+      />
 
       <View style={styles.searchContainer}>
         <Ionicons name="search" size={20} color="#999" style={styles.searchIcon} />
@@ -168,27 +162,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#1E3A8A',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e0e0e0',
-  },
-  backButton: {
-    padding: 5,
-    width: 40,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#ffff',
-    flex: 1,
-    textAlign: 'center',
   },
   placeholder: {
     width: 40,

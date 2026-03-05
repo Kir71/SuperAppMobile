@@ -6,16 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useProfileStore } from '../../store/profileStores';
 import type { Document } from '../../store/profileStores';
+import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const Documents = () => {
   const navigation = useNavigation();
   const { employee, loading, error, fetchProfile } = useProfileStore();
-  
-  // Get documents from profile store
   const documents = employee?.documents || [];
 
   useEffect(() => {
-    // Fetch profile data if not already loaded
     if (!employee) {
       fetchProfile();
     }
@@ -96,12 +94,6 @@ const Documents = () => {
             </View>
           </View>
         </View>
-        {/* 
-        File Name Row
-        <View style={styles.fileNameContainer}>
-          <Ionicons name="document-text-outline" size={16} color="#6B7280" />
-          <Text style={styles.fileName} numberOfLines={2}>{item.file_name}</Text>     
-        </View> */}
 
         {/* Footer Row */}
         <View style={styles.cardFooter}>
@@ -136,19 +128,10 @@ const Documents = () => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#f5f5f5" }}>
-      {/* Header */}
-      <View style={styles.topHeader}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()} 
-        >
-          <Ionicons name="arrow-back" size={24} color="#ffff" />
-        </TouchableOpacity>
-
-        <Text style={styles.headerTitleTop}>My Documents</Text>
-
-        <View style={styles.backButton} />
-      </View>
+      <AppHeader
+        title="My Documents"
+        onBack={() => navigation.goBack()}
+      />
 
       {/* Loading State */}
       {loading && documents.length === 0 ? (
@@ -203,30 +186,6 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
     backgroundColor: '#f5f5f5',
-  },
-  topHeader: {
-    backgroundColor: "#1E3A8A",
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 15,
-    paddingVertical: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 4,
-  },
-  backButton: { 
-    width: 40, 
-    height: 40, 
-    justifyContent: 'center', 
-    alignItems: 'center' 
-  },
-  headerTitleTop: { 
-    fontSize: 22, 
-    fontWeight: 'bold', 
-    color: '#ffff' 
   },
   countContainer: {
     flexDirection: 'row',
