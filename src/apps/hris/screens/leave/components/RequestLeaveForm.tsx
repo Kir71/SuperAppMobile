@@ -535,7 +535,7 @@ const RequestLeaveForm: React.FC = () => {
                         minDate.setHours(0, 0, 0, 0);
                         return minDate;
                       })()
-                      : new Date()
+                      : new Date(new Date().getFullYear(), 0, 1)
                   }
                   onChange={(event, selected) => {
                     if (Platform.OS === "android" && event.type === "dismissed") {

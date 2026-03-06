@@ -297,7 +297,7 @@ export default function HomePage() {
               ) : (
                 <View style={[styles.avatar, { backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' }]}>
                   <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 18 }}>
-                    {getInitials(employee?.basicInfo.first_name, employee?.basicInfo.last_name)}
+                    {getInitials(employee?.basicInfo.employee_no)}
                   </Text>
                 </View>
               )}
@@ -526,6 +526,7 @@ const styles = StyleSheet.create({
     right: 0,
     backgroundColor: "#fff",
     padding: 20,
+    paddingBottom: 40,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     shadowColor: "#000",
