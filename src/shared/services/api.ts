@@ -57,11 +57,12 @@ export interface EmployeeDirectoryResponse {
 // ============================================
 export const loginAPI = async (
   username: string,
-  password: string
+  password: string,
+  platform: string = 'mobile'
 ): Promise<LoginResponse> => {
   
   try {
-    const response = await fetch(`${API_BASE_URL}/sso/app/login`, {
+    const response = await fetch(`${API_BASE_URL}/sso/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -69,6 +70,7 @@ export const loginAPI = async (
       body: JSON.stringify({
         username,
         password,
+        platform
       }),
     });
 

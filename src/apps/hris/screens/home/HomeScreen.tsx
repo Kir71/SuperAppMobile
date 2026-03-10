@@ -189,10 +189,13 @@ export default function HomePage() {
   const [showMoreModal, setShowMoreModal] = useState(false);
   const slideAnim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = visible
 
-  const getInitials = (firstName?: string, lastName?: string) => {
-  const firstInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
-  const lastInitial = lastName ? lastName.charAt(0).toUpperCase() : '';
-    return firstInitial + lastInitial;
+  // const getInitials = (firstName?: string, lastName?: string) => {
+  // const firstInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
+  // const lastInitial = lastName ? lastName.charAt(0).toUpperCase() : '';
+  //   return firstInitial + lastInitial;
+  // };
+  const getInitials = (employeeNo?: string) => {
+    return employeeNo ? employeeNo.toUpperCase() : '';
   };
 
   const openMoreModal = () => {

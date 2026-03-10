@@ -2,11 +2,10 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
 import { Alert, Platform } from 'react-native';
 
-// Keys for secure storage
 const BIOMETRIC_ENABLED_KEY = 'biometric_enabled';
+const BIOMETRIC_USERNAME_KEY = 'biometric_username';
 const BIOMETRIC_TOKEN_KEY = 'biometric_user_token';
 
- //Check if device supports biometric authentication
 export const checkBiometricSupport = async (): Promise<boolean> => {
   try {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -17,17 +16,14 @@ export const checkBiometricSupport = async (): Promise<boolean> => {
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
     
     if (!isEnrolled) {
-      //console.log(' No biometrics enrolled on device');
       return false;
     }
     return true;
   } catch (error) {
-    //console.error('Error checking biometric support:', error);
     return false;
   }
 };
 
-//Get the types of biometric authentication available
 export const getBiometricType = async (): Promise<string> => {
   try {
     const types = await LocalAuthentication.supportedAuthenticationTypesAsync();
@@ -35,40 +31,31 @@ export const getBiometricType = async (): Promise<string> => {
     // ANDROID: Prioritize fingerprint over face (more secure and common)
     if (Platform.OS === 'android') {
       if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
-        //console.log('Using: Fingerprint (Android)');
         return 'Fingerprint';
       }
       
-      // Then check face recognition
       if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
-        //console.log('Using: Face Recognition (Android)');
         return 'Face Recognition';
       }
       
-      // Iris scanner 
-      if (types.includes(LocalAuthentication.AuthenticationType.IRIS)) {
-        //console.log('Using: Iris Scanner (Android)');
+
+      if (types.includes(LocalAuthentication.AuthenticationType.IRIS)) { 
         return 'Iris Scanner';
       }
     }
     
-    // iOS: Prioritize Face ID over Touch ID 
     if (Platform.OS === 'ios') {
-      // Check Face ID first on iOS
       if (types.includes(LocalAuthentication.AuthenticationType.FACIAL_RECOGNITION)) {
         return 'Face ID';
       }
       
-      // Then Touch ID
       if (types.includes(LocalAuthentication.AuthenticationType.FINGERPRINT)) {
         return 'Touch ID';
       }
     }
     
-    // Fallback
     return 'Biometric';
   } catch (error) {
-    //console.error('Error getting biometric type:', error);
     return 'Biometric';
   }
 };
@@ -104,22 +91,19 @@ export const authenticateWithBiometrics = async (
       // Text for fallback button (only on iOS)
     });
 
-    // result.success is true if authentication succeeded
     if (result.success) {
       return true;
     } else {
-      // User cancelled or authentication failed
       return false;
     }
   } catch (error) {
-    //console.error('Error during biometric authentication:', error);
     Alert.alert('Error', 'An error occurred during authentication');
     return false;
   }
 };
 
 //Enable biometric login for the user
-export const enableBiometricLogin = async (userToken: string): Promise<boolean> => {
+export const enableBiometricLogin = async (userToken: string,username: string): Promise<boolean> => {
   try {
     // First check if supported
     const isSupported = await checkBiometricSupport();
@@ -127,7 +111,6 @@ export const enableBiometricLogin = async (userToken: string): Promise<boolean> 
     if (!isSupported) {
       return false;
     }
-
     // Authenticate to confirm user wants to enable it
     const biometricType = await getBiometricType();
     const authenticated = await authenticateWithBiometrics(
@@ -138,10 +121,10 @@ export const enableBiometricLogin = async (userToken: string): Promise<boolean> 
       return false;
     }
 
-    // Save to secure storage
     // SecureStore encrypts data on device - safer than AsyncStorage for sensitive data
     await SecureStore.setItemAsync(BIOMETRIC_ENABLED_KEY, 'true');
     await SecureStore.setItemAsync(BIOMETRIC_TOKEN_KEY, userToken);
+    await SecureStore.setItemAsync(BIOMETRIC_USERNAME_KEY, username);
     
     return true;
   } catch (error) {
@@ -157,7 +140,6 @@ export const isBiometricLoginEnabled = async (): Promise<boolean> => {
     const enabled = await SecureStore.getItemAsync(BIOMETRIC_ENABLED_KEY);
     return enabled === 'true';
   } catch (error) {
-    //console.error('Error checking biometric login status:', error);
     return false;
   }
 };
@@ -186,7 +168,6 @@ export const loginWithBiometrics = async (): Promise<string | null> => {
     const token = await SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY);
     return token;
   } catch (error) {
-    //console.error('Error during biometric login:', error);
     return null;
   }
 };
@@ -197,7 +178,17 @@ export const disableBiometricLogin = async (): Promise<void> => {
     // deleteItemAsync removes data from secure storage
     await SecureStore.deleteItemAsync(BIOMETRIC_ENABLED_KEY);
     await SecureStore.deleteItemAsync(BIOMETRIC_TOKEN_KEY);
+    await SecureStore.deleteItemAsync(BIOMETRIC_USERNAME_KEY);
   } catch (error) {
     //console.error('Error disabling biometric login:', error);
+  }
+};
+
+// Add new export to get stored username
+export const getBiometricUsername = async (): Promise<string | null> => {
+  try {
+    return await SecureStore.getItemAsync(BIOMETRIC_USERNAME_KEY);
+  } catch (error) {
+    return null;
   }
 };

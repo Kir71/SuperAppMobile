@@ -3,10 +3,12 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loginAPI } from '../../../shared/services/api';
 import { decodeToken, isTokenExpired, JWTPayload } from '../../../shared/utils/jwtHelper';
-import { enableBiometricLogin, disableBiometricLogin, isBiometricLoginEnabled, checkBiometricSupport} from '../../../shared/utils/biometricAuth';
+import { enableBiometricLogin, disableBiometricLogin, isBiometricLoginEnabled, checkBiometricSupport, getBiometricUsername} from '../../../shared/utils/biometricAuth';
 import { getDeviceId } from '../../../shared/utils/permissions';
+import { getPermissionStore } from '../store/storeHelper';
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
+
 
 interface User {
   username: string;
@@ -70,6 +72,7 @@ interface AuthState {
   enableBiometric: (token: string) => Promise<boolean>;
   disableBiometric: () => Promise<void>;
   loadBiometricStatus: () => Promise<void>;
+  refreshTokenWithDevice: () => Promise<string | null>;
 }
 
 // ============================================
@@ -88,7 +91,7 @@ const STORAGE_KEYS = {
 // ============================================
 // Zustand Store
 // ============================================
-export const useAuthStore = create<AuthState>((set, get) => {
+export const useAuthStore = create<AuthState>()((set, get) => {
   let expiryCheckInterval: NodeJS.Timeout | null = null;
 
   return {
@@ -254,7 +257,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         } else {
           // Call your login API with username/password
-          data = await loginAPI(username, password);
+          data = await loginAPI(username, password, 'mobile');
           decodedToken = decodeToken(data.token);
 
           if (!decodedToken) {
@@ -306,8 +309,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
           [STORAGE_KEYS.TOKEN_PAYLOAD, JSON.stringify(decodedToken)],
           [STORAGE_KEYS.SSO_USER_DATA, JSON.stringify(get().ssoUserData)],
         ]);
-        
-        const { setEmployeeId } = require('./permissionStore').usePermissionStore.getState();
+        const { setEmployeeId, syncSystemAccess } = getPermissionStore();
+        //const { setEmployeeId } = require('./permissionStore').usePermissionStore.getState();
         const ssoData = get().ssoUserData;
         if (ssoData?.user_id) {
           await setEmployeeId(ssoData.user_id);
@@ -323,7 +326,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         });
         
         // Try to sync system access immediately if we have a stored push token
-        const { syncSystemAccess } = require('./permissionStore').usePermissionStore.getState();
+        //const { syncSystemAccess } = require('./permissionStore').usePermissionStore.getState();
         try {
           await syncSystemAccess();
         } catch (error) {
@@ -348,6 +351,47 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return { success: false, error: errorMessage };
       }
     },
+    refreshTokenWithDevice: async () => {
+      try {
+        // Get stored username from SecureStore (saved during biometric setup)
+        const username = await getBiometricUsername();
+        if (!username) {
+          console.warn('No stored username found for token refresh');
+          return null;
+        }
+
+        // Get device ID (handles iOS/Android internally)
+        const deviceId = await getDeviceId();
+        if (!deviceId) {
+          console.warn('Could not retrieve device ID');
+          return null;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/sso/app/refresh-token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: username,
+            device_id: deviceId,
+          }),
+        });
+
+        if (!response.ok) {
+          console.warn('Refresh token failed:', response.status);
+          return null;
+        }
+
+        const data = await response.json();
+        // ⚠️ Adjust this to match your actual API response shape
+        const freshToken = data.token ?? data.access_token ?? data.data?.token ?? null;
+        return freshToken;
+
+      } catch (error) {
+        console.error('refreshTokenWithDevice error:', error);
+        return null;
+      }
+    },
+
 
     // Logout Action
     logout: async () => {
@@ -436,23 +480,21 @@ export const useAuthStore = create<AuthState>((set, get) => {
      */
     enableBiometric: async (token: string) => {
       try {
-        // Check if device supports biometrics
         const isSupported = await checkBiometricSupport();
-        
-        if (!isSupported) {
-          //console.log('Biometric not supported on this device');
-          return false;
-        }
-        const success = await enableBiometricLogin(token);
+        if (!isSupported) return false;
+
+        // Get username from current auth state
+        const { user } = get();
+        const username = user?.username ?? '';
+
+        // ✅ Pass username so it gets saved to SecureStore
+        const success = await enableBiometricLogin(token, username);
         
         if (success) {
           set({ biometricEnabled: true });
-          //console.log('Biometric login enabled successfully');
         }
-        
         return success;
       } catch (error) {
-        //console.error('Error enabling biometric:', error);
         return false;
       }
     },

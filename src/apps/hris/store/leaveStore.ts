@@ -256,7 +256,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       set({ leaves: transformedLeaves, loading: false });
     } catch (error: any) {
-      console.error('Fetch leaves error:', error);
+      //console.error('Fetch leaves error:', error);
       set({ 
         error: error.message || 'Failed to fetch leave history', 
         loading: false 

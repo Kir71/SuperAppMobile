@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDeviceId } from '../../../shared/utils/permissions';
 import { Platform } from 'react-native';
+import { getAuthStore } from './storeHelper';
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 
@@ -23,7 +24,7 @@ interface PermissionState {
   setEmployeeId: (id: number) => Promise<void>;
 }
 
-export const usePermissionStore = create<PermissionState>((set, get) => ({
+export const usePermissionStore = create<PermissionState>()((set, get) => ({
   hasGrantedPermissions: false,
   pushToken: null,
   location: null,
@@ -180,8 +181,9 @@ export const usePermissionStore = create<PermissionState>((set, get) => ({
       };
 
       // Get auth token
-      const { useAuthStore } = require('../store/authstores');
-      const authToken = useAuthStore.getState().token;
+      const { token: authToken } = getAuthStore();
+      //const { useAuthStore } = require('../store/authstores');
+      //const authToken = useAuthStore.getState().token;
 
       if (!authToken) {
         console.warn('No auth token available for system access sync');

@@ -24,7 +24,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   const [usePasswordLogin, setUsePasswordLogin] = useState(false);
   const [sessionExpired, setSessionExpired] = useState(false);
 
-  const { login, isLoading, token } = useAuthStore();
+  const { login, isLoading, token, refreshTokenWithDevice } = useAuthStore();
   const { setFirstLoginFlag } = usePermissionStore();
 
   useEffect(() => {
@@ -57,51 +57,117 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   // Handle biometric login
-  const handleBiometricLogin = async () => {
-    try {
-      setIsBiometricLoading(true);
-      const storedToken = await loginWithBiometrics();
+  // const handleBiometricLogin = async () => {
+  //   try {
+  //     setIsBiometricLoading(true);
+  //     const storedToken = await loginWithBiometrics();
       
-      if (storedToken) {
-        const result = await login('', '', storedToken);
+  //     if (storedToken) {
+  //       const result = await login('', '', storedToken);
         
-        if (result.success) {
-          // Success - navigation handled automatically
-          setSessionExpired(false);
-        } else {
-          await disableBiometricLogin();
+  //       if (result.success) {
+  //         // Success - navigation handled automatically
+  //         setSessionExpired(false);
+  //       } else {
+  //         await disableBiometricLogin();
 
+  //         Alert.alert(
+  //           'Session Expired',
+  //           'Your session has expired. Please login with your username and password to continue.',
+  //           [
+  //             {
+  //               text: 'OK',
+  //               onPress: () => {
+  //                 setSessionExpired(true);
+  //                 setUsePasswordLogin(true);
+  //                 setShowBiometricButton(false);
+  //               }
+  //             }
+  //           ]
+  //         );
+  //       }
+  //     } else {
+  //       Alert.alert(
+  //         'Authentication Failed',
+  //         'Please try again or login with your password'
+  //       );
+  //     }
+  //   } catch (error) {
+  //     //console.error('Biometric login error:', error);
+  //     Alert.alert(
+  //       'Error',
+  //       'An error occurred during biometric login. Please use your password.'
+  //     );
+  //   } finally {
+  //     setIsBiometricLoading(false);
+  //   }
+  // };
+    const handleBiometricLogin = async () => {
+      try {
+        setIsBiometricLoading(true);
+
+        // Step 1: Show biometric prompt to verify it's the device owner
+        // loginWithBiometrics() handles the prompt + checks enrollment
+        const biometricPassed = await loginWithBiometrics();
+
+        if (!biometricPassed) {
+          // User cancelled or biometric failed
+          Alert.alert(
+            'Authentication Failed',
+            'Please try again or login with your password.'
+          );
+          return;
+        }
+
+        // Step 2: Get a fresh token via username + device_id
+        const freshToken = await refreshTokenWithDevice();
+
+        if (!freshToken) {
+          // Refresh failed — session can't be recovered via biometric
+          await disableBiometricLogin();
           Alert.alert(
             'Session Expired',
             'Your session has expired. Please login with your username and password to continue.',
-            [
-              {
-                text: 'OK',
-                onPress: () => {
-                  setSessionExpired(true);
-                  setUsePasswordLogin(true);
-                  setShowBiometricButton(false);
-                }
+            [{
+              text: 'OK',
+              onPress: () => {
+                setSessionExpired(true);
+                setUsePasswordLogin(true);
+                setShowBiometricButton(false);
               }
-            ]
+            }]
+          );
+          return;
+        }
+
+        // Step 3: Login with fresh token (your existing login handles everything)
+        const result = await login('', '', freshToken);
+
+        if (result.success) {
+          setSessionExpired(false);
+          //  Navigation handled automatically by your auth state
+        } else {
+          await disableBiometricLogin();
+          Alert.alert(
+            'Login Failed',
+            result.error || 'Unable to login. Please use your password.',
+            [{
+              text: 'OK',
+              onPress: () => {
+                setSessionExpired(true);
+                setUsePasswordLogin(true);
+                setShowBiometricButton(false);
+              }
+            }]
           );
         }
-      } else {
-        Alert.alert(
-          'Authentication Failed',
-          'Please try again or login with your password'
-        );
+
+      } catch (error) {
+        Alert.alert('Error', 'An error occurred during biometric login. Please use your password.');
+      } finally {
+        setIsBiometricLoading(false);
       }
-    } catch (error) {
-      //console.error('Biometric login error:', error);
-      Alert.alert(
-        'Error',
-        'An error occurred during biometric login. Please use your password.'
-      );
-    } finally {
-      setIsBiometricLoading(false);
-    }
-  };
+    };
 
   // Enable biometric login after successful password login
   const offerBiometricSetup = async (userToken: string) => {
@@ -134,7 +200,9 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
             {
               text: 'Enable',
               onPress: async () => {
-                const success = await enableBiometricLogin(userToken);
+                //const success = await enableBiometricLogin(userToken);
+                const currentUsername = useAuthStore.getState().user?.username ?? '';
+                const success = await enableBiometricLogin(userToken, currentUsername);
                 
                 if (success) {
                   Alert.alert(
