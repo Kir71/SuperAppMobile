@@ -62,10 +62,8 @@ export default function LoginScreen() {
         setBiometricAvailable(true);
       }
     } catch (error) {
-      //console.error('Error checking biometric availability:', error);
     }
   };
-
 
   const toggleSidebar = () => {
     if (sidebarVisible) {

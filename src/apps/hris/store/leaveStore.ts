@@ -143,7 +143,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 
@@ -158,7 +157,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       set({ leaveTypes: data.data.leaveTypes || [] });
     } catch (error: any) {
-      console.error('Fetch leave types error:', error);
+      //console.error('Fetch leave types error:', error);
       set({ 
         error: error.message || 'Failed to fetch leave types'
       });
@@ -183,7 +182,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
+        //console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 
@@ -198,7 +197,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       set({ documentTypes: data.data.documentTypes || [] });
     } catch (error: any) {
-      console.error('Fetch document types error:', error);
+      //console.error('Fetch document types error:', error);
       set({ 
         error: error.message || 'Failed to fetch document types'
       });
@@ -317,7 +316,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
 
       set({ subordinateLeaves: transformedLeaves, loading: false });
     } catch (error: any) {
-      console.error('Fetch subordinate leaves error:', error);
+      //console.error('Fetch subordinate leaves error:', error);
       set({ 
         error: error.message || 'Failed to fetch subordinate leaves', 
         loading: false 
@@ -330,7 +329,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const token = useAuthStore.getState().token;
 
       if (!token) {
-        console.error('No authentication token found');
+        //console.error('No authentication token found');
         return null;
       }
 
@@ -364,7 +363,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const item = data.data?.leave_application || data.leave_application || data.data;
 
       if (!item) {
-        console.error('No leave application data in response');
+        //console.error('No leave application data in response');
         return null;
       }
 
@@ -393,7 +392,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       return transformedLeave;
 
     } catch (error: any) {
-      console.error('Fetch leave by ID error:', error);
+      //console.error('Fetch leave by ID error:', error);
       return null;
     }
   },
@@ -403,7 +402,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const token = useAuthStore.getState().token;
 
       if (!token) {
-        console.error('No authentication token found');
+        //console.error('No authentication token found');
         return null;
       }
 
@@ -459,8 +458,6 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
-        console.error('Response body:', text.substring(0, 500));
         throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
       }
 

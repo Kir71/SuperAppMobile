@@ -198,13 +198,13 @@ export default function BranchLocatorScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity 
+              {/* <TouchableOpacity 
                 style={[styles.actionButton, styles.locationButton]}
                 // onPress={() => handleLocation(branch)}
               >
                 <Ionicons name="navigate" size={18} color="#FFFFFF" />
                 <Text style={styles.buttonText}>Navigate</Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
             </View>
           ))}
         </ScrollView>

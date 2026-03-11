@@ -31,7 +31,7 @@ export default function Settings() {
       const locationSettings = await Location.getForegroundPermissionsAsync();
       setLocationEnabled(locationSettings.status === 'granted');
     } catch (error) {
-      console.error('Error checking permissions:', error);
+      //console.error('Error checking permissions:', error);
     } finally {
       setIsCheckingPermissions(false);
     }
@@ -117,7 +117,7 @@ export default function Settings() {
           );
         }
       } catch (error) {
-        console.error('Error requesting location permission:', error);
+        //console.error('Error requesting location permission:', error);
         setLocationEnabled(false);
       }
     } else {

@@ -62,7 +62,7 @@ export const calculateWorkingDaysAPI = async (
     const contentType = response.headers.get('content-type');
     if (!contentType || !contentType.includes('application/json')) {
       const text = await response.text();
-      console.error('Response is not JSON. Content-Type:', contentType);
+      //console.error('Response is not JSON. Content-Type:', contentType);
       throw new Error(
         `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
       );
@@ -78,7 +78,7 @@ export const calculateWorkingDaysAPI = async (
 
     return data;
   } catch (error: any) {
-    console.error('Calculate working days error:', error);
+    //console.error('Calculate working days error:', error);
     throw error;
   }
 };

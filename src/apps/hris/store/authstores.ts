@@ -72,7 +72,8 @@ interface AuthState {
   enableBiometric: (token: string) => Promise<boolean>;
   disableBiometric: () => Promise<void>;
   loadBiometricStatus: () => Promise<void>;
-  refreshTokenWithDevice: () => Promise<string | null>;
+  //refreshTokenWithDevice: () => Promise<string | null>;
+  refreshTokenWithDevice: () => Promise <{ success: true; token: string }| { success: false; reason: 'unauthorized' | 'locked' | 'error' }| null >;
 }
 
 // ============================================
@@ -251,7 +252,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
           // Use the biometric token as the auth token
           data = {
             token: biometricToken,
-            expiresIn: decodedToken.exp || 3600, // Use token's expiry
+            expiresIn: decodedToken.exp || 3600, 
             username: decodedToken.username || '',
           };
 
@@ -353,42 +354,47 @@ export const useAuthStore = create<AuthState>()((set, get) => {
     },
     refreshTokenWithDevice: async () => {
       try {
-        // Get stored username from SecureStore (saved during biometric setup)
         const username = await getBiometricUsername();
         if (!username) {
-          console.warn('No stored username found for token refresh');
-          return null;
+          //console.warn('No stored username found for token refresh');
+          return { success: false, reason: 'error' } as const;
         }
 
-        // Get device ID (handles iOS/Android internally)
         const deviceId = await getDeviceId();
         if (!deviceId) {
-          console.warn('Could not retrieve device ID');
-          return null;
+          //console.warn('Could not retrieve device ID');
+          return { success: false, reason: 'error' } as const;
         }
 
+        //console.log('Refreshing token for:', username, 'device:', deviceId);
         const response = await fetch(`${API_BASE_URL}/sso/app/refresh-token`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            username: username,
-            device_id: deviceId,
-          }),
+          body: JSON.stringify({ username, device_id: deviceId }),
         });
+        //console.log('Refresh token response status:', response.status);
+        const data = await response.json().catch(() => ({}));
+        //console.log('Refresh token response body:', data);
 
-        if (!response.ok) {
-          console.warn('Refresh token failed:', response.status);
-          return null;
+        if (response.status === 401) {
+          return { success: false, reason: 'unauthorized' } as const;
         }
 
-        const data = await response.json();
-        // ⚠️ Adjust this to match your actual API response shape
-        const freshToken = data.token ?? data.access_token ?? data.data?.token ?? null;
-        return freshToken;
+        if (response.status === 423) {
+          return { success: false, reason: 'locked' } as const;
+        }
 
+        if (!response.ok) {
+          return { success: false, reason: 'error' } as const;
+        }
+
+        const freshToken = data.token ?? data.access_token ?? data.data?.token ?? null;
+        if (!freshToken) {
+          return { success: false, reason: 'error' } as const;
+        }
+        return { success: true, token: freshToken } as const;
       } catch (error) {
-        console.error('refreshTokenWithDevice error:', error);
-        return null;
+        return { success: false, reason: 'error' } as const;
       }
     },
 

@@ -141,7 +141,7 @@ const RequestLeaveForm: React.FC = () => {
           setLeaveDuration("Full Day");
         }
       } catch (error: any) {
-        console.error('Error calculating working days:', error);
+        //console.error('Error calculating working days:', error);
         setWorkingDays(null);
       } finally {
         setCalculatingDays(false);
@@ -619,7 +619,7 @@ const RequestLeaveForm: React.FC = () => {
                   style={[
                     styles.durationChip,
                     leaveDuration === d && styles.durationChipSelected,
-                    isDisabled && styles.durationChipDisabled, // Add disabled style
+                    isDisabled && styles.durationChipDisabled, 
                   ]}
                   onPress={() => {
                     if (!isDisabled) {
@@ -632,7 +632,7 @@ const RequestLeaveForm: React.FC = () => {
                     style={[
                       styles.durationChipText,
                       leaveDuration === d && styles.durationChipTextSelected,
-                      isDisabled && styles.durationChipTextDisabled, // Add disabled text style
+                      isDisabled && styles.durationChipTextDisabled, 
                     ]}
                   >
                     {d}
@@ -827,6 +827,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
     borderRadius: 10,
     backgroundColor: "#f2f2f2",
+    borderColor: "#999",
     alignItems: "center",
   },
   durationChipDisabled: {

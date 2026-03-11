@@ -140,7 +140,6 @@ export const usePermissionStore = create<PermissionState>()((set, get) => ({
       
       return shouldRequest && !hasGranted;
     } catch (error) {
-      console.error('Error checking permission request:', error);
       return false;
     }
   },
@@ -155,24 +154,24 @@ export const usePermissionStore = create<PermissionState>()((set, get) => ({
       const { deviceId, pushToken, location, hasGrantedPermissions, employeeId } = get();
       // Validate required data
       if (!employeeId) {
-        console.warn('No employee ID available for system access sync');
+        //console.warn('No employee ID available for system access sync');
         return;
       }
 
       if (!deviceId) {
-        console.warn('No device ID available for system access sync');
+        //console.warn('No device ID available for system access sync');
         return;
       }
 
       if (!pushToken) {
-        console.warn('No push token available for system access sync');
+        //console.warn('No push token available for system access sync');
         return;
       }
 
       // Prepare payload
       const payload = {
         device_id: deviceId,
-        platform: Platform.OS as 'android' | 'ios',
+        platform: 'mobile',
         push_token: pushToken,
         enable_notification: hasGrantedPermissions,
         enable_push_notification: hasGrantedPermissions,
@@ -186,7 +185,7 @@ export const usePermissionStore = create<PermissionState>()((set, get) => ({
       //const authToken = useAuthStore.getState().token;
 
       if (!authToken) {
-        console.warn('No auth token available for system access sync');
+        //console.warn('No auth token available for system access sync');
         return;
       }
 

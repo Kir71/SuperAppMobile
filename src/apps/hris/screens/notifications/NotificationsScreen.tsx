@@ -91,7 +91,7 @@ const NotificationsScreen = () => {
         newCache.set(notification.related_entity_id, details);
       }
     } catch (error) {
-      console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`, error);
+      //console.error(`Error fetching approval details for leave ${notification.related_entity_id}:`, error);
     }
   }
 
@@ -124,7 +124,7 @@ const handleMarkAllAsRead = async () => {
               await markAllAsRead(Number(user.userId));
               Alert.alert('Success', 'All notifications marked as read!');
             } catch (error: any) {
-              console.error('Error marking all as read:', error);
+              //console.error('Error marking all as read:', error);
               Alert.alert('Error', error.message || 'Failed to mark all notifications as read.');
             } finally {
               setMarkingAllAsRead(false);
@@ -202,10 +202,12 @@ const handleMarkAllAsRead = async () => {
         const isOwnLeave = isLeave && notification.related_entity_id != null &&
             leaves.some(leave => leave.id === notification.related_entity_id);
 
+            //console.log("notifications",notifications)
         const isTerminalStatus =
             notification.status_code === 'FULLY_APPROVED' ||
             notification.status_code === 'APPROVED' ||
-            notification.status_code === 'REJECTED';
+            notification.status_code === 'REJECTED' ||
+            notification.status_code === 'WITHDRAWN';
 
         //  Own leave show always
         if (isOwnLeave) {
@@ -301,7 +303,6 @@ const handleMarkAllAsRead = async () => {
         setApprovalDetails(approvalHistory);
         
       } catch (error) {
-        console.error('Error fetching leave details:', error);
         setLeaveDetails(null);
         setApprovalDetails(null);
       }
@@ -445,7 +446,7 @@ const handleMarkAllAsRead = async () => {
       await fetchNotifications(Number(user.userId));
       await fetchLeaves(Number(user.userId));
     } catch (error: any) {
-      console.error('Error updating leave request:', error);
+      //console.error('Error updating leave request:', error);
       Alert.alert(
         'Error', 
         error.message || `Failed to ${action} leave request. Please try again.`
@@ -539,7 +540,6 @@ const handleApprove = async () => {
         await fetchLeaves(Number(user.userId));
       }
     } catch (error: any) {
-      console.error('Error approving leave:', error);
       Alert.alert(
         'Error', 
         error.message || 'Failed to approve leave request. Please try again.'
@@ -625,7 +625,6 @@ const handleReject = async () => {
         await fetchLeaves(Number(user.userId));
       }
     } catch (error: any) {
-      console.error('Error rejecting leave:', error);
       Alert.alert(
         'Error', 
         error.message || 'Failed to reject leave request. Please try again.'
@@ -676,7 +675,7 @@ const handleRefer = () => {
   };
 
   const getTransformedTitle = (originalTitle: string): { title: string; subtitle: string } => {
-    // Condition 1: "Leave Request Fully Approved"
+    //"Leave Request Fully Approved"
     if (originalTitle.includes('Fully Approved')) {
       return {
         title: 'Leave Request Approved',
@@ -684,7 +683,7 @@ const handleRefer = () => {
       };
     }
     
-    // Condition 2: "New Leave Request (Pending Your Approval)"
+    //"New Leave Request (Pending Your Approval)"
     if (originalTitle.includes('New Leave Request (Pending Your Approval)')) {
       return {
         title: 'New Leave Request',
@@ -692,7 +691,6 @@ const handleRefer = () => {
       };
     }
     
-    // Condition 3: Add more conditions as needed
     if (originalTitle.includes('Supervisor Approved')) {
       return {
         title: 'Leave Request Supervisor Approved',

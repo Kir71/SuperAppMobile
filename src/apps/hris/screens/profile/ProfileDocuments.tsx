@@ -26,7 +26,7 @@ const Documents = () => {
       await Linking.openURL(item.document_url);
     } catch (error) {
       Alert.alert('Error', 'Unable to open document');
-      console.error('Error opening document:', error);
+      //console.error('Error opening document:', error);
     }
   } else {
     Alert.alert('No URL', 'Document URL not found');

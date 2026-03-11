@@ -73,7 +73,7 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
             'Failed to open attachment. Please try again.',
             [{ text: 'OK' }]
             );
-            console.error('Error opening URL:', error);
+            //console.error('Error opening URL:', error);
         }
     };
 

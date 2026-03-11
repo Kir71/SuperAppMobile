@@ -206,7 +206,7 @@ const LeaveApproval: React.FC = () => {
       if (fetchedLeave) {
         setSelectedLeave(fetchedLeave);
       } else {
-        console.error('Failed to fetch leave with ID:', leaveId);
+        //console.error('Failed to fetch leave with ID:', leaveId);
         Alert.alert(
           'Error',
           'Unable to load leave details. The leave application may have been deleted or you may not have permission to view it.',
@@ -214,7 +214,7 @@ const LeaveApproval: React.FC = () => {
         );
       }
     } catch (error) {
-      console.error('Error in handleCardPress:', error);
+      //console.error('Error in handleCardPress:', error);
       Alert.alert(
         'Error',
         'An error occurred while loading leave details.',

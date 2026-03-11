@@ -114,7 +114,7 @@ const LeaveScreen = () => {
         navigation.navigate('RequestLeaveForm');
       }
     } catch (error) {
-      console.error('Navigation error:', error);
+      //console.error('Navigation error:', error);
     }
   };
 

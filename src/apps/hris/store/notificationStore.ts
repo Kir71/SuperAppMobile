@@ -75,7 +75,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       if (!token) {
         throw new Error('No authentication token found');
       }
-      //console.log(`Fetching notifications for employee ${employeeId}...`);
       const response = await fetch(
         `${API_BASE_URL}/hr/notifications/employee/${employeeId}`,
         {
@@ -115,7 +114,6 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       await get().fetchUnreadCount(employeeId);
     } catch (error: any) {
-      console.error('Fetch notifications error:', error);
       set({
         error: error.message || 'Failed to fetch notifications',
         loading: false,
@@ -145,7 +143,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
+        //console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(
           `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
         );
@@ -162,7 +160,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       set({ unreadCount: data.data?.unread_count || 0 });
     } catch (error: any) {
-      console.error('Fetch unread count error:', error);
+      //console.error('Fetch unread count error:', error);
     }
   },
 
@@ -188,7 +186,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
+        //console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(
           `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
         );
@@ -218,7 +216,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       return data
       //console.log('Notification marked as read successfully');
     } catch (error: any) {
-      console.error('Mark as read error:', error);
+      //console.error('Mark as read error:', error);
       throw error;
     }
   },
@@ -245,7 +243,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
       const contentType = response.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         const text = await response.text();
-        console.error('Response is not JSON. Content-Type:', contentType);
+        //console.error('Response is not JSON. Content-Type:', contentType);
         throw new Error(
           `Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`
         );
@@ -268,7 +266,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
 
       set({ notifications, unreadCount: 0 });
     } catch (error: any) {
-      console.error('Mark all as read error:', error);
+      //console.error('Mark all as read error:', error);
       set({
         error: error.message || 'Failed to mark all notifications as read',
       });

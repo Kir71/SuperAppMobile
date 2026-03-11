@@ -69,7 +69,6 @@ export const useStaffStatusStore = create<StaffStatusState>((set) => ({
         loading: false,
       });
     } catch (err: any) {
-      console.error('Error fetching staff status:', err);
       set({ error: err.message || 'Failed to fetch staff status', loading: false });
     }
   },

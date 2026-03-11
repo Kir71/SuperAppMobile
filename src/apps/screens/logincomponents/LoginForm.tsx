@@ -102,59 +102,128 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   //     setIsBiometricLoading(false);
   //   }
   // };
+    // const handleBiometricLogin = async () => {
+    //   try {
+    //     setIsBiometricLoading(true);
+    //     // Show biometric prompt to verify it's the device owner
+    //     const biometricPassed = await loginWithBiometrics();
+    //     if (!biometricPassed) {
+    //       Alert.alert(
+    //         'Authentication Failed',
+    //         'Please try again or login with your password.'
+    //       );
+    //       return;
+    //     }
+
+    //     // Get a fresh token via username + device_id
+    //     const freshToken = await refreshTokenWithDevice();
+
+    //     if (!freshToken) {
+    //       // Refresh failed — session can't be recovered via biometric
+    //       await disableBiometricLogin();
+    //       Alert.alert(
+    //         'Session Expired',
+    //         'Your session has expired. Please login with your username and password to continue.',
+    //         [{
+    //           text: 'OK',
+    //           onPress: () => {
+    //             setSessionExpired(true);
+    //             setUsePasswordLogin(true);
+    //             setShowBiometricButton(false);
+    //           }
+    //         }]
+    //       );
+    //       return;
+    //     }
+
+    //     // Step 3: Login with fresh token (your existing login handles everything)
+    //     const result = await login('', '', freshToken);
+
+    //     if (result.success) {
+    //       setSessionExpired(false);
+    //       //  Navigation handled automatically by your auth state
+    //     } else {
+    //       await disableBiometricLogin();
+    //       Alert.alert(
+    //         'Login Failed',
+    //         result.error || 'Unable to login. Please use your password.',
+    //         [{
+    //           text: 'OK',
+    //           onPress: () => {
+    //             setSessionExpired(true);
+    //             setUsePasswordLogin(true);
+    //             setShowBiometricButton(false);
+    //           }
+    //         }]
+    //       );
+    //     }
+
+    //   } catch (error) {
+    //     Alert.alert('Error', 'An error occurred during biometric login. Please use your password.');
+    //   } finally {
+    //     setIsBiometricLoading(false);
+    //   }
+    // };
     const handleBiometricLogin = async () => {
       try {
         setIsBiometricLoading(true);
 
-        // Step 1: Show biometric prompt to verify it's the device owner
-        // loginWithBiometrics() handles the prompt + checks enrollment
         const biometricPassed = await loginWithBiometrics();
-
         if (!biometricPassed) {
-          // User cancelled or biometric failed
-          Alert.alert(
-            'Authentication Failed',
-            'Please try again or login with your password.'
-          );
+          Alert.alert('Authentication Failed', 'Please try again or login with your password.');
           return;
         }
 
-        // Step 2: Get a fresh token via username + device_id
-        const freshToken = await refreshTokenWithDevice();
+        const result = await refreshTokenWithDevice();
 
-        if (!freshToken) {
-          // Refresh failed — session can't be recovered via biometric
+        if (!result || !result.success) {
+          // Disable biometric — device no longer trusted
           await disableBiometricLogin();
-          Alert.alert(
-            'Session Expired',
-            'Your session has expired. Please login with your username and password to continue.',
-            [{
-              text: 'OK',
-              onPress: () => {
-                setSessionExpired(true);
-                setUsePasswordLogin(true);
-                setShowBiometricButton(false);
-              }
-            }]
-          );
+          const reason = result?.reason;
+
+          if (reason === 'unauthorized' || reason === 'locked') {
+            // Generic message — never reveal whether it was username or device mismatch
+            Alert.alert(
+              'Authentication Failed',
+              'We could not verify your identity. Please login with your password.',
+              [{
+                text: 'OK',
+                onPress: () => {
+                  setUsePasswordLogin(true);
+                  setShowBiometricButton(false);
+                  setSessionExpired(false);
+                }
+              }]
+            );
+          } else {
+            // Network/server error
+            Alert.alert(
+              'Something Went Wrong',
+              'Unable to connect. Please check your connection and try again.',
+              [{
+                text: 'Try Password Instead',
+                onPress: () => {
+                  setUsePasswordLogin(true);
+                  setShowBiometricButton(false);
+                }
+              }]
+            );
+          }
           return;
         }
 
-        // Step 3: Login with fresh token (your existing login handles everything)
-        const result = await login('', '', freshToken);
+        const loginResult = await login('', '', result.token);
 
-        if (result.success) {
+        if (loginResult.success) {
           setSessionExpired(false);
-          //  Navigation handled automatically by your auth state
         } else {
           await disableBiometricLogin();
           Alert.alert(
-            'Login Failed',
-            result.error || 'Unable to login. Please use your password.',
+            'Authentication Failed',
+            'We could not verify your identity. Please login with your password.',
             [{
               text: 'OK',
               onPress: () => {
-                setSessionExpired(true);
                 setUsePasswordLogin(true);
                 setShowBiometricButton(false);
               }
@@ -163,13 +232,12 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         }
 
       } catch (error) {
-        Alert.alert('Error', 'An error occurred during biometric login. Please use your password.');
+        Alert.alert('Error', 'An error occurred. Please use your password.');
       } finally {
         setIsBiometricLoading(false);
       }
     };
 
-  // Enable biometric login after successful password login
   const offerBiometricSetup = async (userToken: string) => {
     try {
       const isSupported = await checkBiometricSupport();
@@ -179,9 +247,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
       }
 
       const isEnabled = await isBiometricLoginEnabled();
-      
-      // If biometric was already enabled and we're here due to session expiry,
-      // or if it's never been enabled, offer setup
+
       if (!isEnabled || sessionExpired) {
         const type = await getBiometricType();
 
@@ -278,25 +344,30 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
   };
 
   return (
-    <View style={styles.form}>
+    <View style={[styles.form, showBiometricButton && !usePasswordLogin && { marginTop: 40 }]}>
       {showBiometricButton && !usePasswordLogin && (
         <>
           <TouchableOpacity 
-            style={styles.biometricButton}
+            style={[styles.biometricButton, isBiometricLoading && { opacity: 0.7 }]}
             onPress={handleBiometricLogin}
             disabled={isBiometricLoading}
-            activeOpacity={0.7}
+            activeOpacity={0.8}
           >
             <View style={styles.biometricContent}>
-              <Text style={styles.biometricIcon}></Text>
+            <View style={styles.biometricIconWrapper}>
+              <Ionicons name="finger-print" size={22} color="#007AFF" />
+            </View>
+            <View style={styles.biometricTextWrapper}>
+              <Text style={styles.biometricLabel}>Quick Access</Text>
               <Text style={styles.biometricText}>
-                {isBiometricLoading 
-                  ? 'Authenticating...' 
-                  : 'Login with ' + biometricType  
-                }
+                {isBiometricLoading ? 'Authenticating...' : 'Login with ' + biometricType}
               </Text>
             </View>
-          </TouchableOpacity>
+            {!isBiometricLoading && (
+              <Ionicons name="chevron-forward" size={18} color="#007AFF" />
+            )}
+          </View>
+        </TouchableOpacity>
 
           {/* Divider */}
           <View style={styles.divider}>
@@ -312,9 +383,14 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
             activeOpacity={0.7}
           >
             <View style={styles.biometricContent}>
-              <Text style={styles.passwordToggleLinkText}>
-                Login with Password
-              </Text>
+              <View style={styles.passwordIconWrapper}>
+                <Ionicons name="lock-closed-outline" size={22} color="#007AFF" />
+              </View>
+              <View style={styles.biometricTextWrapper}>
+                <Text style={styles.passwordLabel}>Use Credentials</Text>
+                <Text style={styles.passwordToggleLinkText}>Login with Password</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#007AFF" />
             </View>
           </TouchableOpacity>
         </>
@@ -363,7 +439,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         </>
       )}
 
-      {/* Sign In Button - Always visible */}
+      {(!showBiometricButton || usePasswordLogin) && (
       <View style={styles.buttonContainer}>
         <Button 
           title="Sign In" 
@@ -371,6 +447,7 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
           loading={isLoading}
         />
       </View>
+      )}
     </View>
   );
 }
@@ -383,12 +460,30 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   biometricButton: {
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
-    padding: 5,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: '#e0e0e0',
+    backgroundColor: '#EEF4FF',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: '#C0D8FF',
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  }, 
+  passwordToggleLink: {
+    backgroundColor: '#EEF4FF',
+    borderRadius: 16,
+    padding: 16,           
+    marginBottom: 16,
+    borderWidth: 1.5,
+    borderColor: '#C0D8FF',
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
   },
   biometricContent: {
     flexDirection: 'row',
@@ -399,10 +494,36 @@ const styles = StyleSheet.create({
     fontSize: 24,
     marginRight: 12,
   },
-  biometricText: {
-    fontSize: 16,
-    fontWeight: '600',
+  biometricIconWrapper: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+    borderWidth: 1,
+    borderColor: '#C0D8FF',
+    shadowColor: '#007AFF',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  
+
+  biometricLabel: {
+    fontSize: 11,
     color: '#007AFF',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 2,
+  },
+  biometricText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1a1a2e',
   },
   divider: {
     flexDirection: 'row',
@@ -412,28 +533,20 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#e0e0e0',
+    backgroundColor: '#e8e8e8',
   },
   dividerText: {
-    marginHorizontal: 16,
-    fontSize: 14,
-    color: '#999',
+    marginHorizontal: 14,
+    fontSize: 13,
+    color: '#aaa',
     fontWeight: '500',
   },
-  passwordToggleLink: {
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    marginBottom: 16,
-    backgroundColor: '#f8f9fa',
-    borderRadius: 12,
+  
+
+  biometricTextWrapper: {
+    flex: 1,               
   },
-  passwordToggleLinkText: {
-    fontSize: 16,
-    color: '#007AFF',
-    fontWeight: '600',
-  },
-    backToBiometricLink: {
+  backToBiometricLink: {
     paddingVertical: 8,
     marginBottom: 8,
     flexDirection: 'row',
@@ -443,6 +556,31 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#f8f9fa',
     fontWeight: '500',
+  },
+  passwordToggleLinkText: {
+    fontSize: 15,
+    color: '#1a1a2e',
+    fontWeight: '700',
+  },
+  passwordIconWrapper: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 14,
+    borderWidth: 1,
+    borderColor: '#C0D8FF',
+    shadowColor: '#007AFF',
+  },
+  passwordLabel: {
+    fontSize: 11,
+    color: '#007AFF',
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 2,
   },
 
 });
