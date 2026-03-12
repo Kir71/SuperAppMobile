@@ -190,7 +190,7 @@ export const usePermissionStore = create<PermissionState>()((set, get) => ({
       }
 
       const response = await fetch(
-        `${EXPO_PUBLIC_API_BASE_URL}/hr/employee/${employeeId}/system-access`,
+        `${API_BASE_URL}/hr/employee/${employeeId}/system-access`,
         {
           method: 'PUT',
           headers: {

@@ -2,7 +2,7 @@
   "expo": {
     "name": "SuperApp",
     "slug": "frontend_superapp",
-    "version": "1.0.4",
+    "version": "1.0.5",
     "orientation": "portrait",
     "icon": "./assets/adaptive-icon-new.png",
     "userInterfaceStyle": "light",
@@ -33,7 +33,7 @@
       }
     },
     "android": {
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon-new.png",
         "backgroundColor": "#1E3A8A"

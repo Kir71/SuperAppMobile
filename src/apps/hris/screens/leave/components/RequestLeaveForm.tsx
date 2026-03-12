@@ -77,6 +77,12 @@ const RequestLeaveForm: React.FC = () => {
   const requiresMedicalCert =
     selectedLeaveTypeDetails?.requires_medical_cert || false;
 
+  const getDayTypes = () => {
+    if (leaveDuration === "Half Day A.M") return ["half_day_am"];
+    if (leaveDuration === "Half Day P.M") return ["half_day_pm"];
+    return ["full_day"];
+  };
+
   useEffect(() => {
     fetchProfile();
   }, []);
@@ -135,7 +141,9 @@ const RequestLeaveForm: React.FC = () => {
           branch_id: employee.employmentInfo.branch_id,
         });
 
-        setWorkingDays(response.data.workingDays);
+        const isHalfDay = leaveDuration === "Half Day A.M" || leaveDuration === "Half Day P.M";
+        setWorkingDays(isHalfDay ? 0.5 : response.data.workingDays);
+        //setWorkingDays(response.data.workingDays);
 
         if (response.data.workingDays > 1 && leaveDuration !== "Full Day") {
           setLeaveDuration("Full Day");
@@ -151,7 +159,7 @@ const RequestLeaveForm: React.FC = () => {
       if (employee?.employmentInfo?.state_id && employee?.employmentInfo?.branch_id) {
       fetchWorkingDays();
     }
-  }, [startDate, endDate, employee?.employmentInfo?.state_id, employee?.employmentInfo?.branch_id]);
+  }, [startDate, endDate,leaveDuration, employee?.employmentInfo?.state_id, employee?.employmentInfo?.branch_id]);
 
   const pickDocument = async () => {
     try {
@@ -364,8 +372,11 @@ const RequestLeaveForm: React.FC = () => {
         leave_type_code: selectedLeaveType.code,
         start_date: startDate.toISOString().split("T")[0],
         end_date: endDate.toISOString().split("T")[0],
-        leave_duration: leaveDuration,
+        day_types: getDayTypes(),   
+        //leave_duration: leaveDuration,
+        //leave_days: workingDays,
         leave_reason: reason.trim(),
+        leave_address: address.trim(), 
       };
 
       if (address.trim()) {
@@ -393,6 +404,7 @@ const RequestLeaveForm: React.FC = () => {
       });
 
       const data = await response.json();
+      //console.log("API response:", JSON.stringify(data)); 
 
       if (!response.ok) {
         throw new Error(data.message || "Leave submission failed");

@@ -204,24 +204,24 @@ const LeaveScreen = () => {
                 />
               </View>
 
-              {/* <View style={styles.entitlementStats}>
-                <View style={styles.statItem}>
+              <View style={styles.entitlementStats}>
+                {/* <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Entitled</Text>
                   <Text style={styles.statValue}>{balance.entitled_days}</Text>
-                </View>
-                {/* <View style={styles.statItem}>
+                </View> */}
+                <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Used</Text>
                   <Text style={[styles.statValue, { color }]}>
                     {balance.used_days}
                   </Text>
-                </View> */}
-                {/* <View style={styles.statItem}>
+                </View> 
+                 <View style={styles.statItem}>
                   <Text style={styles.statLabel}>Balance</Text>
                   <Text style={[styles.statValue, { color }]}>
                     {balance.balance_days}
                   </Text>
                 </View> 
-              </View> */}
+              </View> 
 
               <View style={styles.entitlementFooter}>
                 
