@@ -87,31 +87,28 @@ export default function LoginScreen() {
   };
 
   const handleCall = async () => {
-    const phoneNumber = '+60123456789';
-    const url = Platform.OS === 'ios' ? `telprompt:${phoneNumber}` : `tel:${phoneNumber}`;
-
+  const phone = '+60123456789';
+    if (!phone || phone.trim() === '') {
+      Alert.alert('Error', 'No phone number available');
+      return;
+    }
+    const phoneNumber = `tel:${phone.replace(/\s/g, '')}`;
     try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      } else {
-        Alert.alert('Error', 'Phone calls not supported');
-      }
+      await Linking.openURL(phoneNumber);
     } catch (error) {
       Alert.alert('Error', 'Failed to open phone dialer');
     }
   };
 
   const handleEmail = async () => {
-    const email = 'support@juruwilai.com';
+    const email = 'hello@xnsights.com';
+    if (!email || email.trim() === '') {
+      Alert.alert('Error', 'No email address available');
+      return;
+    }
     const mailtoUrl = `mailto:${email}?subject=Help Request`;
     try {
-      const supported = await Linking.canOpenURL(mailtoUrl);
-      if (supported) {
-        await Linking.openURL(mailtoUrl);
-      } else {
-        Alert.alert('Error', 'No email app found');
-      }
+      await Linking.openURL(mailtoUrl);
     } catch (error) {
       Alert.alert('Error', 'Failed to open email app');
     }
