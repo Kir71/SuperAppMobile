@@ -80,11 +80,11 @@ export default function HomePage() {
         await setPermissions(token, location);
         await markPermissionsAsGranted();
         
-        Alert.alert(
-          'Complete',
-          'You will now receive notifications and location-based features.',
-          [{ text: 'OK' }]
-        );
+        // Alert.alert(
+        //   'Complete',
+        //   'You will now receive notifications and location-based features.',
+        //   [{ text: 'OK' }]
+        // );
       } else {
         // If user denied permissions, still save something so we don't keep asking
         await setPermissions('permission-denied', null);

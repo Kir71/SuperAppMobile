@@ -474,7 +474,6 @@ export const useAuthStore = create<AuthState>()((set, get) => {
           await get().fetchSSOUserData(userData.userId, storedToken);
         }
       } catch (error) {
-        //console.error('Load token error:', error);
         await get().logout();
       }
     },
@@ -493,7 +492,7 @@ export const useAuthStore = create<AuthState>()((set, get) => {
         const { user } = get();
         const username = user?.username ?? '';
 
-        // ✅ Pass username so it gets saved to SecureStore
+        // Pass username so it gets saved to SecureStore
         const success = await enableBiometricLogin(token, username);
         
         if (success) {

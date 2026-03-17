@@ -210,7 +210,6 @@ export const usePermissionStore = create<PermissionState>()((set, get) => ({
       //console.log('System access synced successfully:', result);
 
     } catch (error) {
-      //console.error('Error syncing system access:', error);
       throw error;
     }
   },

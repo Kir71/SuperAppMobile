@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, Dimensions, Text, Image, StatusBar, SafeAreaView } from 'react-native';
+import { View, StyleSheet, Animated, Dimensions, Text, Image, SafeAreaView } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
 const { width, height } = Dimensions.get('window');
 
@@ -116,7 +117,7 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
       ]}
       pointerEvents="auto"
     >
-      <StatusBar backgroundColor="rgba(243, 244, 246, 0.95)" barStyle="dark-content" />
+      <StatusBar style="dark" />
       <SafeAreaView style={styles.safeArea}>
         <Animated.View
           style={[
