@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import StackNavigator from './src/shared/navigation/StackNavigator';
 import { useAuthStore } from './src/apps/hris/store/authstores';
 import * as Notifications from 'expo-notifications';
+import * as Updates from 'expo-updates';
 import { usePermissionStore } from './src/apps/hris/store/permissionStore';
 import {registerForPushNotificationsAsync,requestLocationPermission,setupNotificationChannel,checkPermissionsStatus,} from './src/shared/utils/permissions';
 
@@ -44,17 +45,31 @@ export default function App() {
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
+   const checkForUpdates = async () => {
+    try {
+      if (!__DEV__) {  // only check in production
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();  // restarts app with new JS
+        }
+      }
+    } catch (error) {
+      //console.log('OTA update check failed:', error);
+    }
+  };
+
   useEffect(() => {
     const init = async () => {
       // Setup notification channel for Android
       await setupNotificationChannel();
-      
-      // Initialize authentication
       await loadToken();
       checkTokenExpiry();
+      await checkForUpdates();
     };
 
     init();
+    
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
       // Handle notification received
       const { title, body, data } = notification.request.content;
@@ -72,6 +87,7 @@ export default function App() {
         if (nextAppState === 'active') {
           startTokenExpiryCheck();
           checkTokenExpiry(); 
+          checkForUpdates();
         } else {
           stopTokenExpiryCheck();
         }
