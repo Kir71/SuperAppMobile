@@ -69,18 +69,6 @@ export default function App() {
     };
 
     init();
-    
-    notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
-      // Handle notification received
-      const { title, body, data } = notification.request.content;
-    });
-
-    responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      const data = response.notification.request.content.data;
-      // Handle notification response
-    });
-
-    // Handle app state changes
     const subscription = AppState.addEventListener(
       'change',
       (nextAppState: AppStateStatus) => {
@@ -93,6 +81,19 @@ export default function App() {
         }
       }
     );
+
+    notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
+      // Handle notification received
+      const { title, body, data } = notification.request.content;
+    });
+
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
+      const data = response.notification.request.content.data;
+      // Handle notification response
+    });
+
+    // Handle app state changes
+    
 
     // Cleanup
     return () => {
