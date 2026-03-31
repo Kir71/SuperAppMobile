@@ -277,7 +277,7 @@ const LeaveScreen = () => {
             <Text style={styles.emptyText}>No leave history found</Text>
           </View>
         ) : (
-          leaves.slice(0, 5).map((leave: any) => {
+          leaves.slice(0, 10).map((leave: any) => {
             const leaveTypeDetails = getLeaveTypeDetails(leave.type);
             const color = getLeaveTypeColor(leave.type);
             
