@@ -8,18 +8,32 @@ import * as Location from 'expo-location';
 import { usePermissionStore } from '../../store/permissionStore';
 import { registerForPushNotificationsAsync, requestLocationPermission } from '../../../../shared/utils/permissions';
 import AppHeader from '../../../../shared/components/ui/AppHeader';
+import { checkBiometricSupport, getBiometricType } from '../../../../shared/utils/biometricAuth';
+import { useAuthStore } from '../../store/authstores';
+import BiometricSetupScreen from '../../../../shared/components/ui/BiometricSetupScreen';
 
 export default function Settings() {
   const navigation = useNavigation();
+  const { disableBiometric, loadBiometricStatus, biometricEnabled: storedBiometricEnabled } = useAuthStore();
   const { setPermissions } = usePermissionStore();
 
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [locationEnabled, setLocationEnabled] = useState(false);
   const [isCheckingPermissions, setIsCheckingPermissions] = useState(true);
 
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricType, setBiometricType] = useState('Biometric');
+  const [showBiometricSetup, setShowBiometricSetup] = useState(false);
+
   useEffect(() => {
     checkPermissions();
+    checkBiometric();
   }, []);
+
+  useEffect(() => {
+    setBiometricEnabled(storedBiometricEnabled);
+  }, [storedBiometricEnabled]);
 
   const checkPermissions = async () => {
     try {
@@ -34,6 +48,41 @@ export default function Settings() {
       //console.error('Error checking permissions:', error);
     } finally {
       setIsCheckingPermissions(false);
+    }
+  };
+
+  const checkBiometric = async () => {
+    const supported = await checkBiometricSupport();
+    setBiometricSupported(supported);
+    if (supported) {
+      const type = await getBiometricType();
+      setBiometricType(type);
+    }
+    await loadBiometricStatus(); // loads into store
+    //setBiometricEnabled(storedBiometricEnabled);
+  };
+
+  const handleBiometricToggle = async (value: boolean) => {
+    if (value) {
+      // Show the BiometricSetupScreen prompt
+      setShowBiometricSetup(true);
+    } else {
+      Alert.alert(
+        `Disable ${biometricType}`,
+        `Are you sure you want to disable ${biometricType} login?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Disable',
+            style: 'destructive',
+            onPress: async () => {
+              // Call your disableBiometric from authStore if you have it
+              await disableBiometric();
+              //setBiometricEnabled(false);
+            },
+          },
+        ]
+      );
     }
   };
 
@@ -133,6 +182,18 @@ export default function Settings() {
     }
   };
 
+  if (showBiometricSetup) {
+    return (
+      <BiometricSetupScreen
+        userToken={useAuthStore.getState().token ?? ''}
+        onComplete={() => {
+          setShowBiometricSetup(false);
+          loadBiometricStatus(); // refreshes store → useEffect updates toggle
+        }}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader
@@ -145,6 +206,31 @@ export default function Settings() {
         <Text style={styles.sectionSubtitle}>
           Manage app permissions and preferences
         </Text>
+
+        {/* Biometric Setting — only show if device supports it */}
+        {biometricSupported && (
+          <View style={styles.settingCard}>
+            <View style={styles.settingLeft}>
+              <View style={[styles.iconContainer, { backgroundColor: '#8B5CF6' }]}>
+                <Ionicons name="finger-print-outline" size={24} color="#FFFFFF" />
+              </View>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>{biometricType}</Text>
+                <Text style={styles.settingSubtitle}>
+                  {biometricEnabled ? 'Enabled' : 'Disabled'}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={biometricEnabled}
+              onValueChange={handleBiometricToggle}
+              trackColor={{ false: '#D1D5DB', true: '#8B5CF6' }}
+              thumbColor={biometricEnabled ? '#FFFFFF' : '#F3F4F6'}
+              ios_backgroundColor="#D1D5DB"
+            />
+          </View>
+        )}
+
         {/* Notification Setting */}
         <View style={styles.settingCard}>
           <View style={styles.settingLeft}>

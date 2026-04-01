@@ -356,7 +356,7 @@ export default function HomePage() {
             <Text style={styles.cardTitle}>Status</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.card} onPress={handleDirectory}>
+          {/* <TouchableOpacity style={styles.card} onPress={handleDirectory}>
             <View style={styles.iconCircle}>
               <Image
                   source={require('../../../../shared/assets/image/directory.png')} 
@@ -365,7 +365,30 @@ export default function HomePage() {
             </View>
             <Text style={styles.cardTitle}>Staff</Text>
             <Text style={styles.cardTitle}>Directory</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
+          {canApproveLeaves ? (
+            <TouchableOpacity style={styles.card} onPress={handleApprovalLeave}>
+              <View style={styles.iconCircle}>
+                <Image
+                  source={require('../../../../shared/assets/image/leave_approval.png')}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                />
+              </View>
+              <Text style={styles.cardTitle}>Leave</Text>
+              <Text style={styles.cardTitle}>Approval</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity style={styles.card} onPress={handleDirectory}>
+              <View style={styles.iconCircle}>
+                <Image
+                  source={require('../../../../shared/assets/image/directory.png')}
+                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                />
+              </View>
+              <Text style={styles.cardTitle}>Staff</Text>
+              <Text style={styles.cardTitle}>Directory</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity style={styles.card} onPress={openMoreModal}>
             <View style={styles.iconCircle}>
@@ -449,25 +472,25 @@ export default function HomePage() {
               <Text style={styles.cardTitle}>Calendar</Text>
             </TouchableOpacity>
 
-            {/* Card 5 - Leave Approval (Only show if role_id === 2) */}
+            {/* Show Staff Directory in More only if user can approve (since it's moved out of main grid) */}
             {canApproveLeaves ? (
-              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleApprovalLeave(); }}>
+              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleDirectory(); }}>
                 <View style={styles.iconCircle}>
                   <Image
-                      source={require('../../../../shared/assets/image/leave_approval.png')} 
-                      style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                    />
+                    source={require('../../../../shared/assets/image/directory.png')}
+                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                  />
                 </View>
-                <Text style={styles.cardTitle}>Leave</Text>
-                <Text style={styles.cardTitle}>Approval</Text>
+                <Text style={styles.cardTitle}>Staff</Text>
+                <Text style={styles.cardTitle}>Directory</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); }}>
                 <View style={styles.iconCircle}>
                   <Image
-                      source={require('../../../../shared/assets/image/directory.png')} 
-                      style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                    />
+                    source={require('../../../../shared/assets/image/directory.png')}
+                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
+                  />
                 </View>
                 <Text style={styles.cardTitle}>Coming</Text>
                 <Text style={styles.cardTitle}>Soon</Text>
