@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
-import {View,Text,StyleSheet,TouchableOpacity,ActivityIndicator,Alert,Linking,Modal,ScrollView,} from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import {View,Text,StyleSheet,TouchableOpacity,ActivityIndicator,Alert,Linking,Modal,ScrollView,Animated,Dimensions,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+
+const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   'ALL': '#007AFF',
@@ -36,6 +38,8 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
 
+  const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'approved': return '#4CAF50';
@@ -70,14 +74,37 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
     }
   };
 
+  // const openLeaveDetail = (leave: any) => {
+  //   setSelectedLeave(leave);
+  //   setModalVisible(true);
+  // };
   const openLeaveDetail = (leave: any) => {
     setSelectedLeave(leave);
+    // Show modal immediately (backdrop appears instantly), then slide sheet up
     setModalVisible(true);
+    slideAnim.setValue(SCREEN_HEIGHT);
+    Animated.spring(slideAnim, {
+      toValue: 0,
+      useNativeDriver: true,
+      bounciness: 0,
+      speed: 14,
+    }).start();
   };
 
+  // const closeModal = () => {
+  //   setModalVisible(false);
+  //   setSelectedLeave(null);
+  // };
   const closeModal = () => {
-    setModalVisible(false);
-    setSelectedLeave(null);
+    // Slide sheet down, then hide modal
+    Animated.timing(slideAnim, {
+      toValue: SCREEN_HEIGHT,
+      duration: 250,
+      useNativeDriver: true,
+    }).start(() => {
+      setModalVisible(false);
+      setSelectedLeave(null);
+    });
   };
 
   if (profileLoading) {
@@ -164,15 +191,18 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
       <Modal
         visible={modalVisible}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={closeModal}
       >
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalBackdrop} onPress={closeModal} />
-          <View style={styles.modalSheet}>
+          {/* Sheet: slides up via Animated */}
+          <Animated.View
+            style={[styles.modalSheet, { transform: [{ translateY: slideAnim }] }]}
+          >
             {/* Handle bar */}
             <View style={styles.handleBar} />
-
+ 
             {selectedLeave && (
               <ScrollView showsVerticalScrollIndicator={false}>
                 {/* Header */}
@@ -211,10 +241,10 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                     </Text>
                   </View>
                 </View>
-
+ 
                 {/* Divider */}
                 <View style={styles.divider} />
-
+ 
                 {/* Leave Details */}
                 <View style={styles.fieldRow}>
                   <Text style={styles.fieldLabel}>Start Date</Text>
@@ -244,13 +274,13 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                     </Text>
                   </View>
                 ) : null}
-
+ 
                 {/* Approval Section */}
                 {selectedLeave.approval_details && (
                   <>
                     <View style={styles.divider} />
                     <Text style={styles.sectionLabel}>Approval Status</Text>
-
+ 
                     {/* Progress bar */}
                     <View style={styles.progressRow}>
                       <View style={styles.progressTrack}>
@@ -268,7 +298,7 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                         {selectedLeave.approval_details.approval_progress}
                       </Text>
                     </View>
-
+ 
                     {/* Fully approved */}
                     {selectedLeave.approval_details.is_fully_approved ? (
                       <View style={styles.fullyApprovedBanner}>
@@ -309,7 +339,7 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                     )}
                   </>
                 )}
-
+ 
                 {/* Attachment */}
                 {selectedLeave.attachment_url && (
                   <>
@@ -325,14 +355,14 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                     </TouchableOpacity>
                   </>
                 )}
-
+ 
                 {/* Close Button */}
                 <TouchableOpacity style={styles.closeButton} onPress={closeModal}>
                   <Text style={styles.closeButtonText}>Close</Text>
                 </TouchableOpacity>
               </ScrollView>
             )}
-          </View>
+          </Animated.View>
         </View>
       </Modal>
     </>
@@ -340,7 +370,6 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
 };
 
 const styles = StyleSheet.create({
-  // ── Loading ────────────────────────────────────────────────────────────────
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -353,7 +382,6 @@ const styles = StyleSheet.create({
     color: '#666',
   },
 
-  // ── Keep unused summary styles in case used elsewhere ─────────────────────
   summaryCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
@@ -365,14 +393,43 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
-  summaryTitle: { fontSize: 16, fontWeight: '600', color: '#333', marginBottom: 15 },
-  summaryStats: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
-  summaryItem: { alignItems: 'center', flex: 1 },
-  summaryValue: { fontSize: 28, fontWeight: 'bold', color: '#007AFF' },
-  summaryLabel: { fontSize: 12, color: '#666', marginTop: 5 },
-  summaryDivider: { width: 1, height: 40, backgroundColor: '#e0e0e0' },
 
-  // ── Apply button ───────────────────────────────────────────────────────────
+  summaryTitle: { 
+    fontSize: 16, 
+    fontWeight: '600', 
+    color: '#333', 
+    marginBottom: 15 
+  },
+
+  summaryStats: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-around', 
+    alignItems: 'center' 
+  },
+
+  summaryItem: { 
+    alignItems: 'center', 
+    flex: 1 
+  },
+
+  summaryValue: { 
+    fontSize: 28, 
+    fontWeight: 'bold', 
+    color: '#007AFF' 
+  },
+
+  summaryLabel: {
+     fontSize: 12, 
+    color: '#666', 
+    marginTop: 5 
+  },
+
+  summaryDivider: { 
+    width: 1, 
+    height: 40, 
+    backgroundColor: '#e0e0e0' 
+  },
+
   applyButton: {
     flexDirection: 'row',
     backgroundColor: '#007AFF',
@@ -672,6 +729,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: '#333',
+    marginBottom: 8,
   },
 });
 
