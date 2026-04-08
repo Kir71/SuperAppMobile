@@ -716,7 +716,8 @@ const handleRefer = () => {
   const isTerminalStatus =
     item.status_code === 'FULLY_APPROVED' ||
     item.status_code === 'APPROVED' ||
-    item.status_code === 'REJECTED';
+    item.status_code === 'REJECTED' || 
+    item.status_code === 'WITHDRAWN';
 
   const userAlreadyActed = isHR
     ? isTerminalStatus             
