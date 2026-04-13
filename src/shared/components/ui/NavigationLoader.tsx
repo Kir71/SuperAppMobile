@@ -139,7 +139,7 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
               ]}
             >
               <Image
-                source={require('../../../../assets/jb-small-logo-resize.png')}
+                source={require('../../../../assets/jurunilaibersekutulogo.png')}
                 style={styles.logoImage}
                 resizeMode="contain"
               />

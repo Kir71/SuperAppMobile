@@ -68,11 +68,13 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
         }
 
         const result = await refreshTokenWithDevice();
+        //console.log('refreshTokenWithDevice result:', JSON.stringify(result));
 
         if (!result || !result.success) {
           // Disable biometric — device no longer trusted
           await disableBiometricLogin();
           const reason = result?.reason;
+          //console.log('Failure reason:', reason);
 
           if (reason === 'unauthorized' || reason === 'locked') {
             // Generic message — never reveal whether it was username or device mismatch

@@ -93,7 +93,8 @@ const STORAGE_KEYS = {
 // Zustand Store
 // ============================================
 export const useAuthStore = create<AuthState>()((set, get) => {
-  let expiryCheckInterval: NodeJS.Timeout | null = null;
+  //let expiryCheckInterval: NodeJS.Timeout | null = null;
+  let expiryCheckInterval: ReturnType<typeof setInterval> | null = null;
 
   return {
     // Initial state

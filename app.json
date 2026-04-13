@@ -4,7 +4,7 @@
     "slug": "frontend_superapp",
     "version": "1.0.8",
     "orientation": "portrait",
-    "icon": "./assets/jbsb_eid_logo.png",
+    "icon": "./assets/jurunilaibersekutulogo.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "platforms": [
@@ -12,7 +12,7 @@
       "android"
     ],
     "splash": {
-      "image": "./assets/adaptive-icon-new.png",
+      "image": "./assets/jurunilaibersekutulogo.png",
       "resizeMode": "contain",
       "backgroundColor": "#1E3A8A"
     },
@@ -35,7 +35,7 @@
     "android": {
       "versionCode": 8,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon-new.png",
+        "foregroundImage": "./assets/jurunilaibersekutulogo.png",
         "backgroundColor": "#1E3A8A"
       },
       "edgeToEdgeEnabled": true,
@@ -65,9 +65,9 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#1E3A8A",
-          "image": "./assets/adaptive-icon-new.png",
+          "image": "./assets/jurunilaibersekutulogo.png",
           "dark": {
-            "image": "./assets/adaptive-icon-new.png",
+            "image": "./assets/jurunilaibersekutulogo.png",
             "backgroundColor": "#1E3A8A"
           },
           "imageWidth": 200

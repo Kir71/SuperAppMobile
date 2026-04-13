@@ -2,6 +2,9 @@ import { EXPO_PUBLIC_API_BASE_URL } from '@env';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resetToLogin } from '../navigation/NavigationService';
 //import { useAuthStore } from '../../apps/hris/store/authstores';
+import { startNetworkLogging } from 'react-native-network-logger';
+
+startNetworkLogging({ maxRequests: 500 });
 
 export const API_BASE_URL = EXPO_PUBLIC_API_BASE_URL;
 

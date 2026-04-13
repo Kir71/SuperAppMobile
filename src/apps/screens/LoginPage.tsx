@@ -1,6 +1,7 @@
 import React, { useState , useEffect, useRef} from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard} from 'react-native';
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard, PanResponder, Modal} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
+// import { PanResponder } from 'react-native';
 //import BranchLocatorScreen from '../screens/branchLocator';
 //import { Colors } from '@shared/components/layout/colors';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +9,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../shared/navigation/StackNavigator';
 import { checkBiometricSupport, isBiometricLoginEnabled, getBiometricType } from '../../shared/utils/biometricAuth';
+import prompt from 'react-native-prompt-android';
+import DebugPanel from '../../shared/components/ui/DebugPanel';
 
 const { height, width } = Dimensions.get('window');
 const isTablet = width >= 768;
@@ -22,6 +25,105 @@ export default function LoginScreen() {
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricType, setBiometricType] = useState('');
   const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  const [tapCount, setTapCount] = useState(0);
+  const [lastTapTime, setLastTapTime] = useState(0);
+  const [debugVisible, setDebugVisible] = useState(false);
+  const [gestureModalVisible, setGestureModalVisible] = useState(false);
+  const gesturePoints = useRef<{ x: number; y: number }[]>([]);
+  const SECRET_PIN = '2805';
+
+  const handleSecretTap = () => {
+    const currentTime = Date.now();
+    const newCount = currentTime - lastTapTime > 2000 ? 1 : tapCount + 1;
+    setLastTapTime(currentTime);
+    setTapCount(newCount);
+
+    if (newCount >= 7) {
+      setTapCount(0);
+      setGestureModalVisible(true); // open fullscreen gesture canvas
+    }
+  };
+
+
+  const detectSShape = (points: { x: number; y: number }[]): boolean => {
+    if (points.length < 15) return false;
+
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+
+    const width = maxX - minX;
+    const height = maxY - minY;
+
+    // Must have meaningful size
+    if (width < 30 || height < 60) return false;
+
+    const third = Math.floor(points.length / 3);
+    const top = points.slice(0, third);
+    const mid = points.slice(third, third * 2);
+    const bot = points.slice(third * 2);
+
+    const topAvgX = top.reduce((s, p) => s + p.x, 0) / top.length;
+    const midAvgX = mid.reduce((s, p) => s + p.x, 0) / mid.length;
+    const botAvgX = bot.reduce((s, p) => s + p.x, 0) / bot.length;
+
+    // S shape: top curves right, middle goes left, bottom curves right
+    // OR: top curves left, middle goes right, bottom curves left
+    const sCurveForward = topAvgX > midAvgX && botAvgX > midAvgX;
+    const sCurveBackward = topAvgX < midAvgX && botAvgX < midAvgX;
+
+    return sCurveForward || sCurveBackward;
+  };
+
+  const gesturePanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e) => {
+        gesturePoints.current = [{
+          x: e.nativeEvent.locationX,
+          y: e.nativeEvent.locationY,
+        }];
+      },
+      onPanResponderMove: (e) => {
+        gesturePoints.current.push({
+          x: e.nativeEvent.locationX,
+          y: e.nativeEvent.locationY,
+        });
+      },
+      onPanResponderRelease: () => {
+        const isS = detectSShape(gesturePoints.current);
+        gesturePoints.current = [];
+
+        if (isS) {
+          setGestureModalVisible(false);
+          showPinDialog();
+        } else {
+          Alert.alert('Try Again', 'Draw the letter S clearly');
+        }
+      },
+    })
+  ).current;
+
+  const showPinDialog = () => {
+    prompt(
+      '🔐 Developer Access',
+      'Enter code',
+      (pin: string) => {
+        if (pin === SECRET_PIN) {
+          setDebugVisible(true);
+        } else {
+          Alert.alert('Access Denied', 'Wrong code');
+        }
+      },
+      { type: 'secure-text', cancelable: true }
+    );
+  };//easter egg
 
   useEffect(() => {
     checkBiometricAvailability();
@@ -125,6 +227,7 @@ export default function LoginScreen() {
       style={styles.backgroundImage}
       resizeMode="cover"
     >
+      
       <View style={styles.mainContainer}>
         
         <View style={styles.topSection}>
@@ -132,13 +235,26 @@ export default function LoginScreen() {
             <Ionicons name="menu" size={28} color="white" />
           </TouchableOpacity>
 
-          <View style={styles.logoContainer}>
+          {/* <View style={styles.logoContainer}>
             <Image
               source={require('../../shared/assets/image/jb-small-logo.png')}
               style={styles.logo}
               resizeMode="contain"
             />
-          </View>
+          </View> */}
+
+          <TouchableOpacity
+            style={styles.logoContainer}
+            onPress={handleSecretTap}
+            activeOpacity={1}
+          >
+            <Image
+              source={require('../../shared/assets/image/jurunilaibersekutulogo-remove.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+
         </View>
 
         <View 
@@ -235,6 +351,36 @@ export default function LoginScreen() {
           />
         )}
       </View>
+      <Modal
+        visible={gestureModalVisible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setGestureModalVisible(false)}
+      >
+        <View style={styles.gestureOverlay}>
+          <Text style={styles.gestureTitle}>Draw the letter</Text>
+          <Text style={styles.gestureLetter}>S</Text>
+          <Text style={styles.gestureSubtitle}>Draw it below with your finger</Text>
+
+          {/* Canvas area */}
+          <View
+            style={styles.gestureCanvas}
+            {...gesturePanResponder.panHandlers}
+          />
+
+          <TouchableOpacity
+            style={styles.gestureCancelBtn}
+            onPress={() => setGestureModalVisible(false)}
+          >
+            <Text style={styles.gestureCancelText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </Modal>
+
+      {/* Debug Panel */}
+      <DebugPanel visible={debugVisible} onClose={() => setDebugVisible(false)} />
+
+
     </ImageBackground>
   );
 }
@@ -254,6 +400,50 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
+
+  gestureOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.92)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 12,
+  },
+  gestureTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  gestureLetter: {
+    color: '#1E3A8A',
+    fontSize: 80,
+    fontWeight: 'bold',
+  },
+  gestureSubtitle: {
+    color: '#aaa',
+    fontSize: 14,
+    marginBottom: 20,
+  },
+  gestureCanvas: {
+    width: 250,
+    height: 300,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.2)',
+    borderStyle: 'dashed',
+  },
+  gestureCancelBtn: {
+    marginTop: 24,
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 20,
+  },
+  gestureCancelText: {
+    color: '#fff',
+    fontSize: 14,
+  },
+
   menuIcon: {
     position: 'absolute',
     top: 50,
