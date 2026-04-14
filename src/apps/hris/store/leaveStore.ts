@@ -114,6 +114,7 @@ interface LeaveState {
   fetchLeaveById: (leaveId: number) => Promise<Leave | null>;
   fetchApprovalHistory: (leaveId: number) => Promise<ApprovalDetails | null>;
   reviewLeaveApplication: (leaveId: number, payload: LeaveReviewPayload) => Promise<any>;
+  withdrawLeave: (leaveId: number) => Promise<any>;
   clearError: () => void;
 }
 
@@ -243,6 +244,7 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         status: item.status_code?.toLowerCase().includes('pending') ? 'pending' 
                : item.status_code?.toLowerCase().includes('approved') ? 'approved'
                : item.status_code?.toLowerCase().includes('rejected') ? 'rejected'
+               : item.status_code === 'WITHDRAWN' ? 'withdrawn' 
                : 'pending',
         status_name: item.status_name,
         status_code: item.status_code,
@@ -260,6 +262,51 @@ export const useLeaveStore = create<LeaveState>((set, get) => ({
         error: error.message || 'Failed to fetch leave history', 
         loading: false 
       });
+    }
+  },
+
+  withdrawLeave: async (leaveId: number) => {
+    set({ submitting: true, error: null });
+    try {
+      const token = useAuthStore.getState().token;
+
+      if (!token) {
+        throw new Error('No authentication token found');
+      }
+
+      const response = await fetch(
+        `${API_BASE_URL}/hr/leave-applications/${leaveId}/withdraw`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const contentType = response.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error(`Server returned ${contentType || 'unknown content'} instead of JSON. Status: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw {
+          message: data.message || 'Failed to withdraw leave',
+          statusCode: response.status,
+        } as ApiError;
+      }
+
+      set({ submitting: false });
+      return data;
+    } catch (error: any) {
+      set({
+        submitting: false,
+        error: error.message || 'Failed to withdraw leave application',
+      });
+      throw error;
     }
   },
 

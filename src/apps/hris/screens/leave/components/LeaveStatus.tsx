@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {View,Text,StyleSheet,TouchableOpacity,ActivityIndicator,Alert,Linking,Modal,ScrollView,Animated,Dimensions,} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useLeaveStore } from '../../../store/leaveStore'
 
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
@@ -25,6 +26,7 @@ interface LeaveStatusProps {
   leaveHistoryLoading: boolean;
   profileLoading: boolean;
   onApplyLeave: () => void;
+  onWithdrawSuccess?: () => void;
 }
 
 const LeaveStatus: React.FC<LeaveStatusProps> = ({
@@ -34,11 +36,13 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
   leaveHistoryLoading,
   profileLoading,
   onApplyLeave,
+  onWithdrawSuccess,
 }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedLeave, setSelectedLeave] = useState<any>(null);
 
   const slideAnim = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+  const { withdrawLeave, submitting, fetchLeaves } = useLeaveStore();
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -73,6 +77,43 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
       Alert.alert('Error', 'Failed to open attachment. Please try again.', [{ text: 'OK' }]);
     }
   };
+
+  const canWithdraw = (leave: any): boolean => {
+    if (leave.status !== 'pending') return false;
+    const history = leave.approval_details?.approval_history || [];
+    return history.length === 0;
+  };
+
+  const handleWithdraw = async () => {
+  if (!selectedLeave) return;
+
+  Alert.alert(
+    'Withdraw Leave',
+    'Are you sure you want to withdraw this leave request?',
+    [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Withdraw',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await withdrawLeave(selectedLeave.id);
+            closeModal();
+
+            const employeeId = selectedLeave.employee_id || leaves[0]?.employee_id;
+            if (employeeId) {
+              await fetchLeaves(employeeId);
+            }
+            Alert.alert('Success', 'Leave request withdrawn successfully.');
+            onWithdrawSuccess?.();
+          } catch (error: any) {
+            Alert.alert('Error', error.message || 'Failed to withdraw leave request.');
+          }
+        },
+      },
+    ]
+  );
+};
 
   // const openLeaveDetail = (leave: any) => {
   //   setSelectedLeave(leave);
@@ -355,6 +396,23 @@ const LeaveStatus: React.FC<LeaveStatusProps> = ({
                     </TouchableOpacity>
                   </>
                 )}
+
+                {/* Withdraw Button - only show if no approver has acted yet */}
+                  {selectedLeave && canWithdraw(selectedLeave) && (
+                    <TouchableOpacity
+                      style={styles.withdrawButton}
+                      onPress={handleWithdraw}
+                      activeOpacity={0.7}
+                      disabled={submitting}
+                    >
+                      {submitting ? (
+                        <ActivityIndicator size="small" color="#fff" />
+                      ) : (
+                        <Text style={styles.withdrawButtonText}>Withdraw Request</Text>
+                      )}
+                    </TouchableOpacity>
+                  )}
+
  
                 {/* Close Button */}
                 <TouchableOpacity style={styles.closeButton} onPress={closeModal}>
@@ -717,18 +775,30 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
 
-  // ── Close button ───────────────────────────────────────────────────────────
-  closeButton: {
+  withdrawButton: {
     marginTop: 12,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#FF3B30',
     padding: 14,
     borderRadius: 10,
     alignItems: 'center',
   },
+  withdrawButtonText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  closeButton: {
+    marginTop: 12,
+    backgroundColor: '#007AFF',
+    padding: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
   closeButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#333',
+    color: '#f5f5f5',
     marginBottom: 8,
   },
 });

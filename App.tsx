@@ -1,4 +1,5 @@
 import React, { useEffect,useState, useRef } from 'react';
+import { InAppUpdate } from './src/shared/hooks/inAppUpdate';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppState, AppStateStatus, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -41,6 +42,7 @@ Notifications.setNotificationHandler({
 // }
 
 export default function App() {
+  InAppUpdate();
   const { loadToken, startTokenExpiryCheck, stopTokenExpiryCheck, checkTokenExpiry } = useAuthStore();
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);

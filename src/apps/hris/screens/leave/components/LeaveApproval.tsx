@@ -90,14 +90,14 @@ const LeaveApproval: React.FC = () => {
       // Supervisor (role_id = 1, 3, 5)
       if (isSV) {
         // Hide PENDING_HR (not supervisor's turn anymore)
-        if (notification.status_code === 'PENDING_HR' || notification.status_code === 'WITHDRAWN' ) {
+        if (notification.status_code === 'PENDING_HR' || notification.status_code === 'WITHDRAWN') {
           return false;
         }
         if (isTerminalStatus) {
           return false;
         }
         // Show actionable notifications AND terminal statuses
-        return true; 
+        return true;
       }
       // Everyone else - hide
       return false;
@@ -132,9 +132,24 @@ const LeaveApproval: React.FC = () => {
         const isApproved = leave.status_code === 'FULLY_APPROVED' ||
           leave.status_code === 'APPROVED';
 
+        const isPendingHR = leave.status_code === 'PENDING_HR';
+
+        const title = isApproved
+          ? 'Leave Request Approved'
+          : isPendingHR
+            ? 'Leave Request Pending HR'
+            : 'Leave Request Rejected';
+
+        const status = isApproved
+          ? 'approved' as const
+          : isPendingHR
+            ? 'pending' as const
+            : 'rejected' as const;
+
         return {
           id: leave.id,
-          title: isApproved ? 'Leave Request Approved' : 'Leave Request Rejected',
+          // title: isApproved ? 'Leave Request Approved' : 'Leave Request Rejected',
+          title,
           message: `Employee: ${leave.employee_name || 'Unknown'}\nType: ${leave.leave_type_name}\nDates: ${leave.startDate} to ${leave.endDate}\nDuration: ${leave.days} days\nReason: ${leave.reason || 'N/A'}`,
           notification_type: 'leave_approval',
           related_entity_type: 'leave_applications',
@@ -145,7 +160,8 @@ const LeaveApproval: React.FC = () => {
           read_at: leave.approval_details?.approval_history?.[0]?.action_at || null,
           status_code: leave.status_code,
           metadata: {},
-          status: isApproved ? 'approved' as const : 'rejected' as const,
+          // status: isApproved ? 'approved' as const : 'rejected' as const,
+          status,
           actionedAt: leave.approval_details?.approval_history?.[0]?.action_at || leave.created_at || new Date().toISOString(),
         } as ExtendedNotification;
       })
@@ -223,8 +239,8 @@ const LeaveApproval: React.FC = () => {
     }
   };
 
-  const handleApprove = async () => {
-    if (!selectedNotification || !user?.userId || !selectedNotification.related_entity_id) {
+  const handleApprove = async (notification: any) => {
+    if (!notification || !user?.userId || !notification.related_entity_id) {
       Alert.alert('Error', 'Missing required information');
       return;
     }
@@ -247,7 +263,7 @@ const LeaveApproval: React.FC = () => {
                 {
                   text: 'Submit',
                   onPress: async (comments?: string) => {
-                    await submitApproval(comments?.trim() || '');
+                    await submitApproval(comments?.trim() || '', notification);
                   }
                 }
               ],
@@ -264,14 +280,14 @@ const LeaveApproval: React.FC = () => {
     );
 
     // Helper function to submit approval
-    const submitApproval = async (comments: string) => {
+    const submitApproval = async (comments: string, notification: any) => {
       setShowNavigationLoader(true);
       setActionLoading(true);
 
       try {
         let leave = selectedLeave;
         if (!leave) {
-          leave = await fetchLeaveById(selectedNotification.related_entity_id!);
+          leave = await fetchLeaveById(notification.related_entity_id!);
         }
 
         if (!leave) {
@@ -282,7 +298,7 @@ const LeaveApproval: React.FC = () => {
           throw new Error('Leave type ID not found');
         }
 
-        await reviewLeaveApplication(selectedNotification.related_entity_id, {
+        await reviewLeaveApplication(notification.related_entity_id, {
           action: 'APPROVED',
           comments: comments,
           leave_type_id: leave.leave_type_id,
@@ -291,9 +307,9 @@ const LeaveApproval: React.FC = () => {
         });
 
 
-        const result = await markAsRead(selectedNotification.id, Number(user.userId));
-       
-        if(result.status === "success"){
+        const result = await markAsRead(notification.id, Number(user.userId));
+
+        if (result.status === "success") {
           setModalVisible(false);
         };
 
@@ -321,8 +337,8 @@ const LeaveApproval: React.FC = () => {
     };
   };
 
-  const handleReject = async () => {
-    if (!selectedNotification || !user?.userId || !selectedNotification.related_entity_id) {
+  const handleReject = async (notification: any) => {
+    if (!notification || !user?.userId || !notification.related_entity_id) {
       Alert.alert('Error', 'Missing required information');
       return;
     }
@@ -346,7 +362,7 @@ const LeaveApproval: React.FC = () => {
                 {
                   text: 'Submit',
                   onPress: async (comments?: string) => {
-                    await submitRejection(comments?.trim() || '');
+                    await submitRejection(comments?.trim() || '', notification);
                   }
                 }
               ],
@@ -363,14 +379,14 @@ const LeaveApproval: React.FC = () => {
     );
 
     // Helper function to submit rejection
-    const submitRejection = async (comments: string) => {
+    const submitRejection = async (comments: string,notification: any) => {
       setShowNavigationLoader(true);
       setActionLoading(true);
 
       try {
         let leave = selectedLeave;
         if (!leave) {
-          leave = await fetchLeaveById(selectedNotification.related_entity_id!);
+          leave = await fetchLeaveById(notification.related_entity_id!);
         }
 
         if (!leave) {
@@ -381,7 +397,7 @@ const LeaveApproval: React.FC = () => {
           throw new Error('Leave type ID not found');
         }
 
-        await reviewLeaveApplication(selectedNotification.related_entity_id, {
+        await reviewLeaveApplication(notification.related_entity_id, {
           action: 'REJECTED',
           comments: comments,
           leave_type_id: leave.leave_type_id,
@@ -389,9 +405,9 @@ const LeaveApproval: React.FC = () => {
           hr_edit_remarks: ''
         });
 
-        const result = await markAsRead(selectedNotification.id, Number(user.userId));
+        const result = await markAsRead(notification.id, Number(user.userId));
 
-        if(result.status === "success"){
+        if (result.status === "success") {
           setModalVisible(false);
         };
 
@@ -451,10 +467,10 @@ const LeaveApproval: React.FC = () => {
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
 
     if (diffInHours < 24) {
-      return date.toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
+      return date.toLocaleTimeString('en-US', {
+        hour: '2-digit',
         minute: '2-digit',
-        hour12: false  
+        hour12: false
       });
     } else if (diffInHours < 48) {
       return 'Yesterday';
@@ -492,9 +508,9 @@ const LeaveApproval: React.FC = () => {
 
   const getNotificationTypeIcon = (title: string): string => {
     if (isActionableNotification(title)) {
-      return 'alert-circle'; 
+      return 'alert-circle';
     } else {
-      return 'information-circle'; 
+      return 'information-circle';
     }
   };
 
@@ -534,6 +550,30 @@ const LeaveApproval: React.FC = () => {
       subtitle: ''
     };
   };
+
+  const handleOnpressApprove = async (notification: any) => {
+    const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) ||
+      subordinateLeaves.find(leave => leave.id === notification.related_entity_id) || null;
+    // Set state first
+    setSelectedNotification(notification);
+    setSelectedLeave(leaveData);
+    // Use setTimeout to ensure state is set before calling handler
+
+    handleApprove(notification);
+
+  }
+
+  const handleOnpressReject = (notification: any) => {
+    const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) ||
+      subordinateLeaves.find(leave => leave.id === notification.related_entity_id) ||
+      null;
+
+    // Set state first
+    setSelectedNotification(notification);
+    setSelectedLeave(leaveData);
+    
+    handleReject(notification);
+  }
 
   if (loading && notifications.length === 0) {
     return (
@@ -654,19 +694,12 @@ const LeaveApproval: React.FC = () => {
                         {isPending && (
                           <View style={styles.quickActionButtons}>
                             <TouchableOpacity
+                              key={`approve-${notification.id}`}
                               style={[styles.quickButton, styles.quickApproveButton]}
                               onPress={(e) => {
                                 e.stopPropagation();
-                                const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) ||
-                                  subordinateLeaves.find(leave => leave.id === notification.related_entity_id) ||
-                                  null;
-                                // Set state first
-                                setSelectedNotification(notification);
-                                setSelectedLeave(leaveData);
-                                // Use setTimeout to ensure state is set before calling handler
-                                setTimeout(() => {
-                                  handleApprove();
-                                }, 0);
+                                handleOnpressApprove(notification);
+
                               }}
                               disabled={actionLoading}
                             >
@@ -681,21 +714,12 @@ const LeaveApproval: React.FC = () => {
                             </TouchableOpacity>
 
                             <TouchableOpacity
+                              key={`reject-${notification.id}`}
                               style={[styles.quickButton, styles.quickRejectButton]}
                               onPress={(e) => {
                                 e.stopPropagation();
-                                const leaveData = leaves.find(leave => leave.id === notification.related_entity_id) ||
-                                  subordinateLeaves.find(leave => leave.id === notification.related_entity_id) ||
-                                  null;
+                                handleOnpressReject(notification);
 
-                                // Set state first
-                                setSelectedNotification(notification);
-                                setSelectedLeave(leaveData);
-
-                                // Use setTimeout to ensure state is set before calling handler
-                                setTimeout(() => {
-                                  handleReject();
-                                }, 0);
                               }}
                               disabled={actionLoading}
                             >
@@ -733,6 +757,7 @@ const LeaveApproval: React.FC = () => {
                 const { title, subtitle } = getTransformedTitle(notification.title);
                 const isRead = notification.is_read;
                 const isApproved = notification.status === 'approved' || notification.title.toLowerCase().includes('approve');
+                const isPending = notification.status === 'pending';
 
                 return (
                   <TouchableOpacity
@@ -743,7 +768,7 @@ const LeaveApproval: React.FC = () => {
                     <View style={styles.cardWrapper}>
                       <View style={[
                         styles.priorityBar,
-                        isApproved ? styles.approvedBar : styles.rejectedBar
+                        isApproved ? styles.approvedBar : isPending ? styles.pendingBar : styles.rejectedBar
                       ]} />
 
                       <View style={styles.card}>
@@ -752,7 +777,7 @@ const LeaveApproval: React.FC = () => {
                             <Ionicons
                               name={getNotificationTypeIcon(notification.title) as any}
                               size={20}
-                              color={isApproved ? '#22c55e' : '#ef4444'}
+                              color={isApproved ? '#22c55e' : isPending ? '#F59E0B' : '#ef4444'}
                               style={styles.iconSpacing}
                             />
                             <View style={styles.titleTextContainer}>
@@ -1345,6 +1370,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#ef4444', // Red for rejected
     borderTopLeftRadius: 12,
     borderBottomLeftRadius: 12,
+  },
+  pendingBar: {
+    backgroundColor: '#F59E0B', // amber/yellow
   },
   approvedBadge: {
     backgroundColor: '#dcfce7', // Light green background

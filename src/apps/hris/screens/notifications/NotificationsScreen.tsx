@@ -150,6 +150,10 @@ const handleMarkAllAsRead = async () => {
     return title.includes('Rejected') 
   };
 
+  const isWithdrawnNotification = (title: string): boolean => {
+    return title.includes('Withdrawn') 
+  };
+
   const isViewOnlyNotificationSV = (title: string): boolean => {
     return title.includes('Supervisor Approved') 
  
@@ -164,6 +168,8 @@ const handleMarkAllAsRead = async () => {
       return '#007AFF'; // Blue for other notifications
     } else if (isRejectNotification(title)){
       return '#EF4444'; // red for reject
+    } else if (isWithdrawnNotification(title)){
+      return '#ababab'; // red for reject
     } else{
       return '#a6c3e3ff'; 
     }
@@ -232,7 +238,7 @@ const handleMarkAllAsRead = async () => {
         // For Supervisor (role_id = 1,3,5)
         if (isSV) {
             // Hide only PENDING_HR (not supervisor's responsibility anymore)
-            if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED' || notification.status_code === 'WITHDRAWN') {
+            if (notification.status_code === 'PENDING_HR' || notification.status_code === 'REJECTED' || notification.status_code === 'FULLY_APPROVED' ) {
                 return false;
             }
             // Show everything else (including terminal statuses for history)
