@@ -1,724 +1,219 @@
-import React, { useEffect,useState, useRef } from 'react'; 
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView , Alert,Image,Modal,Animated,RefreshControl,Platform} from "react-native";
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { CompositeNavigationProp } from '@react-navigation/native';
-import { Ionicons } from "@expo/vector-icons";
-import { RootStackParamList } from '../../../../shared/navigation/StackNavigator';
-import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
-import { useAuthStore } from '../../store/authstores';
-import { useProfileStore } from '../../store/profileStores';
-import { usePermissionStore } from '../../store/permissionStore';
-import AnnouncementsCarousel from '../../../../shared/components/ui/AnnouncementsCarousel';
-import UpcomingEvents from '../../../../shared/components/ui/UpcomingEvents';
-import RequestLeaveForm from '../../../../apps/hris/screens/leave/components/RequestLeaveForm';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Animated, Easing, Dimensions, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import HomeSkeleton from '../../../../shared/components/ui/HomeSkeleton';
-import {useResponsive} from '../../../../shared/hooks/useResponsite';
-import Constants from 'expo-constants';
-import {registerForPushNotificationsAsync,requestLocationPermission,shouldShowPermissionPrompt,markPermissionsAsGranted,} from '../../../../shared/utils/permissions';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Bell, Settings, Sparkles, LogOut, UserPlus } from 'lucide-react-native';
+import { Colors } from '../../../../shared/constants/Colors';
 
-const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
+const { width } = Dimensions.get('window');
 
+export default function HomeScreen() {
+  // ── ANIMATION REFS ──
+  const star1Opacity = useRef(new Animated.Value(0.2)).current;
+  const star2Opacity = useRef(new Animated.Value(0.1)).current;
+  const star3Opacity = useRef(new Animated.Value(0.3)).current;
 
-type HomeNavigationProp = CompositeNavigationProp<
-  BottomTabNavigationProp<MainTabParamList, 'Home'>,
-  NativeStackNavigationProp<RootStackParamList>
->;
+  const floatAnim = useRef(new Animated.Value(0)).current;
+  const shootAnim = useRef(new Animated.Value(0)).current;
 
-export default function HomePage() {
-  const { isTablet } = useResponsive();
-  const navigation = useNavigation<HomeNavigationProp>();
-  const { logout, user } = useAuthStore();
-  const { employee, fetchProfile } = useProfileStore();
-  const { checkAndResetPermissionRequest, setPermissions, hasGrantedPermissions } = usePermissionStore(); 
+  useEffect(() => {
+    const createTwinkle = (anim: Animated.Value, duration: number) => {
+      return Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: 1, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+          Animated.timing(anim, { toValue: 0.2, duration, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        ])
+      );
+    };
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  //const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [showSkeleton, setShowSkeleton] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+    const createFloat = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, { toValue: -10, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
 
-  const [showScrollToTop, setShowScrollToTop] = useState(false);
-  const scrollViewRef = useRef<ScrollView>(null);
-  const scrollToTopAnim = useRef(new Animated.Value(0)).current;
-  const roleId = employee?.systemAccess?.role_id;
+    const triggerShootingStar = () => {
+      shootAnim.setValue(0);
+      Animated.timing(shootAnim, {
+        toValue: 1,
+        duration: 1200,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start(() => {
+        setTimeout(triggerShootingStar, Math.random() * 6000 + 4000);
+      });
+    };
 
-  // Check if user can approve leaves 
-  const canApproveLeaves = roleId === 1 || roleId === 4 || roleId === 2 || roleId === 5;
+    Animated.parallel([
+      createTwinkle(star1Opacity, 2000),
+      createTwinkle(star2Opacity, 3500),
+      createTwinkle(star3Opacity, 2700),
+      createFloat,
+    ]).start();
 
-   useEffect(() => {
-    requestPermissionsIfNeeded();
-    loadData();
+    triggerShootingStar();
   }, []);
 
-  const requestPermissionsIfNeeded = async () => {
-    try {
-    const hasGranted = await AsyncStorage.getItem('hasGrantedPermissions');
-    const isFirstLogin = await AsyncStorage.getItem('isFirstLogin');
-    // console.log('HomeScreen - isFirstLogin:', isFirstLogin);
-      const shouldShow = await shouldShowPermissionPrompt();
-      if (!shouldShow ) {
-        return; 
-      }
-      // Skip actual permission requests for iOS simulator
-      const isIOSSimulator = Platform.OS === 'ios' && !Constants.isDevice;
+  // Move interpolations inside the render block but before the return
+  const shootX = shootAnim.interpolate({ 
+    inputRange: [0, 1], 
+    outputRange: [width, -width * 0.5] 
+  });
   
-      if (isIOSSimulator) {
-        //console.log('iOS Simulator - using mock permissions');
-        await setPermissions('ios-simulator-mock-token', null);
-        await markPermissionsAsGranted();
-        return;
-      }
-      await new Promise(resolve => setTimeout(resolve, 500));
-      // Request notifications first
-      const token = await registerForPushNotificationsAsync();
-      const location = await requestLocationPermission();
-
-      if (token) {
-        await setPermissions(token, location);
-        await markPermissionsAsGranted();
-        
-        // Alert.alert(
-        //   'Complete',
-        //   'You will now receive notifications and location-based features.',
-        //   [{ text: 'OK' }]
-        // );
-      } else {
-        // If user denied permissions, still save something so we don't keep asking
-        await setPermissions('permission-denied', null);
-        await markPermissionsAsGranted();
-      }
-    } catch (error) {
-      //console.error('Error requesting permissions:', error);
-      // Fallback: save something so we don't keep asking
-      await setPermissions('fallback-token', null);
-      await markPermissionsAsGranted();
-    }
-  };
-
-  const loadData = async () => {
-    const startTime = Date.now();
-    
-    await fetchProfile();
-    const elapsed = Date.now() - startTime;
-    const minDisplayTime = 1000; 
-    if (elapsed < minDisplayTime) {
-      await new Promise(resolve => setTimeout(resolve, minDisplayTime - elapsed));
-    }
-    setShowSkeleton(false);
-  };
+  const shootY = shootAnim.interpolate({ 
+    inputRange: [0, 1], 
+    outputRange: [0, width * 0.8] 
+  });
   
-  useEffect(() => {
-    if (!showSkeleton && employee) {
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 500,
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [showSkeleton, employee]);
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setShowSkeleton(true);
-    try {
-      await fetchProfile();
-    } catch (error) {
-      //console.error('Error refreshing data:', error);
-    } finally {
-      setShowSkeleton(false);
-      setRefreshing(false);
-    }
-  };
-
-  const handleScroll = (event: any) => {
-    const offsetY = event.nativeEvent.contentOffset.y;
-    const shouldShow = offsetY > 200; 
-
-    if (shouldShow && !showScrollToTop) {
-      setShowScrollToTop(true);
-      Animated.spring(scrollToTopAnim, {
-        toValue: 1,
-        useNativeDriver: true,
-        tension: 50,
-        friction: 7,
-      }).start();
-    } else if (!shouldShow && showScrollToTop) {
-      Animated.timing(scrollToTopAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }).start(() => setShowScrollToTop(false));
-    }
-  };
-
-  // Scroll to top function
-  const scrollToTop = () => {
-    scrollViewRef.current?.scrollTo({ y: 0, animated: true });
-  };
-
-
-  const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Logout',
-          onPress: async () => {
-            // Clear auth state
-            await logout();
-            // Navigate back to Login and clear stack
-            navigation.getParent()?.reset({
-              index: 0,
-              routes: [{ name: 'Login' }],
-            });
-          },
-          style: 'destructive',
-        },
-      ],
-    );
-  };
-
-  const [showMoreModal, setShowMoreModal] = useState(false);
-  const slideAnim = useRef(new Animated.Value(0)).current; // 0 = hidden, 1 = visible
-
-  // const getInitials = (firstName?: string, lastName?: string) => {
-  // const firstInitial = firstName ? firstName.charAt(0).toUpperCase() : '';
-  // const lastInitial = lastName ? lastName.charAt(0).toUpperCase() : '';
-  //   return firstInitial + lastInitial;
-  // };
-  const getInitials = (employeeNo?: string) => {
-    return employeeNo ? employeeNo.toUpperCase() : '';
-  };
-
-  const openMoreModal = () => {
-    setShowMoreModal(true);
-    Animated.timing(slideAnim, {
-      toValue: 1,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const closeMoreModal = () => {
-    Animated.timing(slideAnim, {
-      toValue: 0,
-      duration: 300,
-      useNativeDriver: true,
-    }).start(() => setShowMoreModal(false));
-  };
-
-  const handleRequestLeave = () => {
-   navigation.navigate('RequestLeaveForm');
-  };
-
-  const handleLeaveStatus = () => {
-    navigation.navigate('Leave', { initialTab: 'Status' });
-  };
-
-  const handleLeaveBalance = () => {
-    navigation.navigate('Leave', { initialTab: 'Entitlement' });
-  };
-
-  const handleStaffStatus = () => {
-    navigation.navigate('StaffStatus');
-  };
-
-  const handleDirectory = () => {
-    navigation.navigate('DirectoryScreen');
-  };
-
-  const handleCalendar = () => {
-    navigation.navigate('CalendarScreen');
-  };
-  const handleApprovalLeave = () => {
-    navigation.navigate('LeaveApproval');
-  };
-
-  if (showSkeleton || !employee) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>SUPERAPP</Text>
-          <TouchableOpacity onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
-          </TouchableOpacity>
-        </View>
-         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
-          <HomeSkeleton />
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
+  const shootOpacity = shootAnim.interpolate({ 
+    inputRange: [0, 0.1, 0.8, 1], 
+    outputRange: [0, 1, 1, 0] 
+  });
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>SUPERAPP</Text>
-        <TouchableOpacity onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={30} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Content Area */}
-      <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
-      <ScrollView 
-        ref={scrollViewRef}
-        style={styles.content}
-        contentContainerStyle={styles.scrollContentContainer}
-        onScroll={handleScroll}  
-        scrollEventThrottle={16}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={['#1E3A8A']} // Android
-              tintColor="#1E3A8A" // iOS
-            />
-          }
-        >
-        <View style={styles.welcomeRow}>
-            <Text style={styles.welcomeText}>Welcome back {employee?.basicInfo.first_name}!</Text>
-            
-            <TouchableOpacity
-              style={styles.profileIcon}
-              onPress={() => navigation.navigate('ProfileMain')}
-            >
-              {employee?.personalInfo?.img_url ? (
-                <Image 
-                  source={{ uri: employee.personalInfo.img_url }} 
-                  style={styles.avatar}
-                />
-              ) : (
-                <View style={[styles.avatar, { backgroundColor: '#007AFF', justifyContent: 'center', alignItems: 'center' }]}>
-                  <Text style={{ color: '#fff', fontWeight: 'bold', fontSize: 18 }}>
-                    {getInitials(employee?.basicInfo.employee_no)}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-        </View>
-        <Text style={styles.subtitle}>Here what can you do today!</Text>
-
-        {/* 3 Cards in One Row */}
-        <View style={styles.cardRow}>
-          <TouchableOpacity style={styles.card} onPress={handleRequestLeave}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/request_leave.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Request</Text>
-            <Text style={styles.cardTitle}>Leave</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.card} onPress={handleLeaveBalance}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/leave_balance.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Leave</Text>
-            <Text style={styles.cardTitle}>Balance</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.card} onPress={handleLeaveStatus}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/leave_status_new.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Leave</Text>
-            <Text style={styles.cardTitle}>Status</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.cardRow}>
-          <TouchableOpacity style={styles.card} onPress={handleStaffStatus}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/staff_status.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Staff</Text>
-            <Text style={styles.cardTitle}>Status</Text>
-          </TouchableOpacity>
-
-          {/* <TouchableOpacity style={styles.card} onPress={handleDirectory}>
-            <View style={styles.iconCircle}>
-              <Image
-                  source={require('../../../../shared/assets/image/directory.png')} 
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-            </View>
-            <Text style={styles.cardTitle}>Staff</Text>
-            <Text style={styles.cardTitle}>Directory</Text>
-          </TouchableOpacity> */}
-          {canApproveLeaves ? (
-            <TouchableOpacity style={styles.card} onPress={handleApprovalLeave}>
-              <View style={styles.iconCircle}>
-                <Image
-                  source={require('../../../../shared/assets/image/leave_approval.png')}
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-              </View>
-              <Text style={styles.cardTitle}>Leave</Text>
-              <Text style={styles.cardTitle}>Approval</Text>
-            </TouchableOpacity>
-          ) : (
-            <TouchableOpacity style={styles.card} onPress={handleDirectory}>
-              <View style={styles.iconCircle}>
-                <Image
-                  source={require('../../../../shared/assets/image/directory.png')}
-                  style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                />
-              </View>
-              <Text style={styles.cardTitle}>Staff</Text>
-              <Text style={styles.cardTitle}>Directory</Text>
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity style={styles.card} onPress={openMoreModal}>
-            <View style={styles.iconCircle}>
-              <Ionicons
-                  name="ellipsis-horizontal-circle"  
-                  size={35}                  
-                  color="#1E3A8A"            
-                />
-            </View>
-            <Text style={styles.cardTitle}>View</Text>
-            <Text style={styles.cardTitle}>More</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Additional Content Area */}
-        <View>
-          <AnnouncementsCarousel/>
-        </View>
-        <View>
-          <UpcomingEvents />
-        </View>
-      </ScrollView>
-      {/* Scroll to Top Button */}
-        {showScrollToTop && (
-          <Animated.View
+    <View style={styles.root}>
+      <LinearGradient colors={Colors.gradientPrimary} style={styles.bgBlue}>
+        <View style={styles.decoContainer} pointerEvents="none">
+          
+          {/* Constant deco stars */}
+          <View style={[styles.staticStar, { top: 180, left: 40, opacity: 0.1 }]} />
+          
+          {/* ✅ ANIMATED DECORATIONS */}
+          <Animated.View style={[styles.staticStar, { top: 60, left: 80, opacity: star1Opacity }]} />
+          <Animated.View style={[styles.staticStar, { top: 120, left: 280, opacity: star2Opacity, width: 3, height: 3 }]} />
+          <Animated.View style={[styles.staticStar, { top: 40, left: 200, opacity: star3Opacity, width: 5, height: 5 }]} />
+          
+          {/* ✅ SHOOTING STAR - Intercepted transform and rotation */}
+          <Animated.View 
             style={[
-              styles.scrollToTopButton,
-              {
-                opacity: scrollToTopAnim,
+              styles.shootingStar, 
+              { 
+                opacity: shootOpacity,
                 transform: [
-                  {
-                    scale: scrollToTopAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0.3, 1],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            <TouchableOpacity
-              style={styles.scrollToTopTouchable}
-              onPress={scrollToTop}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="arrow-up" size={24} color="#FFFFFF" />
-            </TouchableOpacity>
-          </Animated.View>
-        )}
-      </Animated.View>
+                  { translateX: shootX }, 
+                  { translateY: shootY }, 
+                  { rotate: '-25deg' }
+                ], 
+              }
+            ]} 
+          />
 
-    <Modal transparent visible={showMoreModal} animationType="none">
-      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={closeMoreModal} />
-        <Animated.View
-          style={[
-            styles.bottomSheet,
-            {
-              transform: [
-                {
-                  translateY: slideAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [300, 0], 
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-        <Text style={styles.sheetTitle}>More Options</Text>
+          <View style={styles.moonPositioner}>
+             <View style={styles.moonWrapper}>
+                <View style={styles.moonMainShape} />
+                <View style={styles.moonCutter} />
+             </View>
+          </View>
+        </View>
+      </LinearGradient>
 
-          <View style={styles.cardRow}>
-            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleCalendar(); 
-              }} >
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/calendar.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>View</Text>
-              <Text style={styles.cardTitle}>Calendar</Text>
-            </TouchableOpacity>
-
-            {/* Show Staff Directory in More only if user can approve (since it's moved out of main grid) */}
-            {canApproveLeaves ? (
-              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); handleDirectory(); }}>
-                <View style={styles.iconCircle}>
-                  <Image
-                    source={require('../../../../shared/assets/image/directory.png')}
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-                </View>
-                <Text style={styles.cardTitle}>Staff</Text>
-                <Text style={styles.cardTitle}>Directory</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); }}>
-                <View style={styles.iconCircle}>
-                  <Image
-                    source={require('../../../../shared/assets/image/directory.png')}
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-                </View>
-                <Text style={styles.cardTitle}>Coming</Text>
-                <Text style={styles.cardTitle}>Soon</Text>
-              </TouchableOpacity>
-            )}
-
-            {/* Card 6 - Coming Soon */}
-            <TouchableOpacity style={styles.card} onPress={() => { closeMoreModal(); }}>
-              <View style={styles.iconCircle}>
-                <Image
-                    source={require('../../../../shared/assets/image/directory.png')} 
-                    style={{ width: 55, height: 55, resizeMode: 'contain' }}
-                  />
-              </View>
-              <Text style={styles.cardTitle}>Coming</Text>
-              <Text style={styles.cardTitle}>Soon</Text>
-            </TouchableOpacity>
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+          
+          <View style={styles.header}>
+            <Image source={require('../../../../shared/assets/image/logo.png')} style={styles.logoImage} />
+            <View style={styles.headerActions}>
+              <TouchableOpacity style={styles.iconBtn}><Bell size={20} color="#000" /></TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn}><Settings size={20} color="#000" /></TouchableOpacity>
+              <TouchableOpacity style={styles.iconBtn}><LogOut size={20} color="#000" /></TouchableOpacity>
+            </View>
           </View>
 
-        </Animated.View>
-      </Modal>
-    </SafeAreaView>
+          {/* GREETING - Animation Commented Out */}
+          <Animated.View 
+            style={[
+              styles.greetContainer, 
+              { transform: [{ translateY: floatAnim }] } 
+            ]}
+          >
+            <View style={styles.greetLeft}>
+              <View style={styles.greetBadge}>
+                <Sparkles size={12} color="#FFF" />
+                <Text style={styles.greetBadgeText}>Good Afternoon</Text>
+              </View>
+              <Text style={styles.greetName}>MUHAMMAD{"\n"}SYAKIR</Text>
+            </View>
+            <View style={styles.avatarRing}>
+              <View style={styles.avatarCircle}><Text style={styles.avatarText}>MSH</Text></View>
+            </View>
+          </Animated.View>
+
+          <View style={styles.whiteCardLayer}>
+            <Text style={styles.sectionTitle}>Top Favourites</Text>
+            <View style={styles.favEmptyState}>
+              <TouchableOpacity style={styles.addFavCircle}>
+                 <UserPlus size={28} color="#2b78c5" />
+                 <View style={styles.plusBadge}><Text style={styles.plusText}>+</Text></View>
+              </TouchableOpacity>
+              <Text style={styles.emptyText}>You don't have any Favourites yet.</Text>
+            </View>
+
+            <Text style={styles.sectionTitle}>Announcements</Text>
+            {/* ANNOUNCEMENTS SECTION COMMENTED OUT FOR STABILITY */}
+            <View style={{ height: 200, justifyContent: 'center', alignItems: 'center' }}>
+               <Text style={{ color: '#94a3b8' }}>Announcements space preserved</Text>
+            </View>
+            
+            {/* <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.annScroll}>
+               <View style={styles.announcementCard}>
+                  <Image source={require('../../../../shared/assets/image/announcement_placeholder.png')} style={styles.annImg} />
+                  <View style={styles.annBadge}><Text style={styles.annBadgeText}>ANNOUNCEMENTS</Text></View>
+                  <Text style={styles.annContent} numberOfLines={4}>
+                    We would like to inform all employees that a new company policy...
+                  </Text>
+               </View>
+            </ScrollView> 
+            */}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    //flex: 1,
-    backgroundColor: "#F0F4F8", 
-    minHeight: '100%',
-  },
+  root: { flex: 1, backgroundColor: '#FFF' },
+  bgBlue: { position: 'absolute', top: 0, left: 0, right: 0, height: 360 },
+  decoContainer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' }, // Crucial for shooting star bounds
+  staticStar: { position: 'absolute', width: 4, height: 4, backgroundColor: '#FFF', borderRadius: 10 },
   
-  header: {
-    backgroundColor: "#1E3A8A",
-    paddingTop: 15,
-    paddingBottom: 15,
-    paddingHorizontal: 10,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  // ✅ New style for Shooting Star streak
+  shootingStar: { 
+    position: 'absolute', 
+    width: 60, 
+    height: 1.5, 
+    backgroundColor: '#FFF', 
+    borderRadius: 100, // Create the streak look
+    top: 50, // Starting Y-offset
+    shadowColor: '#FFF',
+    shadowOpacity: 1,
+    shadowRadius: 5,
+    elevation: 3, // Tiny android glow
   },
 
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: "bold",
-    paddingLeft: 15,
-    color: "#FFFFFF",
-  },
-
-  overlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.3)",
-  },
-
-  bottomSheet: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: "#fff",
-    padding: 20,
-    paddingBottom: 40,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    shadowColor: "#000",
-    shadowOpacity: 0.15,
-    shadowOffset: { width: 0, height: -3 },
-    shadowRadius: 6,
-    elevation: 5,
-  },
-
-  sheetTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#1E3A8A",
-    marginBottom: 15,
-  },
-
-  sheetContent: {
-    gap: 12,
-  },
-
-  sheetCard: {
-    padding: 15,
-    backgroundColor: "#F1F5F9",
-    borderRadius: 10,
-  },
-
-  sheetCardText: {
-    fontSize: 16,
-    color: "#1E3A8A",
-    fontWeight: "600",
-  },
-
-
-  welcomeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between', 
-    marginBottom: 2,
-  },
-
-  profileIcon: {
-    flex: 3,  
-    alignItems: 'flex-end',
-  },
-
-  content: {
-    flex: 1,
-    padding: 20,
-  },
-  scrollContentContainer: {
-    paddingBottom: TAB_BAR_HEIGHT + 20, // Added padding for tab bar
-  },
-
-  welcomeText: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#1E3A8A",
-    marginBottom: 2,
-    flex: 7,
-  },
-
-  subtitle: {
-    fontSize: 16,
-    color: "#64748B",
-    marginBottom: 10,
-  },
-
-  // Card Row - 3 cards horizontally
-  cardRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 12,
-    marginBottom: 25,
-  },
-
-  // Individual card
-  card: {
-    flex: 1, // Each card takes equal space
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-
-  iconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: "#F0F4F8",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#64748B",
-    marginBottom: 5,
-  },
-
-  cardCount: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#1E3A8A",
-  },
-
-  additionalContent: {
-    marginTop: 10,
-  },
-
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#1E3A8A",
-    marginBottom: 15,
-  },
-
-  actionButton: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-
-  actionButtonText: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1E3A8A",
-    marginLeft: 12,
-  },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-  },
-  scrollToTopButton: {
-    position: 'absolute',
-    bottom: 80, // 20px above the tab bar
-    right: 20,
-    zIndex: 999,
-  },
-  scrollToTopTouchable: {
-    width: 46,
-    height: 46,
-    borderRadius: 28,
-    backgroundColor: '#1E3A8A',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 8,
-  },
- 
+  moonPositioner: { position: 'absolute', top: 60, right: 50, width: 50, height: 50 },
+  moonWrapper: { width: '100%', height: '100%', overflow: 'hidden' },
+  moonMainShape: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFDE7' },
+  moonCutter: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1D3461', position: 'absolute', left: 10, top: -5 },
+  safe: { flex: 1 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, alignItems: 'center', paddingTop: Platform.OS === 'ios' ? 0 : 10 },
+  logoImage: { width: 150, height: 45, resizeMode: 'contain' },
+  headerActions: { flexDirection: 'row', gap: 10 },
+  iconBtn: { width: 42, height: 42, backgroundColor: '#FFF', borderRadius: 12, alignItems: 'center', justifyContent: 'center', elevation: 4 },
+  greetContainer: { flexDirection: 'row', paddingHorizontal: 25, marginTop: 40, alignItems: 'center' },
+  greetLeft: { flex: 1 },
+  greetBadge: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, alignSelf: 'flex-start', marginBottom: 15, alignItems: 'center', gap: 6 },
+  greetBadgeText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
+  greetName: { color: '#FFF', fontSize: 38, fontWeight: '900', lineHeight: 42 },
+  avatarRing: { width: 74, height: 74, borderRadius: 37, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
+  avatarCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center' },
+  avatarText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
+  whiteCardLayer: { backgroundColor: '#FFF', borderTopLeftRadius: 40, borderTopRightRadius: 40, padding: 25, marginTop: 30, minHeight: 800 },
+  sectionTitle: { fontSize: 20, fontWeight: '800', color: '#1e293b', marginBottom: 20 },
+  favEmptyState: { alignItems: 'center', paddingVertical: 40 },
+  addFavCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#eff6ff', justifyContent: 'center', alignItems: 'center' },
+  plusBadge: { position: 'absolute', top: 5, right: 5, backgroundColor: '#3b82f6', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF' },
+  plusText: { color: '#FFF', fontWeight: 'bold', fontSize: 12 },
+  emptyText: { color: '#94a3b8', marginTop: 15, fontSize: 14 },
 });
