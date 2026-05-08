@@ -25,11 +25,15 @@
         "LSApplicationQueriesSchemes": [
           "tel",
           "mailto",
+          "sms",
+          "tel",
+          "mailto",
           "sms"
         ],
         "NSLocationWhenInUseUsageDescription": "We need your location to provide personalized services.",
         "NSLocationAlwaysUsageDescription": "We need your location to send you location-based notifications.",
-        "NSFaceIDUsageDescription": "Allow SuperApp to use Face ID for secure and convenient authentication."
+        "NSFaceIDUsageDescription": "Allow SuperApp to use Face ID for secure and convenient authentication.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -47,7 +51,11 @@
         "ACCESS_FINE_LOCATION",
         "POST_NOTIFICATIONS",
         "USE_BIOMETRIC",
-        "USE_FINGERPRINT"
+        "USE_FINGERPRINT",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
