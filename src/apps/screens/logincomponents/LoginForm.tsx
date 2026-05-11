@@ -387,20 +387,22 @@ function LoginForm({ labelColor = '#ffffffff' }: Props) {
           <Input
             label="Username"
             labelColor={labelColor}
-            placeholder="Enter your username"
+            placeholder="username"
             value={username}
             onChangeText={setUsername}
             error={errors.username}
             autoCapitalize="characters"
+            iconName="person-outline"
           />
           <Input
             label="Password"
-            placeholder="Enter your password"
+            placeholder="••••••••"
             value={password}
             onChangeText={setPassword}
             secureTextEntry
             error={errors.password}
             labelColor={labelColor}
+            iconName="lock-closed-outline"
           />
         </>
       )}
@@ -423,7 +425,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   buttonContainer: {
-    marginTop: 12,
+    marginTop: 10,
   },
   biometricButton: {
     backgroundColor: '#EEF4FF',
@@ -520,7 +522,7 @@ const styles = StyleSheet.create({
   },
   backToBiometricText: {
     fontSize: 13,
-    color: '#f8f9fa',
+    color: '#5B667A',
     fontWeight: '500',
   },
   passwordToggleLinkText: {

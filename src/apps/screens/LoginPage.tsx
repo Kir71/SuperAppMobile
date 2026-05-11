@@ -1,5 +1,5 @@
 import React, { useState , useEffect, useRef} from 'react';
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform,ScrollView, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard, PanResponder, Modal} from 'react-native';
+import { View, Text, StyleSheet, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard, PanResponder, Modal, StatusBar, SafeAreaView} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
 // import { PanResponder } from 'react-native';
 //import BranchLocatorScreen from '../screens/branchLocator';
@@ -228,6 +228,7 @@ export default function LoginScreen() {
       resizeMode="cover"
     >
       
+      <StatusBar barStyle="light-content" />
       <View style={styles.mainContainer}>
         
         <View style={styles.topSection}>
@@ -243,17 +244,22 @@ export default function LoginScreen() {
             />
           </View> */}
 
-          <TouchableOpacity
-            style={styles.logoContainer}
-            onPress={handleSecretTap}
-            activeOpacity={1}
-          >
-            <Image
-              source={require('../../shared/assets/image/jurunilaibersekutulogo-remove.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
+          <SafeAreaView style={styles.heroWrapper}>
+            <TouchableOpacity
+              style={styles.logoContainer}
+              onPress={handleSecretTap}
+              activeOpacity={1}
+            >
+              <Image
+                source={require('../../shared/assets/image/logo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+
+            <Text style={styles.heroTitle}>Welcome Back</Text>
+            <Text style={styles.heroSubtitle}>Login to your account to continue</Text>
+          </SafeAreaView>
 
         </View>
 
@@ -268,11 +274,10 @@ export default function LoginScreen() {
         >
           <View style={isTablet ? styles.tabletFormContainer : null}>
             <View style={styles.formContent}>
-              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Let's Get You Started -</Text>
-              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Sign In Here</Text>
+              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Sign In</Text>
               
               <View style={styles.formWrapper}>
-                <LoginForm />
+                <LoginForm labelColor="#444444" />
               </View>
             </View>
           </View>
@@ -392,7 +397,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   topSection: {
-    height: height * 0.45,
+    height: height * 0.55,
     width: '100%',
   },
   backgroundImage: {
@@ -449,26 +454,45 @@ const styles = StyleSheet.create({
     top: 50,
     left: 20,
     zIndex: 10,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
     padding: 8,
     borderRadius: 8,
   },
-  logoContainer: {
+  heroWrapper: {
     flex: 1,
+    width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 50,
+    paddingHorizontal: 28,
+    backgroundColor: 'rgba(28,84,141,0.76)',
+  },
+  logoContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 24,
   },
   logo: {
-    width: isTablet ? 160 : 120,
-    height: isTablet ? 160 : 120,
-    borderRadius: 15,
+    width: isTablet ? 220 : 170,
+    height: isTablet ? 70 : 56,
+  },
+  heroTitle: {
+    fontSize: isTablet ? 38 : 34,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  heroSubtitle: {
+    marginTop: 8,
+    fontSize: isTablet ? 20 : 16,
+    fontWeight: '500',
+    color: 'rgba(255,255,255,0.75)',
+    textAlign: 'center',
   },
   bottomSection: {
     flex: 1,
-    backgroundColor: '#1E3A8A',
-    borderTopRightRadius: 40,
-    borderTopLeftRadius: 40,
+    backgroundColor: '#F7F8FA',
+    borderTopRightRadius: 38,
+    borderTopLeftRadius: 38,
   },
   formContent: {
     padding: 24,
@@ -476,13 +500,15 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   formWrapper: {
-    marginTop: 12,
+    marginTop: 8,
   },
   title: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
-    color: '#FFFFFF',
-    lineHeight: 32,
+    color: '#000000',
+    lineHeight: 34,
+    marginBottom: 10,
+    textAlign: 'center',
   },
   sidebar: {
     position: 'absolute',

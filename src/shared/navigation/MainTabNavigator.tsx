@@ -1,300 +1,391 @@
-import React , { useEffect,useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Modal, Pressable, Image, Animated, Easing, Alert } from 'react-native';
+import { Home, Zap, Grid, Users, User, X } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Colors } from '../constants/Colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
-import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
-import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
-import RequestLeave from '../../apps/hris/screens/leave/components/RequestLeaveForm';
-import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusScreen';
-//import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
-import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { View, Text,StyleSheet,Animated, Platform,TouchableOpacity } from 'react-native';
-import { useNotificationStore } from '../../apps/hris/store/notificationStore';
-import { useAuthStore } from '../../apps/hris/store/authstores';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 
+// Screen Imports
+import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
+//import VinexScreen from '../../apps/vinex/screens/VinexScreen'; // Using project Vinex module
+import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
+import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
+import StaffStatusScreen from '../../apps/hris/screens/staffstatus/StaffStatusScreen';
+import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
+
+const Tab = createBottomTabNavigator();
 export type MainTabParamList = {
   Home: undefined;
-  Notifications: undefined;
-  Leave: { initialTab?: string} | undefined;
+  Directory: undefined;
+  Services: undefined;
+  Leave: { initialTab?: string } | undefined;
+  'My Team': undefined;
   StaffStatus: undefined;
-  ProfileMain: undefined;
+  Profile: undefined;
 };
+const serviceItems = [
+  { label: 'Request Leave', image: require('../assets/image/request_leave.png') },
+  { label: 'Leave Status', image: require('../assets/image/leave_status_new.png') },
+  { label: 'Leave Approval', image: require('../assets/image/leave_approval.png') },
+  { label: 'Leave Overview', image: require('../assets/image/leave_overview.png') },
+  { label: 'Leave History', image: require('../assets/image/leave_history.png') },
+  { label: 'Staff Status', image: require('../assets/image/staff_status.png') },
+  { label: 'Staff Directory', image: require('../assets/image/staff_directory.png') },
+  { label: 'View Calendar', image: require('../assets/image/calendar.png') },
+  { label: 'Vinex Overview', image: require('../assets/image/vinex_overview.png') },
+  { label: 'Valuation', image: require('../assets/image/valuation.png') },
+  { label: 'Fee Calculator', image: require('../assets/image/calculator.png') },
+];
 
-const Tab = createBottomTabNavigator<MainTabParamList>();
+export default function MainTabNavigator() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+  // Keep state inside the component to prevent "useState of null" crash
+  const [isServicesVisible, setServicesVisible] = useState(false);
+  const [isServicesMounted, setServicesMounted] = useState(false);
+  const sheetAnim = useRef(new Animated.Value(420)).current;
 
-// Custom Floating Tab Button
-const FloatingTabButton = ({
-  focused,
-  iconName,
-  onPress,
-}: {
-  focused: boolean;
-  iconName: keyof typeof Ionicons.glyphMap;
-  onPress: () => void;
-}) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const openServices = () => {
+    setServicesMounted(true);
+    setServicesVisible(true);
+    sheetAnim.setValue(420);
+    Animated.timing(sheetAnim, {
+      toValue: 0,
+      duration: 360,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  };
 
-  useEffect(() => {
-    if (focused) {
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1.1,
-          useNativeDriver: true,
-          friction: 3,
-        }),
-        Animated.timing(rotateAnim, {
-          toValue: 1,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          useNativeDriver: true,
-        }),
-        Animated.timing(rotateAnim, {
-          toValue: 0,
-          duration: 300,
-          useNativeDriver: true,
-        }),
-      ]).start();
+  const closeServices = () => {
+    Animated.timing(sheetAnim, {
+      toValue: 420,
+      duration: 260,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      setServicesVisible(false);
+      setServicesMounted(false);
+    });
+  };
+
+  const handleServiceNavigation = (label: string) => {
+    closeServices();
+
+    switch (label) {
+      case 'Request Leave':
+        navigation.navigate('RequestLeaveForm');
+        break;
+      case 'Leave Status':
+        navigation.navigate('MainTabs', {
+          screen: 'Services',
+          params: { initialTab: 'Status' },
+        } as any);
+        break;
+      case 'Leave Approval':
+        navigation.navigate('LeaveApproval');
+        break;
+      case 'Leave Overview':
+        navigation.navigate('MainTabs', {
+          screen: 'Services',
+          params: { initialTab: 'Entitlement' },
+        } as any);
+        break;
+      case 'Leave History':
+        navigation.navigate('MainTabs', {
+          screen: 'Services',
+          params: { initialTab: 'History' },
+        } as any);
+        break;
+      case 'Staff Status':
+        navigation.navigate('MainTabs', { screen: 'My Team' });
+        break;
+      case 'Directory':
+        navigation.navigate('MainTabs', { screen: 'Directory' });
+        break;
+      case 'Calendar':
+        navigation.navigate('CalendarScreen');
+        break;
+      case 'Vinex':
+        navigation.navigate('VinexMainTabs');
+        break;
+      case 'Valuation':
+      case 'Fee Calculator':
+        Alert.alert('Coming Soon', `${label} is not available yet.`);
+        break;
+      default:
+        Alert.alert('Unavailable', `${label} is not wired yet.`);
+        break;
     }
-  }, [focused]);
-
-  const rotation = rotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
+  };
 
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      style={styles.floatingButton}
-      activeOpacity={0.8}
-    >
-      <Animated.View
-        style={[
-          styles.floatingButtonInner,
-          {
-            transform: [{ scale: scaleAnim }, { rotate: rotation }],
-          },
-        ]}
-      >
-        <Ionicons name={iconName} size={28} color="#FFFFFF" />
-      </Animated.View>
-    </TouchableOpacity>
-  );
-};
-
-const MainTabNavigator = () => {
-  const { user } = useAuthStore();
-  const { unreadCount, fetchUnreadCount } = useNotificationStore();
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>(); 
-
-  useEffect(() => {
-    if (user?.userId) {
-      fetchUnreadCount(parseInt(user.userId!, 10));
-
-      const interval = setInterval(() => {
-        fetchUnreadCount(parseInt(user.userId!, 10));
-      }, 30000);
-
-      return () => clearInterval(interval);
-    }
-  }, [user?.userId]);
-
-  return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <>
       <Tab.Navigator
-        screenOptions={({ route }) => ({
-          tabBarIcon: ({ focused, color, size }) => {
-            let iconName: keyof typeof Ionicons.glyphMap;
-
-            if (route.name === 'Home') {
-              iconName = focused ? 'home' : 'home-outline';
-            } else if (route.name === 'Notifications') {
-              iconName = focused ? 'notifications' : 'notifications-outline';
-            } else if (route.name === 'Leave') {
-              // Center button - handled separately
-              return null;
-            } else if (route.name === 'StaffStatus') {
-              iconName = focused ? 'people' : 'people-outline';
-            } else if (route.name === 'ProfileMain') {
-              iconName = focused ? 'person' : 'person-outline';
-            } else {
-              iconName = 'help-outline';
-            }
-
-            // Badge for notifications
-            if (route.name === 'Notifications' && unreadCount > 0) {
-              return (
-                <View>
-                  <Ionicons name={iconName} size={size} color={color} />
-                  <View style={styles.smallBadge}>
-                    <Text style={styles.smallBadgeText}>
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </Text>
-                  </View>
-                </View>
-              );
-            }
-
-            return <Ionicons name={iconName} size={size} color={color} />;
-          },
-          tabBarButton: (props) => {
-            const { children, onPress, accessibilityState } = props;
-            
-            // Custom button for center tab (Leave)
-            if (route.name === 'Leave') {
-              return (
-                <View style={styles.floatingButtonContainer}>
-                  <FloatingTabButton
-                    focused={accessibilityState?.selected || false}
-                    iconName="add"
-                    onPress={() => {
-                      // Navigate to RequestLeaveForm instead of the Leave tab
-                      navigation.navigate('RequestLeaveForm');
-                    }}
-                  />
-                </View>
-              );
-            }
-            
-            // Default button for other tabs
-            return (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={onPress}
-                style={[
-                  { flex: 1, alignItems: 'center', justifyContent: 'center' },
-                  props.style,
-                ]}
-              >
-                {children}
-              </TouchableOpacity>
-            );
-          },
-          tabBarActiveTintColor: '#1E3A8A',
-          tabBarInactiveTintColor: '#94A3B8',
-          tabBarShowLabel: true,
-          tabBarStyle: {
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            right: 0,
-            elevation: 0,
-            backgroundColor: '#FFFFFF',
-            borderTopWidth: 0,
-            height: Platform.OS === 'ios' ? 85 : 65,
-            paddingBottom: Platform.OS === 'ios' ? 20 : 10,
-            paddingTop: 8,
-            shadowColor: '#000',
-            shadowOffset: {
-              width: 0,
-              height: -2,
-            },
-            shadowOpacity: 0.1,
-            shadowRadius: 10,
-          },
-          tabBarLabelStyle: {
-            fontSize: 10,
-            fontWeight: '600',
-            marginTop: 4,
-          },
+        screenOptions={{
           headerShown: false,
-        })}
+          tabBarStyle: {
+            ...styles.tabBar,
+            height: Platform.OS === 'ios' ? 90 : 74 + insets.bottom,
+            paddingBottom: Platform.OS === 'ios' ? 26 : insets.bottom + 6,
+          },
+          tabBarActiveTintColor: Colors.primaryLight,
+          tabBarInactiveTintColor: Colors.textTertiary,
+          tabBarShowLabel: true, // Matching screenshot labels
+        }}
       >
         <Tab.Screen
           name="Home"
           component={HomeScreen}
-          options={{ tabBarLabel: 'Home' }}
+          options={{
+            tabBarIcon: ({ color }) => <Home size={24} color={color} />
+          }}
         />
+
         <Tab.Screen
-          name="Notifications"
-          component={NotificationsScreen}
-          options={{ tabBarLabel: 'Notifications' }}
+          name="Directory"
+          component={DirectoryScreen}
+          options={{
+            tabBarIcon: ({ color }) => <Zap size={24} color={color} />
+          }}
         />
+
         <Tab.Screen
-          name="Leave"
-          component={LeaveScreen}
-          options={{ tabBarLabel: '' }}
+          name="Services"
+          component={LeaveScreen} // Placeholder component
+          options={{
+            tabBarButton: (props) => (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.fabWrapper}
+                onPress={() => {
+                  openServices();
+                }}
+              >
+                <View style={styles.fabOuterRing}>
+                  <LinearGradient colors={Colors.gradientPrimary} style={styles.fab}>
+                    <Grid size={26} color="#FFF" />
+                  </LinearGradient>
+                </View>
+                <Text style={[styles.fabLabel, { color: props.accessibilityState?.selected ? Colors.primaryLight : Colors.textTertiary }]}>
+                  Services
+                </Text>
+              </TouchableOpacity>
+            )
+          }}
         />
+
         <Tab.Screen
-          name="StaffStatus"
+          name="My Team"
           component={StaffStatusScreen}
-          options={{ tabBarLabel: 'Staff Status' }}
+          options={{
+            tabBarIcon: ({ color }) => <Users size={24} color={color} />
+          }}
         />
+
         <Tab.Screen
-          name="ProfileMain"
+          name="Profile"
           component={ProfileMain}
-          options={{ tabBarLabel: 'Profile' }}
+          options={{
+            tabBarIcon: ({ color }) => <User size={24} color={color} />
+          }}
         />
+
       </Tab.Navigator>
-    </SafeAreaView>
+      <Modal
+        animationType="fade"
+        visible={isServicesMounted}
+        transparent
+        onRequestClose={closeServices}
+      >
+        <Pressable style={styles.overlay} onPress={closeServices}>
+          <View />
+        </Pressable>
+
+        <Animated.View style={[styles.sheetContainer, { transform: [{ translateY: sheetAnim }] }]}>
+          <View style={styles.sheetHandle} />
+
+          <View style={styles.servicesGrid}>
+            {serviceItems.map((item) => (
+              <TouchableOpacity
+                key={item.label}
+                style={styles.serviceCard}
+                activeOpacity={0.85}
+                onPress={() => handleServiceNavigation(item.label)}
+              >
+                <Image source={item.image} style={styles.serviceImage} />
+                <Text style={styles.serviceLabel} numberOfLines={2}>{item.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* <View style={styles.toolsRow}>
+          <TouchableOpacity style={styles.toolCard} activeOpacity={0.85}>
+            <ZapIcon size={34} color="#0f172a" strokeWidth={2.2} />
+            <Text style={styles.toolLabel}>Vinex</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.toolCard} activeOpacity={0.85}>
+            <SquarePen size={34} color="#0f172a" strokeWidth={2.2} />
+            <Text style={styles.toolLabel}>Valuation{"\n"}(Coming Soon)</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.toolCard} activeOpacity={0.85}>
+            <Calculator size={34} color="#0f172a" strokeWidth={2.2} />
+            <Text style={styles.toolLabel}>Fee Calculator{"\n"}(Coming Soon)</Text>
+          </TouchableOpacity>
+        </View> */}
+        </Animated.View>
+
+        <Animated.View style={[styles.closeWrap, { transform: [{ translateY: sheetAnim }] }]}>
+          <TouchableOpacity style={styles.closeFabWrapper} onPress={closeServices} activeOpacity={0.9}>
+            <View style={styles.fabOuterRing}>
+              <LinearGradient colors={Colors.gradientPrimary} style={styles.fab}>
+                <X size={26} color="#fff" />
+              </LinearGradient>
+            </View>
+          </TouchableOpacity>
+          <View style={styles.homeIndicator} />
+        </Animated.View>
+      </Modal>
+    </>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F3F4F6',
-  },
-  floatingButtonContainer: {
-    top: -25,
-    justifyContent: 'center',
-    alignItems: 'center',
-    flex: 1,
-  },
-  floatingButton: {
-    width: 65,
-    height: 65,
-    borderRadius: 35,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#1E3A8A',
-    shadowOffset: {
-      width: 0,
-      height: 4,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  floatingButtonInner: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: '#1E3A8A',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  smallBadge: {
+  tabBar: {
     position: 'absolute',
-    right: -6,
-    top: -4,
-    backgroundColor: '#EF4444',
-    borderRadius: 10,
-    minWidth: 18,
-    height: 18,
+    height: Platform.OS === 'ios' ? 90 : 74,
+    backgroundColor: '#FFF',
+    borderTopWidth: 0, // Clean look like screenshot
+    elevation: 20, // Shadow for Android
+    shadowColor: '#000', // Shadow for iOS
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    paddingBottom: Platform.OS === 'ios' ? 26 : 14,
+    paddingTop: Platform.OS === 'ios' ? 2 : 6,
+  },
+  fabWrapper: {
+    top: -20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 70,
+  },
+  fabOuterRing: {
+    padding: 4,
+    backgroundColor: '#FFF',
+    borderRadius: 35,
+    // Soft glow effect around the FAB
+    shadowColor: Colors.primary,
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  fab: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
   },
-  smallBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: 'bold',
+  fabLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.18)',
+  },
+  sheetContainer: {
+    position: 'absolute',
+    bottom: Platform.OS === 'ios' ? 108 : 90,
+    left: 0,
+    right: 0,
+    backgroundColor: '#f8fafc',
+    borderTopLeftRadius: 36,
+    borderTopRightRadius: 36,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 4,
+  },
+  sheetHandle: {
+    width: 84,
+    height: 9,
+    borderRadius: 6,
+    backgroundColor: '#d5dbe5',
+    alignSelf: 'center',
+    marginBottom: 18,
+  },
+  servicesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-start',
+  },
+  serviceCard: {
+    width: '25%',
+    alignItems: 'center',
+    marginBottom: 8,
+    paddingHorizontal: 4,
+  },
+  serviceImage: {
+    width: 50,
+    height: 50,
+    resizeMode: 'contain',
+    marginBottom: 7,
+    borderRadius: 12,
+  },
+  serviceLabel: {
+    color: '#0f172a',
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '400',
+    lineHeight: 15,
+    width: 60,
+  },
+  // toolsRow: {
+  //   marginTop: 8,
+  //   borderTopWidth: 1,
+  //   borderTopColor: '#e2e8f0',
+  //   paddingTop: 24,
+  //   flexDirection: 'row',
+  //   justifyContent: 'space-around',
+  // },
+  // toolCard: {
+  //   width: '31%',
+  //   alignItems: 'center',
+  //   minHeight: 116,
+  // },
+  // toolLabel: {
+  //   color: '#0f172a',
+  //   textAlign: 'center',
+  //   fontSize: 13,
+  //   fontWeight: '500',
+  //   marginTop: 12,
+  //   lineHeight: 18,
+  // },
+  closeWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+  },
+  closeFabWrapper: {
+    top: -28,
+    width: 70,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Platform.OS === 'ios' ? 24 : 8,
+  },
+  homeIndicator: {
+    width: 126,
+    height: 7,
+    borderRadius: 8,
+    backgroundColor: '#4b5563',
+    opacity: 0.65,
   },
 });
-
-export default MainTabNavigator;

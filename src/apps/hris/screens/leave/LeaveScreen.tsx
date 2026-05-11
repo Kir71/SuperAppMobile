@@ -98,8 +98,8 @@ const LeaveScreen = () => {
     },
     { 
       name: "History", 
-      image: require('../../../../shared/assets/image/leave-history.png'),
-      imageActive: require('../../../../shared/assets/image/leave-history.png')
+      image: require('../../../../shared/assets/image/leave_history.png'),
+      imageActive: require('../../../../shared/assets/image/leave_history.png')
     },
   ];
 

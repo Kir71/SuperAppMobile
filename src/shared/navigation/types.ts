@@ -14,10 +14,12 @@ export type RootStackParamList = {
   ProfileEmployment: undefined;
   ProfileCareer: undefined;
   MainTabs: { screen?: string } | undefined;
+  VinexMainTabs: undefined;
   DirectoryScreen: undefined;
   CalendarScreen: undefined;
   ProfileDocuments: undefined;
   Settings: undefined;
+  Notifications: undefined;
   RequestLeaveForm: undefined;
   LeaveApproval: {
     notificationId?: number;

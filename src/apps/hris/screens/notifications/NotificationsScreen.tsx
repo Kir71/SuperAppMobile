@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, Modal, ActivityIndi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { MainTabParamList } from '../../../../shared/navigation/MainTabNavigator';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RootStackParamList } from '../../../../shared/navigation/types';
 import { useNotificationStore, Notification } from '../../store/notificationStore';
 import { useAuthStore } from '../../store/authstores';
 import { useLeaveStore, Leave } from '../../store/leaveStore';
@@ -12,7 +12,7 @@ import { useProfileStore } from '../../store/profileStores';
 import prompt from 'react-native-prompt-android';
 import AppHeader from '../../../../shared/components/ui/AppHeader';
 
-type NotificationsNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Notifications'>;
+type NotificationsNavigationProp = StackNavigationProp<RootStackParamList, 'Notifications'>;
 
 const NotificationsScreen = () => {
   const [refreshing, setRefreshing] = useState(false);

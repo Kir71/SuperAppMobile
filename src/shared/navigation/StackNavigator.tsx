@@ -18,10 +18,12 @@ import DirectoryScreen from '../../apps/hris/screens/directory/DirectoryScreen';
 import ProfileCareer from '../../apps/hris/screens/profile/ProfileCareer';
 import ProfileDocuments from '../../apps/hris/screens/profile/ProfileDocuments';
 import Settings from '../../apps/hris/screens/profile/Settings';
+import NotificationsScreen from '../../apps/hris/screens/notifications/NotificationsScreen';
 import UpcomingEventsListExtend from '../components/ui/UpcomingEventsListExtend';
 import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import LeaveApproval from '../../apps/hris/screens/leave/components/LeaveApproval';
 import CalendarScreen from '../components/ui/Calender';
+import VinexMainTabNavigator from '../../apps/vinex/navigation/VinexMainTabNavigator';
 import { useAuthStore } from '../../apps/hris/store/authstores';
 import { useSessionExpiryAlert } from '../hooks/useSessionExpiryAlert';
 import { NavigationLoadingProvider, useNavigationLoading } from '../components/ui/NavigationLoadingContext';
@@ -148,6 +150,11 @@ const StackNavigatorContent = () => {
                 component={TabNavigator}
                 options={{ gestureEnabled: true }}
               />
+              <Stack.Screen
+                name="VinexMainTabs"
+                component={VinexMainTabNavigator}
+                options={{ gestureEnabled: true }}
+              />
               <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
               <Stack.Screen name="Profile" component={Profile} />
               <Stack.Screen name="ProfileMain" component={ProfileMain} />
@@ -156,6 +163,7 @@ const StackNavigatorContent = () => {
               <Stack.Screen name="ProfileCareer" component={ProfileCareer} />
               <Stack.Screen name="ProfileDocuments" component={ProfileDocuments} />
               <Stack.Screen name="Settings" component={Settings} />
+              <Stack.Screen name="Notifications" component={NotificationsScreen} />
               <Stack.Screen name="DirectoryScreen" component={DirectoryScreen} />
               <Stack.Screen name="ProfileEmployment" component={ProfileEmployment} />
               <Stack.Screen name="UpcomingEventsListExtend" component={UpcomingEventsListExtend} />

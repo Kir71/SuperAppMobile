@@ -14,6 +14,7 @@ interface InputProps {
   error?: string;
   autoCapitalize?: string;
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
+  iconName?: keyof typeof Ionicons.glyphMap;
 }
 
 export default function Input({
@@ -25,8 +26,10 @@ export default function Input({
   error,
   labelColor,
   keyboardType = 'default', 
+  iconName,
 }: InputProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   const togglePasswordVisibility = () => {
     setIsPasswordVisible(!isPasswordVisible);
@@ -38,15 +41,25 @@ export default function Input({
         {label}
       </Text>
 
-      <View style={styles.inputContainer}>
+      <View style={[styles.inputContainer, isFocused && styles.inputContainerFocused, error && styles.inputContainerError]}>
+        {iconName ? (
+          <Ionicons
+            name={iconName}
+            size={24}
+            color={isFocused ? '#2563EB' : '#94A3B8'}
+            style={styles.leftIcon}
+          />
+        ) : null}
         <TextInput
-          style={[styles.input, error && styles.inputError]}
+          style={styles.input}
           placeholder={placeholder}
           value={value}
           onChangeText={onChangeText}
           secureTextEntry={secureTextEntry && !isPasswordVisible}
           placeholderTextColor={Colors.textSecondary}
           keyboardType={keyboardType}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
         />
         {secureTextEntry && (
           <TouchableOpacity
@@ -78,26 +91,33 @@ const styles = StyleSheet.create({
   },
   inputContainer: {
     position: 'relative',
-  },
-
-  input: {
-    backgroundColor: Colors.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EFF2F6',
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    color: Colors.text,
+    borderColor: '#D8DEE8',
+    borderRadius: 18,
+    minHeight: 64,
+    paddingHorizontal: 16,
   },
-  inputError: {
-    borderWidth: 1,
+  inputContainerFocused: {
+    borderColor: '#2563EB',
+    backgroundColor: '#FFFFFF',
+  },
+  inputContainerError: {
     borderColor: Colors.error,
   },
+  leftIcon: {
+    marginRight: 12,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    color: Colors.text,
+    paddingVertical: 12,
+  },
    eyeIcon: {
-    position: 'absolute',
-    right: 16,
-    top: '50%',
-    transform: [{ translateY: -12 }],
+    marginLeft: 10,
   },
   errorText: {
     color: Colors.error,
