@@ -22,6 +22,7 @@ import NotificationsScreen from '../../apps/hris/screens/notifications/Notificat
 import UpcomingEventsListExtend from '../components/ui/UpcomingEventsListExtend';
 import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import LeaveApproval from '../../apps/hris/screens/leave/components/LeaveApproval';
+import LeaveStatusScreen from '../../apps/hris/screens/leave/LeaveStatusScreen';
 import CalendarScreen from '../components/ui/Calender';
 import VinexMainTabNavigator from '../../apps/vinex/navigation/VinexMainTabNavigator';
 import { useAuthStore } from '../../apps/hris/store/authstores';
@@ -168,6 +169,7 @@ const StackNavigatorContent = () => {
               <Stack.Screen name="ProfileEmployment" component={ProfileEmployment} />
               <Stack.Screen name="UpcomingEventsListExtend" component={UpcomingEventsListExtend} />
               <Stack.Screen name="RequestLeaveForm" component={RequestLeaveForm} options={{ headerShown: false }} />
+              <Stack.Screen name="LeaveStatusScreen" component={LeaveStatusScreen} />
               <Stack.Screen name="LeaveApproval" component={LeaveApproval} />
               <Stack.Screen name="CalendarScreen" component={CalendarScreen} />
             </>

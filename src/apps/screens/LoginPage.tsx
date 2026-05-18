@@ -223,7 +223,7 @@ export default function LoginScreen() {
   
   return (
     <ImageBackground
-      source={require('../../shared/assets/image/sso-login-bg.jpg')}
+      source={require('../../shared/assets/image/gradient-smooth-background.png')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
@@ -496,11 +496,12 @@ const styles = StyleSheet.create({
   },
   formContent: {
     padding: 24,
-    paddingTop: 32,
-    paddingBottom: 14,
+    paddingTop: 22,
+    paddingBottom: 10,
   },
   formWrapper: {
-    marginTop: 8,
+    marginTop: 0,
+    marginBottom: 20,
   },
   title: {
     fontSize: 20,

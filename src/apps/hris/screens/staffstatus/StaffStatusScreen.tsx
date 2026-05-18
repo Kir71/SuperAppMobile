@@ -11,7 +11,7 @@ import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
-type StaffStatusNavigationProp = BottomTabNavigationProp<MainTabParamList, 'StaffStatus'>;
+type StaffStatusNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Teams'>;
 
 const StaffStatusScreen = () => {
   const navigation = useNavigation<StaffStatusNavigationProp>();

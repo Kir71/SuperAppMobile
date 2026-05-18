@@ -20,6 +20,7 @@ export type RootStackParamList = {
   ProfileDocuments: undefined;
   Settings: undefined;
   Notifications: undefined;
+  LeaveStatusScreen: undefined;
   RequestLeaveForm: undefined;
   LeaveApproval: {
     notificationId?: number;

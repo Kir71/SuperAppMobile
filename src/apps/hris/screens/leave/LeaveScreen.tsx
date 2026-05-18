@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import LeaveStatus from './components/LeaveStatus';
 import { useLeaveStore } from '../../store/leaveStore';
 import { useAuthStore } from '../../store/authstores';
@@ -13,8 +12,7 @@ import AppHeader from '../../../../shared/components/ui/AppHeader';
 
 const TAB_BAR_HEIGHT = Platform.OS === 'ios' ? 85 : 65;
 
-type LeaveScreenRouteProp = RouteProp<MainTabParamList, 'Leave'>;
-type LeaveNavigationProp = BottomTabNavigationProp<MainTabParamList, 'Leave'>;
+type LeaveScreenRouteProp = RouteProp<MainTabParamList, 'Services'>;
 
 const LEAVE_TYPE_COLORS: Record<string, string> = {
   'ALL': '#007AFF',

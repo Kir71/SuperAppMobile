@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Animated, Easing, Dimensions, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Bell, Settings, Sparkles, LogOut, UserPlus } from 'lucide-react-native';
+import { Bell, Settings, Sparkles, LogOut, UserPlus, } from 'lucide-react-native';
 import { Colors } from '../../../../shared/constants/Colors';
 import { useNavigation } from '@react-navigation/native';
 import { useAuthStore } from '../../store/authstores';
