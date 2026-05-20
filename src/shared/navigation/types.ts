@@ -7,7 +7,6 @@ export type RootStackParamList = {
   Login: undefined;
   BranchLocator: undefined;
   Home: undefined;
-  Profile: undefined;
   ProfileMain: undefined;
   profileOverview: undefined;
   ProfilePersonal: undefined;
@@ -21,6 +20,7 @@ export type RootStackParamList = {
   Settings: undefined;
   Notifications: undefined;
   LeaveStatusScreen: undefined;
+  LeaveScreen: { initialTab?: string } | undefined;
   RequestLeaveForm: undefined;
   LeaveApproval: {
     notificationId?: number;

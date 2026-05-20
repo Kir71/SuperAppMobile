@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   serviceImage: {
-    width: 52,
-    height: 52,
+    width: 15,
+    height: 15,
     resizeMode: 'contain',
     marginBottom: 7,
     borderRadius: 12,

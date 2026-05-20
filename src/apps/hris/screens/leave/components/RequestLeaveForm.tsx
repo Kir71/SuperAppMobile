@@ -922,7 +922,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#007AFF",
     borderRadius: 12,
     padding: 18,
-    marginBottom: 20,
+    marginBottom: 12,
     borderWidth: 1,
     borderColor: "#e0e0e0",
     elevation: 2,

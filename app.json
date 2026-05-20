@@ -135,7 +135,8 @@
         {
           "faceIDPermission": "Allow SuperApp to use Face ID for secure and convenient authentication."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "extra": {
       "router": {},

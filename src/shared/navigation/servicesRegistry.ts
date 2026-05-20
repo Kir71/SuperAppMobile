@@ -14,7 +14,7 @@ export type ServiceLabel =
   | 'Staff Directory'
   | 'View Calendar'
   | 'Vinex Overview'
-  | 'Valuation'
+  | 'Make Valuation'
   | 'Fee Calculator';
 
 export type ServiceItem = {
@@ -25,17 +25,17 @@ export type ServiceItem = {
 const STORAGE_KEY = 'service_click_counts_v1';
 
 export const SERVICE_ITEMS: ServiceItem[] = [
-  { label: 'Request Leave', image: require('../assets/image/request_leave.png') },
-  { label: 'Leave Status', image: require('../assets/image/leave_status_new.png') },
-  { label: 'Leave Approval', image: require('../assets/image/leave_approval.png') },
-  { label: 'Leave Overview', image: require('../assets/image/leave_overview.png') },
-  { label: 'Leave History', image: require('../assets/image/leave_history.png') },
-  { label: 'Staff Status', image: require('../assets/image/staff_status.png') },
-  { label: 'Staff Directory', image: require('../assets/image/staff_directory.png') },
-  { label: 'View Calendar', image: require('../assets/image/calendar.png') },
-  { label: 'Vinex Overview', image: require('../assets/image/vinex_overview.png') },
-  { label: 'Valuation', image: require('../assets/image/valuation.png') },
-  { label: 'Fee Calculator', image: require('../assets/image/calculator.png') },
+  { label: 'Request Leave', image: require('../assets/image/contract.png') },
+  { label: 'Leave Status', image: require('../assets/image/analytics.png') },
+  { label: 'Leave Approval', image: require('../assets/image/analytics-laptop.png') },
+  { label: 'Leave Overview', image: require('../assets/image/checklist.png') },
+  { label: 'Leave History', image: require('../assets/image/travel-bag.png') },
+  { label: 'Staff Status', image: require('../assets/image/puzzle.png') },
+  { label: 'Staff Directory', image: require('../assets/image/diagram.png') },
+  { label: 'View Calendar', image: require('../assets/image/calendar-sview.png') },
+  { label: 'Vinex Overview', image: require('../assets/image/deal.png') },
+  { label: 'Make Valuation', image: require('../assets/image/binoculars.png') },
+  { label: 'Fee Calculator', image: require('../assets/image/calculator-repo.png') },
 ];
 
 type ServiceCounts = Partial<Record<ServiceLabel, number>>;
@@ -91,10 +91,10 @@ export const navigateToService = (
       navigation.navigate('LeaveApproval');
       break;
     case 'Leave Overview':
-      navigation.navigate('MainTabs', { screen: 'Services', params: { initialTab: 'Entitlement' } } as any);
+      navigation.navigate('LeaveScreen');
       break;
     case 'Leave History':
-      navigation.navigate('MainTabs', { screen: 'Services', params: { initialTab: 'History' } } as any);
+      navigation.navigate('LeaveScreen', { initialTab: 'History' });
       break;
     case 'Staff Status':
       navigation.navigate('MainTabs', { screen: 'Teams' });
@@ -108,7 +108,7 @@ export const navigateToService = (
     case 'Vinex Overview':
       navigation.navigate('VinexMainTabs');
       break;
-    case 'Valuation':
+    case 'Make Valuation':
     case 'Fee Calculator':
       Alert.alert('Coming Soon', `${label} is not available yet.`);
       break;

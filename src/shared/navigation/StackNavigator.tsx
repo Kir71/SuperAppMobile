@@ -8,8 +8,7 @@ import { RootStackParamList } from './types';
 import LoginPage from '../../apps/screens/LoginPage';
 import BranchLocatorScreen from '../../apps/screens/branchLocator';
 import TabNavigator from './MainTabNavigator';
-import HomeScreen from '../../apps/hris/screens/home/HomeScreen';
-import Profile from '../../apps/hris/screens/profile/Profile';
+import HomeScreen from './(tabs)/index';
 import ProfileMain from '../../apps/hris/screens/profile/ProfileMain';
 import ProfileOverview from '../../apps/hris/screens/profile/profileOverview';
 import ProfilePersonal from '../../apps/hris/screens/profile/ProfilePersonal';
@@ -23,6 +22,7 @@ import UpcomingEventsListExtend from '../components/ui/UpcomingEventsListExtend'
 import RequestLeaveForm from '../../apps/hris/screens/leave/components/RequestLeaveForm';
 import LeaveApproval from '../../apps/hris/screens/leave/components/LeaveApproval';
 import LeaveStatusScreen from '../../apps/hris/screens/leave/LeaveStatusScreen';
+import LeaveScreen from '../../apps/hris/screens/leave/LeaveScreen';
 import CalendarScreen from '../components/ui/Calender';
 import VinexMainTabNavigator from '../../apps/vinex/navigation/VinexMainTabNavigator';
 import { useAuthStore } from '../../apps/hris/store/authstores';
@@ -157,7 +157,6 @@ const StackNavigatorContent = () => {
                 options={{ gestureEnabled: true }}
               />
               <Stack.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
-              <Stack.Screen name="Profile" component={Profile} />
               <Stack.Screen name="ProfileMain" component={ProfileMain} />
               <Stack.Screen name="profileOverview" component={ProfileOverview} />
               <Stack.Screen name="ProfilePersonal" component={ProfilePersonal} />
@@ -170,6 +169,7 @@ const StackNavigatorContent = () => {
               <Stack.Screen name="UpcomingEventsListExtend" component={UpcomingEventsListExtend} />
               <Stack.Screen name="RequestLeaveForm" component={RequestLeaveForm} options={{ headerShown: false }} />
               <Stack.Screen name="LeaveStatusScreen" component={LeaveStatusScreen} />
+              <Stack.Screen name="LeaveScreen" component={LeaveScreen} />
               <Stack.Screen name="LeaveApproval" component={LeaveApproval} />
               <Stack.Screen name="CalendarScreen" component={CalendarScreen} />
             </>

@@ -139,7 +139,7 @@ const NavigationLoader: React.FC<NavigationLoaderProps> = ({ visible }) => {
               ]}
             >
               <Image
-                source={require('../../../../assets/jurunilaibersekutulogo.png')}
+                source={require('../../../../assets/adaptive-icon-new.png')}
                 style={styles.logoImage}
                 resizeMode="contain"
               />

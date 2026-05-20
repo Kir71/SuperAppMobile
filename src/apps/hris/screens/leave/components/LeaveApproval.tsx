@@ -506,6 +506,46 @@ const LeaveApproval: React.FC = () => {
     return info;
   };
 
+  const findLeaveByNotification = (notification: ExtendedNotification): Leave | null => {
+    if (!notification.related_entity_id) return null;
+    return (
+      leaves.find((leave) => leave.id === notification.related_entity_id) ||
+      subordinateLeaves.find((leave) => leave.id === notification.related_entity_id) ||
+      null
+    );
+  };
+
+  const getEmployeeName = (notification: ExtendedNotification, leaveData: Leave | null): string => {
+    const meta = notification.metadata as any;
+    if (meta?.employee_name) return meta.employee_name;
+    if (meta?.applicant_name) return meta.applicant_name;
+    if (leaveData && (leaveData as any).employee_name) return (leaveData as any).employee_name;
+    const parsed = extractLeaveInfo(notification.message || '');
+    return parsed.employee || 'Employee';
+  };
+
+  const getLeaveTypeLabel = (notification: ExtendedNotification, leaveData: Leave | null): string => {
+    if (leaveData?.leave_type_name) return leaveData.leave_type_name;
+    const parsed = extractLeaveInfo(notification.message || '');
+    return parsed.type || 'Leave request';
+  };
+
+  const getInitials = (name: string): string =>
+    name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || 'U';
+
+  const getStatusUi = (notification: ExtendedNotification) => {
+    const raw = String(notification.status_code || notification.status || '').toUpperCase();
+    if (raw.includes('APPROVED')) return { label: 'Approved', bgColor: '#E6F4D7', textColor: '#3F6212' };
+    if (raw.includes('REJECT')) return { label: 'Rejected', bgColor: '#FEE2E2', textColor: '#B91C1C' };
+    if (raw.includes('WITHDRAWN')) return { label: 'Withdrawn', bgColor: '#E5E7EB', textColor: '#6B7280' };
+    return { label: 'Pending', bgColor: '#FEF3C7', textColor: '#92400E' };
+  };
+
   const getNotificationTypeIcon = (title: string): string => {
     if (isActionableNotification(title)) {
       return 'alert-circle';
@@ -631,9 +671,14 @@ const LeaveApproval: React.FC = () => {
               </View>
             ) : (
               approvalRequests.map((notification) => {
-                const { title, subtitle } = getTransformedTitle(notification.title);
+                const leaveData = findLeaveByNotification(notification);
+                const employeeName = getEmployeeName(notification, leaveData);
+                const leaveTypeLabel = getLeaveTypeLabel(notification, leaveData);
+                const initials = getInitials(employeeName);
+                const statusUi = getStatusUi(notification);
                 const isRead = notification.is_read;
                 const isPending = notification.title.toLowerCase().includes('pending');
+                const durationText = `${leaveData?.days ?? 1} day${(leaveData?.days ?? 1) > 1 ? 's' : ''}`;
 
                 return (
                   <TouchableOpacity
@@ -645,49 +690,38 @@ const LeaveApproval: React.FC = () => {
                     disabled={actionLoading}
                   >
                     <View style={styles.cardWrapper}>
-                      {isPending && <View style={styles.priorityBar} />}
+                      <View style={[styles.priorityBar, isPending ? styles.pendingBar : styles.approvedBar]} />
 
                       <View style={styles.card}>
-                        <View style={styles.cardHeader}>
-                          <View style={styles.titleRow}>
-                            <Ionicons
-                              name={getNotificationTypeIcon(notification.title) as any}
-                              size={20}
-                              color={getNotificationTypeColor(notification.title)}
-                              style={styles.iconSpacing}
-                            />
-                            <View style={styles.titleTextContainer}>
-                              <Text style={styles.cardTitle} numberOfLines={1}>
-                                {title}
-                              </Text>
-                              {subtitle && (
-                                <Text style={styles.cardSubtitle} numberOfLines={1}>
-                                  {subtitle}
-                                </Text>
-                              )}
-                            </View>
+                        <View style={styles.compactHeader}>
+                          <View style={styles.avatarCircle}>
+                            <Text style={styles.avatarText}>{initials}</Text>
                           </View>
-
-                          {!isRead && (
-                            <View style={styles.orangeBadge}>
-                              <Text style={styles.orangeBadgeText}>NEW</Text>
-                            </View>
-                          )}
+                          <View style={styles.compactTitleWrap}>
+                            <Text style={styles.cardTitle} numberOfLines={1}>{employeeName}</Text>
+                            <Text style={styles.cardSubtitle} numberOfLines={1}>{leaveTypeLabel}</Text>
+                          </View>
+                          <View style={[styles.statusPill, { backgroundColor: statusUi.bgColor }]}>
+                            <Text style={[styles.statusPillText, { color: statusUi.textColor }]}>{statusUi.label}</Text>
+                          </View>
                         </View>
 
-                        <Text style={styles.notificationMessage} numberOfLines={2}>
-                          {notification.message}
-                        </Text>
+                        <View style={styles.compactDivider} />
 
-                        <View style={styles.cardFooter}>
-                          <Text style={styles.cardDate}>
-                            {formatDate(notification.created_at)}
-                          </Text>
-
-                          {/* <View style={styles.typeContainer}>
-                            <Ionicons name="pricetag-outline" size={12} color="#999" />
-                            <Text style={styles.typeText}>{notification.notification_type}</Text>
-                          </View> */}
+                        <View style={styles.compactFooterRow}>
+                          <View style={styles.compactMetaItem}>
+                            <Ionicons name="calendar-outline" size={15} color="#4B5563" />
+                            <Text style={styles.compactMetaText}>{formatDate(notification.created_at)}</Text>
+                          </View>
+                          <View style={styles.compactMetaItem}>
+                            <Ionicons name="time-outline" size={15} color="#4B5563" />
+                            <Text style={styles.compactMetaText}>{durationText}</Text>
+                          </View>
+                          {!isRead && (
+                            <View style={styles.newBadgeInline}>
+                              <Text style={styles.newBadgeInlineText}>NEW</Text>
+                            </View>
+                          )}
                         </View>
 
                         {/* Quick Action Buttons for pending notifications */}
@@ -754,10 +788,14 @@ const LeaveApproval: React.FC = () => {
               </View>
             ) : (
               history.map((notification) => {
-                const { title, subtitle } = getTransformedTitle(notification.title);
-                const isRead = notification.is_read;
+                const leaveData = findLeaveByNotification(notification);
+                const employeeName = getEmployeeName(notification, leaveData);
+                const leaveTypeLabel = getLeaveTypeLabel(notification, leaveData);
+                const initials = getInitials(employeeName);
+                const statusUi = getStatusUi(notification);
                 const isApproved = notification.status === 'approved' || notification.title.toLowerCase().includes('approve');
                 const isPending = notification.status === 'pending';
+                const durationText = `${leaveData?.days ?? 1} day${(leaveData?.days ?? 1) > 1 ? 's' : ''}`;
 
                 return (
                   <TouchableOpacity
@@ -772,34 +810,30 @@ const LeaveApproval: React.FC = () => {
                       ]} />
 
                       <View style={styles.card}>
-                        <View style={styles.cardHeader}>
-                          <View style={styles.titleRow}>
-                            <Ionicons
-                              name={getNotificationTypeIcon(notification.title) as any}
-                              size={20}
-                              color={isApproved ? '#22c55e' : isPending ? '#F59E0B' : '#ef4444'}
-                              style={styles.iconSpacing}
-                            />
-                            <View style={styles.titleTextContainer}>
-                              <Text style={styles.cardTitle} numberOfLines={1}>
-                                {title}
-                              </Text>
-                            </View>
+                        <View style={styles.compactHeader}>
+                          <View style={styles.avatarCircle}>
+                            <Text style={styles.avatarText}>{initials}</Text>
+                          </View>
+                          <View style={styles.compactTitleWrap}>
+                            <Text style={styles.cardTitle} numberOfLines={1}>{employeeName}</Text>
+                            <Text style={styles.cardSubtitle} numberOfLines={1}>{leaveTypeLabel}</Text>
+                          </View>
+                          <View style={[styles.statusPill, { backgroundColor: statusUi.bgColor }]}>
+                            <Text style={[styles.statusPillText, { color: statusUi.textColor }]}>{statusUi.label}</Text>
                           </View>
                         </View>
 
-                        <Text style={styles.notificationMessage} numberOfLines={2}>
-                          {notification.message}
-                        </Text>
+                        <View style={styles.compactDivider} />
 
-                        <View style={styles.cardFooter}>
-                          <Text style={styles.cardDate}>
-                            {formatDate(notification.actionedAt || notification.created_at)}
-                          </Text>
-                          {/* <View style={styles.typeContainer}>
-                            <Ionicons name="pricetag-outline" size={12} color="#999" />
-                            <Text style={styles.typeText}>{notification.notification_type}</Text>
-                          </View> */}
+                        <View style={styles.compactFooterRow}>
+                          <View style={styles.compactMetaItem}>
+                            <Ionicons name="calendar-outline" size={15} color="#4B5563" />
+                            <Text style={styles.compactMetaText}>{formatDate(notification.actionedAt || notification.created_at)}</Text>
+                          </View>
+                          <View style={styles.compactMetaItem}>
+                            <Ionicons name="time-outline" size={15} color="#4B5563" />
+                            <Text style={styles.compactMetaText}>{durationText}</Text>
+                          </View>
                         </View>
                       </View>
 
@@ -1168,20 +1202,19 @@ const styles = StyleSheet.create({
   },
   cardWrapper: {
     flexDirection: 'row',
-    marginBottom: 12,
+    marginBottom: 10,
     borderRadius: 12,
     overflow: 'hidden',
     backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D4D4D4',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
+    elevation: 1,
   },
-  // priorityBar: {
-  //   width: 5,
-  //   backgroundColor: '#F97316',
-  // },
+  
   priorityBar: {
     position: 'absolute',
     left: 0,
@@ -1198,9 +1231,9 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   cardSubtitle: {
-    fontSize: 13,
-    color: '#6B7280',
-    marginTop: 2,
+    fontSize: 14,
+    color: '#374151',
+    marginTop: 0,
   },
   iconSpacing: {
     marginRight: 4,
@@ -1209,8 +1242,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 8,
-    marginBottom: 8,
+    marginTop: 2,
+    marginBottom: 0,
   },
   typeContainer: {
     flexDirection: 'row',
@@ -1224,6 +1257,70 @@ const styles = StyleSheet.create({
   chevronIcon: {
     alignSelf: 'center',
     marginRight: 12,
+  },
+  compactHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatarCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#DBE4CD',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: '#3F6212',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  compactTitleWrap: {
+    flex: 1,
+    marginLeft: 10,
+    marginRight: 8,
+  },
+  statusPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  statusPillText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  compactDivider: {
+    marginTop: 10,
+    marginBottom: 10,
+    height: 1,
+    backgroundColor: '#E5E7EB',
+  },
+  compactFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  compactMetaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  compactMetaText: {
+    color: '#374151',
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  newBadgeInline: {
+    marginLeft: 'auto',
+    backgroundColor: '#FED7AA',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  newBadgeInlineText: {
+    color: '#C2410C',
+    fontSize: 10,
+    fontWeight: '700',
   },
   modalTitleTextContainer: {
     flex: 1,
@@ -1250,7 +1347,8 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    padding: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
   },
   notificationMessage: {
     fontSize: 14,
@@ -1290,7 +1388,7 @@ const styles = StyleSheet.create({
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 16,
+    marginBottom: 10,
   },
   iconContainer: {
     width: 40,
@@ -1320,7 +1418,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   cardTitle: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: '600',
     color: '#1F2937',
     flex: 1,

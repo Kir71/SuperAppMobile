@@ -1,9 +1,6 @@
 import React, { useState , useEffect, useRef} from 'react';
 import { View, Text, StyleSheet, Image,TouchableOpacity,ImageBackground,Dimensions, Animated,Linking,Alert, Keyboard, PanResponder, Modal, StatusBar, SafeAreaView} from 'react-native';
 import LoginForm from '../screens/logincomponents/LoginForm';
-// import { PanResponder } from 'react-native';
-//import BranchLocatorScreen from '../screens/branchLocator';
-//import { Colors } from '@shared/components/layout/colors';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -18,6 +15,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function LoginScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const glowAnim = useRef(new Animated.Value(14)).current;
   const [sidebarVisible, setSidebarVisible] = useState(false);
   const [sidebarAnim] = useState(() => new Animated.Value(isTablet ? -width * 0.35 : -width * 0.6));
   const [helpCenterExpanded, setHelpCenterExpanded] = useState(false);
@@ -30,6 +28,8 @@ export default function LoginScreen() {
   const [lastTapTime, setLastTapTime] = useState(0);
   const [debugVisible, setDebugVisible] = useState(false);
   const [gestureModalVisible, setGestureModalVisible] = useState(false);
+  const [typedHeroTitle, setTypedHeroTitle] = useState('');
+  const [showCursor, setShowCursor] = useState(true);
   const gesturePoints = useRef<{ x: number; y: number }[]>([]);
   const SECRET_PIN = '2805';
 
@@ -41,10 +41,9 @@ export default function LoginScreen() {
 
     if (newCount >= 7) {
       setTapCount(0);
-      setGestureModalVisible(true); // open fullscreen gesture canvas
+      setGestureModalVisible(true);
     }
   };
-
 
   const detectSShape = (points: { x: number; y: number }[]): boolean => {
     if (points.length < 15) return false;
@@ -60,7 +59,6 @@ export default function LoginScreen() {
     const width = maxX - minX;
     const height = maxY - minY;
 
-    // Must have meaningful size
     if (width < 30 || height < 60) return false;
 
     const third = Math.floor(points.length / 3);
@@ -72,8 +70,6 @@ export default function LoginScreen() {
     const midAvgX = mid.reduce((s, p) => s + p.x, 0) / mid.length;
     const botAvgX = bot.reduce((s, p) => s + p.x, 0) / bot.length;
 
-    // S shape: top curves right, middle goes left, bottom curves right
-    // OR: top curves left, middle goes right, bottom curves left
     const sCurveForward = topAvgX > midAvgX && botAvgX > midAvgX;
     const sCurveBackward = topAvgX < midAvgX && botAvgX < midAvgX;
 
@@ -123,7 +119,46 @@ export default function LoginScreen() {
       },
       { type: 'secure-text', cancelable: true }
     );
-  };//easter egg
+  };
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 30,
+          duration: 1500,
+          useNativeDriver: false,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 14,
+          duration: 1500,
+          useNativeDriver: false,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  useEffect(() => {
+    const fullText = 'Welcome Back';
+    let index = 0;
+
+    const typingInterval = setInterval(() => {
+      index += 1;
+      setTypedHeroTitle(fullText.slice(0, index));
+      if (index >= fullText.length) {
+        clearInterval(typingInterval);
+      }
+    }, 90);
+
+    const cursorInterval = setInterval(() => {
+      setShowCursor((prev) => !prev);
+    }, 500);
+
+    return () => {
+      clearInterval(typingInterval);
+      clearInterval(cursorInterval);
+    };
+  }, []);
 
   useEffect(() => {
     checkBiometricAvailability();
@@ -146,25 +181,17 @@ export default function LoginScreen() {
     };
   }, []);
 
-    const checkBiometricAvailability = async () => {
+  const checkBiometricAvailability = async () => {
     try {
       const isSupported = await checkBiometricSupport();
-      
-      if (!isSupported) {
-        return;
-      }
-      // Check if user has enabled biometric login before
-      // This reads from SecureStore to see if they set it up
+      if (!isSupported) return;
       const isEnabled = await isBiometricLoginEnabled();
-      
       if (isEnabled) {
-        // Get the friendly name for display (Face ID, Touch ID, Fingerprint)
         const type = await getBiometricType();
         setBiometricType(type);
         setBiometricAvailable(true);
       }
-    } catch (error) {
-    }
+    } catch (error) {}
   };
 
   const toggleSidebar = () => {
@@ -189,7 +216,7 @@ export default function LoginScreen() {
   };
 
   const handleCall = async () => {
-  const phone = '+60123456789';
+    const phone = '+60123456789';
     if (!phone || phone.trim() === '') {
       Alert.alert('Error', 'No phone number available');
       return;
@@ -217,32 +244,23 @@ export default function LoginScreen() {
   };
 
   const goToBranchLocator = () => {
-    navigation.navigate('BranchLocator');  // Navigate to branch locator screen
-    toggleSidebar();  
+    navigation.navigate('BranchLocator');
+    toggleSidebar();
   };
-  
+
   return (
     <ImageBackground
-      source={require('../../shared/assets/image/gradient-smooth-background.png')}
+      source={require('../../shared/assets/image/shimmering-blue.png')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
-      
       <StatusBar barStyle="light-content" />
       <View style={styles.mainContainer}>
-        
+
         <View style={styles.topSection}>
           <TouchableOpacity style={styles.menuIcon} onPress={toggleSidebar}>
             <Ionicons name="menu" size={28} color="white" />
           </TouchableOpacity>
-
-          {/* <View style={styles.logoContainer}>
-            <Image
-              source={require('../../shared/assets/image/jb-small-logo.png')}
-              style={styles.logo}
-              resizeMode="contain"
-            />
-          </View> */}
 
           <SafeAreaView style={styles.heroWrapper}>
             <TouchableOpacity
@@ -257,13 +275,22 @@ export default function LoginScreen() {
               />
             </TouchableOpacity>
 
-            <Text style={styles.heroTitle}>Welcome Back</Text>
-            <Text style={styles.heroSubtitle}>Login to your account to continue</Text>
-          </SafeAreaView>
+            {/* ✅ Changed to Animated.Text with animated textShadowRadius */}
+            <Animated.Text
+              style={[
+                styles.heroTitle,
+                { textShadowRadius: glowAnim },
+              ]}
+            >
+              {typedHeroTitle}
+              {showCursor ? '|' : ' '}
+            </Animated.Text>
 
+            <Text style={styles.heroSubtitle}>Let's get you start</Text>
+          </SafeAreaView>
         </View>
 
-        <View 
+        <View
           style={[
             styles.bottomSection,
             keyboardHeight > 0 && {
@@ -274,8 +301,7 @@ export default function LoginScreen() {
         >
           <View style={isTablet ? styles.tabletFormContainer : null}>
             <View style={styles.formContent}>
-              <Text style={[styles.title,isTablet && { fontSize: 30 }]}>Sign In</Text>
-              
+              <Text style={[styles.title, isTablet && { fontSize: 30 }]}>Sign In</Text>
               <View style={styles.formWrapper}>
                 <LoginForm labelColor="#444444" />
               </View>
@@ -288,18 +314,18 @@ export default function LoginScreen() {
           <Text style={styles.sidebarTitle}>Quick Menu</Text>
 
           <View>
-            <TouchableOpacity 
-              style={styles.menuItemRow} 
+            <TouchableOpacity
+              style={styles.menuItemRow}
               onPress={toggleHelpCenter}
             >
-              <Image 
-                source={require('../../shared/assets/image/quick-help.png')} 
-                style={styles.menuIconImage} 
+              <Image
+                source={require('../../shared/assets/image/quick-help.png')}
+                style={styles.menuIconImage}
               />
               <Text style={styles.menuText}>Help Center</Text>
-              <Ionicons 
-                name={helpCenterExpanded ? 'chevron-up' : 'chevron-down'} 
-                size={20} 
+              <Ionicons
+                name={helpCenterExpanded ? 'chevron-up' : 'chevron-down'}
+                size={20}
                 color="#000"
                 style={styles.arrowIcon}
               />
@@ -307,27 +333,27 @@ export default function LoginScreen() {
 
             {helpCenterExpanded && (
               <View style={styles.dropdownContainer}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.dropdownItem}
                   onPress={handleCall}
                 >
-                  <Ionicons 
-                    name="call-outline" 
-                    size={20} 
-                    color="#1E3A8A" 
+                  <Ionicons
+                    name="call-outline"
+                    size={20}
+                    color="#1E3A8A"
                     style={styles.dropdownIcon}
                   />
                   <Text style={styles.dropdownText}>Call</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.dropdownItem}
                   onPress={handleEmail}
                 >
-                  <Ionicons 
-                    name="mail-outline" 
-                    size={20} 
-                    color="#1E3A8A" 
+                  <Ionicons
+                    name="mail-outline"
+                    size={20}
+                    color="#1E3A8A"
                     style={styles.dropdownIcon}
                   />
                   <Text style={styles.dropdownText}>Email</Text>
@@ -336,26 +362,26 @@ export default function LoginScreen() {
             )}
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.menuItemRow}
-            onPress={goToBranchLocator}  
+            onPress={goToBranchLocator}
           >
-            <Image 
-              source={require('../../shared/assets/image/branch-locator.png')} 
-              style={styles.menuIconImage} 
+            <Image
+              source={require('../../shared/assets/image/branch-locator.png')}
+              style={styles.menuIconImage}
             />
             <Text style={styles.menuText}>Branch Locator</Text>
           </TouchableOpacity>
-
         </Animated.View>
 
         {sidebarVisible && (
-          <TouchableOpacity 
-            style={styles.overlay} 
-            onPress={toggleSidebar} 
+          <TouchableOpacity
+            style={styles.overlay}
+            onPress={toggleSidebar}
           />
         )}
       </View>
+
       <Modal
         visible={gestureModalVisible}
         animationType="fade"
@@ -367,7 +393,6 @@ export default function LoginScreen() {
           <Text style={styles.gestureLetter}>S</Text>
           <Text style={styles.gestureSubtitle}>Draw it below with your finger</Text>
 
-          {/* Canvas area */}
           <View
             style={styles.gestureCanvas}
             {...gesturePanResponder.panHandlers}
@@ -382,10 +407,7 @@ export default function LoginScreen() {
         </View>
       </Modal>
 
-      {/* Debug Panel */}
       <DebugPanel visible={debugVisible} onClose={() => setDebugVisible(false)} />
-
-
     </ImageBackground>
   );
 }
@@ -405,7 +427,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-
   gestureOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.92)',
@@ -448,7 +469,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
   },
-
   menuIcon: {
     position: 'absolute',
     top: 50,
@@ -480,6 +500,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFFFFF',
     textAlign: 'center',
+    textShadowColor: 'rgba(255,255,255,0.85)',
+    textShadowOffset: { width: 0, height: 0 },
+    // ✅ removed textShadowRadius from here — now controlled by glowAnim
   },
   heroSubtitle: {
     marginTop: 8,
@@ -493,6 +516,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F7F8FA',
     borderTopRightRadius: 38,
     borderTopLeftRadius: 38,
+    marginTop: -28,
+    overflow: 'hidden',
   },
   formContent: {
     padding: 24,

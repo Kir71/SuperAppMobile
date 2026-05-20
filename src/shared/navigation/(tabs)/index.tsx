@@ -11,6 +11,7 @@ import { useProfileStore } from '../../../apps/hris/store/profileStores';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../types';
 import { getTopServices, navigateToService, recordServiceClick, type ServiceItem } from '../servicesRegistry';
+import AnnouncementsCarousel from '../../components/ui/AnnouncementsCarousel';
 
 const { width } = Dimensions.get('window');
 
@@ -31,6 +32,8 @@ export default function HomeScreen() {
   const cloudAnim1 = useRef(new Animated.Value(-160)).current;
   const cloudAnim2 = useRef(new Animated.Value(width)).current;
   const birdAnim = useRef(new Animated.Value(-80)).current;
+  const birdBobAnim = useRef(new Animated.Value(0)).current;
+  const birdFlapAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -70,6 +73,8 @@ export default function HomeScreen() {
       cloudAnim1.setValue(-160);
       cloudAnim2.setValue(width);
       birdAnim.setValue(-80);
+      birdBobAnim.setValue(0);
+      birdFlapAnim.setValue(0);
       Animated.loop(
         Animated.timing(cloudAnim1, {
           toValue: width + 80,
@@ -89,10 +94,35 @@ export default function HomeScreen() {
       Animated.loop(
         Animated.timing(birdAnim, {
           toValue: width + 120,
-          duration: 14000,
+          duration: 17000,
           easing: Easing.linear,
           useNativeDriver: true,
         })
+      ).start();
+      Animated.loop(
+        Animated.timing(birdBobAnim, {
+          toValue: 1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        })
+      ).start();
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(birdFlapAnim, {
+            toValue: 1,
+            duration: 220,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(birdFlapAnim, {
+            toValue: 0,
+            duration: 220,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.delay(120),
+        ])
       ).start();
     };
 
@@ -109,7 +139,19 @@ export default function HomeScreen() {
       createTwinkle(star3Opacity, 2700),
     ]).start();
     triggerShootingStar();
-  }, [heroPeriod, birdAnim, cloudAnim1, cloudAnim2, floatAnim, shootAnim, star1Opacity, star2Opacity, star3Opacity]);
+  }, [
+    heroPeriod,
+    birdAnim,
+    birdBobAnim,
+    birdFlapAnim,
+    cloudAnim1,
+    cloudAnim2,
+    floatAnim,
+    shootAnim,
+    star1Opacity,
+    star2Opacity,
+    star3Opacity,
+  ]);
 
   useEffect(() => {
     if (!user?.userId) return;
@@ -153,6 +195,22 @@ export default function HomeScreen() {
     inputRange: [0, 0.1, 0.8, 1], 
     outputRange: [0, 1, 1, 0] 
   });
+  const birdY = birdBobAnim.interpolate({
+    inputRange: [0, 0.33, 0.66, 1],
+    outputRange: [0, -6, 2, 0],
+  });
+  const leftWingRotate = birdFlapAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['-24deg', '-6deg'],
+  });
+  const rightWingRotate = birdFlapAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['24deg', '6deg'],
+  });
+  const birdScale = birdFlapAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0.92],
+  });
 
   const handleLogoutPress = () => {
     Alert.alert(
@@ -186,144 +244,137 @@ export default function HomeScreen() {
     heroPeriod === 'morning' ? ['#f59e0b', '#fbbf24', '#fde68a'] : Colors.gradientPrimary;
 
   return (
-    <View style={styles.root}>
-      <LinearGradient colors={heroGradient} style={styles.bgBlue}>
-        <View style={styles.decoContainer} pointerEvents="none">
-          {heroPeriod === 'morning' ? (
-            <>
-              <View style={styles.sunCore} />
-              <Animated.View style={[styles.cloud, styles.cloudLarge, { transform: [{ translateX: cloudAnim1 }] }]} />
-              <Animated.View style={[styles.cloud, styles.cloudSmall, { transform: [{ translateX: cloudAnim2 }] }]} />
-              <Animated.View style={[styles.birdRow, { transform: [{ translateX: birdAnim }] }]}>
-                <Text style={styles.bird}>V</Text>
-                <Text style={styles.bird}>V</Text>
-                <Text style={styles.bird}>V</Text>
-              </Animated.View>
-            </>
-          ) : (
-            <>
-              <View style={[styles.staticStar, { top: 180, left: 40, opacity: 0.1 }]} />
-              <Animated.View style={[styles.staticStar, { top: 60, left: 80, opacity: star1Opacity }]} />
-              <Animated.View style={[styles.staticStar, { top: 120, left: 280, opacity: star2Opacity, width: 3, height: 3 }]} />
-              <Animated.View style={[styles.staticStar, { top: 40, left: 200, opacity: star3Opacity, width: 5, height: 5 }]} />
-              <Animated.View
-                style={[
-                  styles.shootingStar,
-                  {
-                    opacity: shootOpacity,
-                    transform: [{ translateX: shootX }, { translateY: shootY }, { rotate: '-25deg' }],
-                  },
-                ]}
-              />
-              <View style={styles.moonPositioner}>
-                <View style={styles.moonWrapper}>
-                  <View style={styles.moonMainShape} />
-                  <View style={styles.moonCutter} />
+  <View style={styles.root}>
+    <LinearGradient colors={heroGradient} style={styles.bgBlue}>
+      <View style={styles.decoContainer} pointerEvents="none">
+        {heroPeriod === 'morning' ? (
+          <>
+            <View style={styles.sunGlow} />
+            <View style={styles.sunCore} />
+            <Animated.View style={[styles.cloud, styles.cloudLarge, { transform: [{ translateX: cloudAnim1 }] }]} />
+            <Animated.View style={[styles.cloud, styles.cloudSmall, { transform: [{ translateX: cloudAnim2 }] }]} />
+            <Animated.View style={[styles.birdRow, { transform: [{ translateX: birdAnim }, { translateY: birdY }] }]}>
+              {[0, 1, 2].map((bird) => (
+                <Animated.View
+                  key={bird}
+                  style={[
+                    styles.bird,
+                    {
+                      opacity: 1 - bird * 0.2,
+                      transform: [{ translateY: bird * 2 }, { scale: birdScale }],
+                    },
+                  ]}
+                >
+                  <Animated.View style={[styles.wing, styles.leftWing, { transform: [{ rotate: leftWingRotate }] }]} />
+                  <Animated.View style={[styles.wing, styles.rightWing, { transform: [{ rotate: rightWingRotate }] }]} />
+                </Animated.View>
+              ))}
+            </Animated.View>
+          </>
+        ) : (
+          <>
+            <View style={[styles.staticStar, { top: 180, left: 40, opacity: 0.1 }]} />
+            <Animated.View style={[styles.staticStar, { top: 60, left: 80, opacity: star1Opacity }]} />
+            <Animated.View style={[styles.staticStar, { top: 120, left: 280, opacity: star2Opacity, width: 3, height: 3 }]} />
+            <Animated.View style={[styles.staticStar, { top: 40, left: 200, opacity: star3Opacity, width: 5, height: 5 }]} />
+            <Animated.View
+              style={[
+                styles.shootingStar,
+                {
+                  opacity: shootOpacity,
+                  transform: [{ translateX: shootX }, { translateY: shootY }, { rotate: '-25deg' }],
+                },
+              ]}
+            />
+            <View style={styles.moonPositioner}>
+              <View style={styles.moonWrapper}>
+                <View style={styles.moonMainShape} />
+                <View style={styles.moonCutter} />
+              </View>
+            </View>
+          </>
+        )}
+      </View>
+    </LinearGradient>
+
+    <SafeAreaView style={styles.safe} edges={['top']}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+        <View style={styles.header}>
+          <Image source={require('../../assets/image/logo.png')} style={styles.logoImage} />
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
+              <Bell size={20} color="#000" />
+              {unreadCount > 0 && (
+                <View style={styles.unreadBadge}>
+                  <Text style={styles.unreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
                 </View>
-              </View>
-            </>
-          )}
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Settings')}>
+              <Settings size={20} color="#000" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.iconBtn} onPress={handleLogoutPress}>
+              <LogOut size={20} color="#000" />
+            </TouchableOpacity>
+          </View>
         </View>
-      </LinearGradient>
 
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
-          
-          <View style={styles.header}>
-            <Image source={require('../../assets/image/logo.png')} style={styles.logoImage} />
-            <View style={styles.headerActions}>
-              <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Notifications')}>
-                <Bell size={20} color="#000" />
-                {unreadCount > 0 && (
-                  <View style={styles.unreadBadge}>
-                    <Text style={styles.unreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={() => navigation.navigate('Settings')}>
-                <Settings size={20} color="#000" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconBtn} onPress={handleLogoutPress}>
-                <LogOut size={20} color="#000" />
-              </TouchableOpacity>
+        <Animated.View style={[styles.greetContainer, { transform: [{ translateY: floatAnim }] }]}>
+          <View style={styles.greetLeft}>
+            <View style={styles.greetBadge}>
+              <Sparkles size={12} color="#FFF" />
+              <Text style={styles.greetBadgeText}>{greetingLabel}</Text>
+            </View>
+            <Text style={styles.greetName}>
+              {firstName}
+              {lastName ? '' : ''} {lastName}
+            </Text>
+          </View>
+          <View style={styles.avatarRing}>
+            <View style={styles.avatarCircle}>
+              <Text style={styles.avatarText}>{avatarLabel}</Text>
             </View>
           </View>
+        </Animated.View>
 
-          {/* GREETING - Animation Commented Out */}
-          <Animated.View 
-            style={[
-              styles.greetContainer, 
-              { transform: [{ translateY: floatAnim }] } 
-            ]}
-          >
-            <View style={styles.greetLeft}>
-              <View style={styles.greetBadge}>
-                <Sparkles size={12} color="#FFF" />
-                <Text style={styles.greetBadgeText}>{greetingLabel}</Text>
-              </View>
-              <Text style={styles.greetName}>
-                {firstName}
-                {lastName ? '' : ''} {lastName}
-              </Text>
+        <View style={styles.whiteCardLayer}>
+          <Text style={styles.sectionTitle}>Top Favourites</Text>
+          {topServices.length === 0 ? (
+            <View style={styles.favEmptyState}>
+              <TouchableOpacity style={styles.addFavCircle}>
+                <UserPlus size={25} color="#2b78c5" />
+                <View style={styles.plusBadge}>
+                  <Text style={styles.plusText}>+</Text>
+                </View>
+              </TouchableOpacity>
+              <Text style={styles.emptyText}>Tap services to build your favourites.</Text>
             </View>
-            <View style={styles.avatarRing}>
-              <View style={styles.avatarCircle}>
-                <Text style={styles.avatarText}>{avatarLabel}</Text>
-              </View>
-            </View>
-          </Animated.View>
-
-          <View style={styles.whiteCardLayer}>
-            <Text style={styles.sectionTitle}>Top Favourites</Text>
-            {topServices.length === 0 ? (
-              <View style={styles.favEmptyState}>
-                <TouchableOpacity style={styles.addFavCircle}>
-                  <UserPlus size={28} color="#2b78c5" />
-                  <View style={styles.plusBadge}>
-                    <Text style={styles.plusText}>+</Text>
-                  </View>
-                </TouchableOpacity>
-                <Text style={styles.emptyText}>Tap services to build your favourites.</Text>
-              </View>
-            ) : (
-              <View style={styles.favouritesGrid}>
-                {topServices.map((item) => (
-                  <TouchableOpacity
-                    key={item.label}
-                    style={styles.favouriteCard}
-                    activeOpacity={0.85}
-                    onPress={() => handleFavouritePress(item)}
-                  >
-                    <Image source={item.image} style={styles.favouriteImage} />
-                    <Text style={styles.favouriteLabel} numberOfLines={2}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-
-            <Text style={styles.sectionTitle}>Announcements</Text>
-            {/* ANNOUNCEMENTS SECTION COMMENTED OUT FOR STABILITY */}
-            <View style={{ height: 200, justifyContent: 'center', alignItems: 'center' }}>
-               <Text style={{ color: '#94a3b8' }}>Announcements space preserved</Text>
-            </View>
-            
-            {/* <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.annScroll}>
-               <View style={styles.announcementCard}>
-                  <Image source={require('../../assets/image/announcement_placeholder.png')} style={styles.annImg} />
-                  <View style={styles.annBadge}><Text style={styles.annBadgeText}>ANNOUNCEMENTS</Text></View>
-                  <Text style={styles.annContent} numberOfLines={4}>
-                    We would like to inform all employees that a new company policy...
+          ) : (
+            <View style={styles.favouritesGrid}>
+              {topServices.map((item) => (
+                <TouchableOpacity
+                  key={item.label}
+                  style={styles.favouriteCard}
+                  activeOpacity={0.85}
+                  onPress={() => handleFavouritePress(item)}
+                >
+                  <Image source={item.image} style={styles.favouriteImage} />
+                  <Text style={styles.favouriteLabel} numberOfLines={2}>
+                    {item.label}
                   </Text>
-               </View>
-            </ScrollView> 
-            */}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
-  );
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+
+          <Text style={styles.sectionTitle}>Announcements</Text>
+          <AnnouncementsCarousel />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  </View>
+);
+
 }
 
 const styles = StyleSheet.create({
@@ -351,7 +402,7 @@ const styles = StyleSheet.create({
   moonCutter: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#1D3461', position: 'absolute', left: 10, top: -5 },
   sunCore: {
     position: 'absolute',
-    top: 44,
+    top: 84,
     right: 52,
     width: 56,
     height: 56,
@@ -359,8 +410,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#fef08a',
     shadowColor: '#fde68a',
     shadowOpacity: 0.8,
-    shadowRadius: 16,
-    elevation: 7,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 10,
+  },
+  sunGlow: {
+    position: 'absolute',
+    top: 32,
+    right: 40,
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    backgroundColor: 'rgba(253, 224, 71, 0.35)', // soft yellow halo
   },
   cloud: {
     position: 'absolute',
@@ -379,15 +440,33 @@ const styles = StyleSheet.create({
   },
   birdRow: {
     position: 'absolute',
-    top: 58,
+    top: 128,
     left: 0,
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   bird: {
-    color: 'rgba(30,41,59,0.7)',
-    fontSize: 14,
-    fontWeight: '700',
+    width: 22,
+    height: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+  },
+  wing: {
+    width: 11,
+    height: 7,
+    borderTopWidth: 1.8,
+    borderColor: 'rgba(30,41,59,0.78)',
+  },
+  leftWing: {
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 2,
+    marginRight: -1,
+  },
+  rightWing: {
+    borderTopLeftRadius: 2,
+    borderTopRightRadius: 12,
+    marginLeft: -1,
   },
   safe: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, alignItems: 'center', paddingTop: Platform.OS === 'ios' ? 0 : 10 },
@@ -419,15 +498,46 @@ const styles = StyleSheet.create({
   greetBadge: { flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, alignSelf: 'flex-start', marginBottom: 15, alignItems: 'center', gap: 6 },
   greetBadgeText: { color: '#FFF', fontSize: 12, fontWeight: '600' },
   greetName: { color: '#FFF', fontSize: 30, fontWeight: '700', lineHeight: 42 },
-  avatarRing: { width: 74, height: 74, borderRadius: 37, borderWidth: 2, borderColor: 'rgba(255,255,255,0.2)', justifyContent: 'center', alignItems: 'center' },
-  avatarCircle: { width: 60, height: 60, borderRadius: 30, backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center', alignItems: 'center' },
-  avatarText: { color: '#FFF', fontWeight: '800', fontSize: 16 },
+  avatarRing: { 
+    width: 74, 
+    height: 74, 
+    borderRadius: 37, 
+    borderWidth: 2, 
+    borderColor: 'rgba(255, 255, 255, 0.31)', 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
+  avatarCircle: { 
+    width: 60, 
+    height: 60, 
+    borderRadius: 30, 
+    backgroundColor: 'rgba(255, 255, 255, 0.3)', 
+    justifyContent: 'center', 
+    alignItems: 'center' 
+  },
+  avatarText: { 
+    color: '#FFF', 
+    fontWeight: '900', 
+    fontSize: 17 
+  },
   whiteCardLayer: { backgroundColor: '#FFF', borderTopLeftRadius: 40, borderTopRightRadius: 40, padding: 25, marginTop: 30, minHeight: 800 },
   sectionTitle: { fontSize: 20, fontWeight: '800', color: '#1e293b', marginBottom: 20 },
   favEmptyState: { alignItems: 'center', paddingVertical: 40 },
   addFavCircle: { width: 84, height: 84, borderRadius: 42, backgroundColor: '#eff6ff', justifyContent: 'center', alignItems: 'center' },
-  plusBadge: { position: 'absolute', top: 5, right: 5, backgroundColor: '#3b82f6', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFF' },
-  plusText: { color: '#FFF', fontWeight: 'bold', fontSize: 12 },
+  plusBadge: { 
+    position: 'absolute', 
+    top: 5, 
+    right: 5, 
+    backgroundColor: '#3b82f6', 
+    width: 20, 
+    height: 20, 
+    borderRadius: 11, 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    borderWidth: 2, 
+    borderColor: '#FFF' 
+  },
+  plusText: { color: '#FFF', fontWeight: 'bold', fontSize: 10 },
   emptyText: { color: '#94a3b8', marginTop: 15, fontSize: 14 },
   favouritesGrid: {
     flexDirection: 'row',
@@ -441,8 +551,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   favouriteImage: {
-    width: 52,
-    height: 52,
+    width: 40,
+    height: 40,
     resizeMode: 'contain',
     marginBottom: 7,
     borderRadius: 12,

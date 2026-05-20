@@ -1,3 +1,4 @@
+//not used anymore
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Animated, Easing, Dimensions, Platform, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -223,7 +224,6 @@ const styles = StyleSheet.create({
   decoContainer: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' }, // Crucial for shooting star bounds
   staticStar: { position: 'absolute', width: 4, height: 4, backgroundColor: '#FFF', borderRadius: 10 },
   
-  // ✅ New style for Shooting Star streak
   shootingStar: { 
     position: 'absolute', 
     width: 60, 

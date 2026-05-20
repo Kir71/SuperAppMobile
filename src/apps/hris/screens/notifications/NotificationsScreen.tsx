@@ -278,19 +278,11 @@ const handleMarkAllAsRead = async () => {
       if (!item.is_read && user?.userId) {
         await markAsRead(item.id, Number(user.userId));
       }
-      // Navigate to LeaveApproval in the root stack
-      const parentNav = navigation.getParent();
-      
-      if (parentNav) {
-        parentNav.navigate('LeaveApproval', {
-          notificationId: item.id,
-          leaveId: item.related_entity_id,
-        });
-        return; 
-      } else {
-        Alert.alert('Error', 'Cannot navigate to leave approval');
-        return;
-      }
+      navigation.navigate('LeaveApproval', {
+        notificationId: item.id,
+        leaveId: item.related_entity_id,
+      });
+      return;
     }
     setSelectedItem(item);
     setModalVisible(true);
@@ -647,14 +639,10 @@ const handleRefer = () => {
     return;
   }
   setModalVisible(false);
-  const parentNav = navigation.getParent();
-  
-  if (parentNav) {
-    parentNav.navigate('LeaveApproval', {
-      notificationId: selectedItem.id,
-      leaveId: selectedItem.related_entity_id,
-    });
-  }
+  navigation.navigate('LeaveApproval', {
+    notificationId: selectedItem.id,
+    leaveId: selectedItem.related_entity_id,
+  });
 };
 
 
@@ -868,7 +856,7 @@ const handleRefer = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader
         title="Notifications"
-        onBack={() => navigation.navigate('Home')}
+        onBack={() => navigation.navigate('MainTabs', { screen: 'Home' })}
         rightActions={[{
           icon: 'checkmark-done',
           onPress: handleMarkAllAsRead,

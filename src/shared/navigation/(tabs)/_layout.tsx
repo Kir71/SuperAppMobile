@@ -12,7 +12,7 @@ import {
   Animated,
   Easing,
 } from 'react-native';
-import { Home, Zap, Grid, Users, User, X , IdCardLanyardIcon} from 'lucide-react-native';
+import { Home, Zap,Blocks, Grid, Users, User, X , IdCardLanyardIcon} from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -33,7 +33,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 const tabs = [
   { name: 'Home', component: HomeTab, icon: Home },
   { name: 'Directory', component: DirectoryTab, icon: IdCardLanyardIcon },
-  { name: 'Services', component: ServicesTab, icon: Grid },
+  { name: 'Services', component: ServicesTab, icon: Blocks },
   { name: 'Teams', component: TeamsTab, icon: Users },
   { name: 'Profile', component: ProfileTab, icon: User },
 ] as const;
@@ -100,7 +100,7 @@ export default function TabsLayout() {
                       <TouchableOpacity activeOpacity={0.8} style={styles.fabWrapper} onPress={openServices}>
                         <View style={styles.fabOuterRing}>
                           <LinearGradient colors={Colors.gradientPrimary} style={styles.fab}>
-                            <Grid size={26} color="#FFF" />
+                            <Blocks size={26} color="#FFF" />
                           </LinearGradient>
                         </View>
                         <Text
@@ -145,7 +145,15 @@ export default function TabsLayout() {
           </View>
         </Animated.View>
 
-        <Animated.View style={[styles.closeWrap, { transform: [{ translateY: sheetAnim }] }]}>
+        <Animated.View
+          style={[
+            styles.closeWrap,
+            {
+              transform: [{ translateY: sheetAnim }],
+              paddingBottom: insets.bottom > 0 ? insets.bottom : 12,
+            },
+          ]}
+        >
           <TouchableOpacity style={styles.closeFabWrapper} onPress={closeServices} activeOpacity={0.9}>
             <View style={styles.fabOuterRing}>
               <LinearGradient colors={Colors.gradientPrimary} style={styles.fab}>
@@ -215,7 +223,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 36,
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 4,
+    paddingBottom: 55,
   },
   sheetHandle: {
     width: 84,
@@ -223,7 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: '#d5dbe5',
     alignSelf: 'center',
-    marginBottom: 18,
+    marginBottom: 45,
   },
   servicesGrid: {
     flexDirection: 'row',
@@ -233,12 +241,12 @@ const styles = StyleSheet.create({
   serviceCard: {
     width: '25%',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 15,
     paddingHorizontal: 4,
   },
   serviceImage: {
-    width: 50,
-    height: 50,
+    width: 40,
+    height: 40,
     resizeMode: 'contain',
     marginBottom: 7,
     borderRadius: 12,
@@ -247,8 +255,9 @@ const styles = StyleSheet.create({
     color: '#0f172a',
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '400',
-    lineHeight: 15,
+    fontWeight: '500',
+    lineHeight: 14,
+    //height: 25,          
     width: 60,
   },
   closeWrap: {
@@ -257,6 +266,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingTop: 8,
   },
   closeFabWrapper: {
     top: -28,

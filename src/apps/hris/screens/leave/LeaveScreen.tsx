@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, RouteProp, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -86,18 +86,15 @@ const LeaveScreen = () => {
   const tabsData = [
     { 
       name: "Status", 
-      image: require('../../../../shared/assets/image/leave_status_new.png'),
-      imageActive: require('../../../../shared/assets/image/leave_status_new.png')
+      icon: 'checkmark-circle-outline' as const,
     },
     { 
       name: "Entitlement", 
-      image: require('../../../../shared/assets/image/leave_balance.png'),
-      imageActive: require('../../../../shared/assets/image/leave_balance.png')
+      icon: 'document-text-outline' as const,
     },
     { 
       name: "History", 
-      image: require('../../../../shared/assets/image/leave_history.png'),
-      imageActive: require('../../../../shared/assets/image/leave_history.png')
+      icon: 'time-outline' as const,
     },
   ];
 
@@ -177,17 +174,26 @@ const LeaveScreen = () => {
           const usagePercentage = balance.entitled_days > 0 
             ? (balance.used_days / balance.entitled_days) * 100 
             : 0;
+          const daysLeft = Math.max(balance.entitled_days - balance.used_days, 0);
+          const footerParts: string[] = [];
+          if (balance.is_paid) footerParts.push('Paid');
+          if (balance.requires_medical_cert) footerParts.push('Doc required');
+          const footerText = footerParts.join(' · ');
 
           return (
-            <View key={balance.id} style={styles.entitlementCard}>
-              <View style={styles.entitlementHeader}>
-                <View>
+            <View key={balance.id} style={[styles.entitlementCard, { borderLeftColor: color }]}>
+              <View style={styles.entitlementTopRow}>
+                <View style={styles.entitlementTitleWrap}>
                   <Text style={styles.entitlementType}>{balance.leave_type_name}</Text>
-                  <Text style={styles.entitlementCode}>({balance.leave_type_code})</Text>
+                  <Text style={styles.entitlementCode}>{balance.leave_type_code}</Text>
                 </View>
-                <Text style={[styles.entitlementRemaining, { color }]}>
-                  {balance.entitled_days} Entitled
-                </Text>
+                <View style={styles.entitlementCountWrap}>
+                  <Text style={styles.entitlementUsedCount}>
+                    <Text style={[styles.entitlementUsedValue, { color }]}>{balance.used_days}</Text>
+                    <Text style={styles.entitlementUsedTotal}> / {balance.entitled_days}</Text>
+                  </Text>
+                  <Text style={styles.entitlementUsedLabel}>days used</Text>
+                </View>
               </View>
 
               <View style={styles.progressBarContainer}>
@@ -202,40 +208,9 @@ const LeaveScreen = () => {
                 />
               </View>
 
-              <View style={styles.entitlementStats}>
-                {/* <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>Entitled</Text>
-                  <Text style={styles.statValue}>{balance.entitled_days}</Text>
-                </View> */}
-                
-                 {/* <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>Balance</Text>
-                  <Text style={[styles.statValue, { color }]}>
-                    {balance.balance_days}
-                  </Text>
-                </View>  */}
-                <View style={styles.statItem}>
-                  <Text style={styles.statLabel}>Used</Text>
-                  <Text style={[styles.statValue, { color }]}>
-                    {balance.used_days}
-                  </Text>
-                </View> 
-              </View> 
-
               <View style={styles.entitlementFooter}>
-                
-                {balance.is_paid && (
-                  <View style={styles.infoChip}>
-                    <Ionicons name="cash-outline" size={12} color="#666" />
-                    <Text style={styles.infoChipText}>Paid Leave</Text>
-                  </View>
-                )}
-                {balance.requires_medical_cert && (
-                  <View style={styles.infoChip}>
-                    <Ionicons name="medical" size={12} color="#666" />
-                    <Text style={styles.infoChipText}>Document Required</Text>
-                  </View>
-                )}
+                <Text style={styles.entitlementDaysLeft}>{daysLeft} days left</Text>
+                <Text style={[styles.entitlementMeta, { color }]}>{footerText || 'Unpaid'}</Text>
               </View>
             </View>
           );
@@ -350,7 +325,7 @@ const LeaveScreen = () => {
     <SafeAreaView style={styles.container} edges={['top']}>
       <AppHeader
         title="Leave Overview"
-        onBack={() => navigation.navigate('Home')}
+        onBack={() => navigation.navigate('MainTabs', { screen: 'Home' })}
       />
 
       <View style={styles.tabRow}>
@@ -363,13 +338,12 @@ const LeaveScreen = () => {
             ]}
             onPress={() => setSelectedTab(tab.name)}
           >
-            <View style={selectedTab === tab.name ? styles.circleActive : styles.circle}>
-              <Image
-                source={selectedTab === tab.name ? tab.imageActive : tab.image}
-                style={styles.tabImage}
-                resizeMode="contain"
-              />
-            </View>
+            <Ionicons
+              name={tab.icon}
+              size={20}
+              color={selectedTab === tab.name ? '#1d4ed8' : '#404040'}
+              style={styles.tabIcon}
+            />
             <Text
               style={[
                 styles.tabText,
@@ -414,24 +388,6 @@ const styles = StyleSheet.create({
   scrollContentContainer: {
     paddingBottom: TAB_BAR_HEIGHT + 35, 
   },
-  circle: {
-    width: 55,
-    height: 55,
-    borderRadius: 25,
-    backgroundColor: "#E2E8F0",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  circleActive: {
-    width: 55,
-    height: 55,
-    borderRadius: 25,
-    backgroundColor: "#1E3A8A",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-  },
   backButton: { 
     width: 35, 
     height: 35, 
@@ -441,40 +397,35 @@ const styles = StyleSheet.create({
   tabRow: {
     flexDirection: "row",
     backgroundColor: "#fff",
-    paddingVertical: 10,
-    paddingHorizontal: 10,
+    paddingTop: 8,
     justifyContent: "space-between",
-    marginBottom: 10,
+    marginBottom: 6,
     borderBottomWidth: 1,
-    borderBottomColor: "#eee",
+    borderBottomColor: "#d4d4d4",
   },
   tabButton: {
     flex: 1,
-    paddingVertical: 12,
-    marginHorizontal: 5,
-    borderRadius: 8,
-    backgroundColor: "#f0f0f0",
+    paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  tabImage: {
-    width: 35,
-    height: 35,
-    marginBottom: 2,
-    resizeMode: 'contain',
+  tabIcon: {
+    marginBottom: 6,
   },
   tabText: {
-    color: "#666",
-    fontSize: 13,
-    fontWeight: "500",
+    color: "#404040",
+    fontSize: 16,
+    fontWeight: "400",
     textAlign: "center",
   },
   tabButtonActive: {
-    backgroundColor: "#007AFF",
+    borderBottomColor: "#1d4ed8",
   },
   tabTextActive: {
-    color: "#fff",
-    fontWeight: "700",
+    color: "#1d4ed8",
+    fontWeight: "600",
   },
   statusBadge: {
     paddingHorizontal: 12,
@@ -499,84 +450,82 @@ const styles = StyleSheet.create({
   entitlementCard: {
     backgroundColor: '#fff',
     borderRadius: 12,
-    padding: 20,
-    marginBottom: 15,
+    borderWidth: 1,
+    borderColor: '#d8dbe2',
+    borderLeftWidth: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 12,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
   },
-  entitlementHeader: {
+  entitlementTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
+    alignItems: 'flex-start',
+    marginBottom: 10,
+  },
+  entitlementTitleWrap: {
+    flex: 1,
+    paddingRight: 10,
   },
   entitlementType: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+    fontSize: 32 / 2,
+    fontWeight: '700',
+    color: '#1b1b1b',
   },
   entitlementCode: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 2,
+    fontSize: 22 / 2,
+    color: '#6b7280',
+    marginTop: 1,
   },
-  entitlementRemaining: {
-    fontSize: 14,
-    fontWeight: '600',
+  entitlementCountWrap: {
+    alignItems: 'flex-end',
+  },
+  entitlementUsedCount: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  entitlementUsedValue: {
+    fontSize: 34 / 2,
+    fontWeight: '800',
+  },
+  entitlementUsedTotal: {
+    color: '#4b5563',
+    fontSize: 30 / 2,
+    fontWeight: '700',
+  },
+  entitlementUsedLabel: {
+    fontSize: 12,
+    color: '#6b7280',
+    marginTop: 1,
   },
   progressBarContainer: {
-    height: 8,
-    backgroundColor: '#f0f0f0',
+    height: 6,
+    backgroundColor: '#ecebe8',
     borderRadius: 4,
-    marginBottom: 15,
+    marginBottom: 10,
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
     borderRadius: 4,
   },
-  entitlementStats: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 15,
-  },
-  statItem: {
-    alignItems: 'center',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#666',
-    marginBottom: 4,
-  },
-  statValue: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-  },
   entitlementFooter: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 10,
-    paddingTop: 15,
-    borderTopWidth: 1,
-    borderTopColor: '#f0f0f0',
-  },
-  infoChip: {
-    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#f5f5f5',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    gap: 4,
   },
-  infoChipText: {
-    fontSize: 11,
-    color: '#666',
+  entitlementDaysLeft: {
+    fontSize: 15,
+    color: '#2f2f2f',
+  },
+  entitlementMeta: {
+    fontSize: 14,
+    fontWeight: '500',
   },
   lastUpdated: {
     fontSize: 12,

@@ -32,6 +32,7 @@ const getColorFromName = (name: string): string => {
 const DirectoryScreen = () => {
   const navigation = useNavigation<DirectoryNavigationProp>();
   const [searchQuery, setSearchQuery] = React.useState('');
+  const normalizedQuery = searchQuery.toLowerCase();
   
   // Get data from store
   const { employees, isLoading, error, fetchEmployees } = useDirectoryStore();
@@ -42,14 +43,21 @@ const DirectoryScreen = () => {
   }, []);
 
   // Filter employees based on search query
-  const filteredEmployees = employees.filter(
-    (employee) =>
-      `${employee.first_name} ${employee.last_name}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      employee.department_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      employee.job_title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      employee.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      employee.employee_no.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredEmployees = employees.filter((employee) => {
+    const fullName = `${employee.first_name ?? ''} ${employee.last_name ?? ''}`.toLowerCase();
+    const department = (employee.department_name ?? '').toLowerCase();
+    const jobTitle = (employee.job_title ?? '').toLowerCase();
+    const email = (employee.email ?? '').toLowerCase();
+    const employeeNo = (employee.employee_no ?? '').toLowerCase();
+
+    return (
+      fullName.includes(normalizedQuery) ||
+      department.includes(normalizedQuery) ||
+      jobTitle.includes(normalizedQuery) ||
+      email.includes(normalizedQuery) ||
+      employeeNo.includes(normalizedQuery)
+    );
+  });
 
   const renderEmployee = ({ item }: { item: EmployeeDirectory }) => {
     const initials = getInitials(item.first_name, item.last_name);
@@ -65,7 +73,7 @@ const DirectoryScreen = () => {
           />
         ) : (
           <View style={[styles.avatar, styles.avatarInitials, { backgroundColor }]}>
-            <Text style={styles.initialsText}>{initials}</Text>
+            <Text style={styles.initialsText}>{item.employee_no}</Text>
           </View>
         )}
         

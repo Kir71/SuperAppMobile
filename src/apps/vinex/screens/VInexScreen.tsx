@@ -1,7 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, ScrollView } from 'react-native';
-import { Bell, Layers, UserCircle2, MessageSquare, FolderOpen, LoaderCircle, Search, CheckCircle2, FileText, Send, Clock3, XCircle } from 'lucide-react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { Layers, UserCircle2, MessageSquare, FolderOpen, LoaderCircle, Search, CheckCircle2, FileText, Send, Clock3, XCircle } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation } from '@react-navigation/native';
+import AppHeader from '../../../shared/components/ui/AppHeader';
 
 const statusCards = [
   { title: 'Open Cases', value: 0, icon: FolderOpen, tint: '#F4B740' },
@@ -15,21 +17,19 @@ const statusCards = [
 ];
 
 export default function VinexScreen() {
+  const navigation = useNavigation<any>();
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+    navigation.navigate('MainTabs');
+  };
+
   return (
     <SafeAreaView style={styles.safe}>
+      <AppHeader title="Vinex Overview" onBack={handleBack} />
       <View style={styles.container}>
-        <View style={styles.headerRow}>
-          <Text style={styles.headerTitle}>Home</Text>
-          <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.iconBtn} activeOpacity={0.8}>
-              <Bell size={19} color="#6B7280" />
-            </TouchableOpacity>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>JB</Text>
-            </View>
-          </View>
-        </View>
-
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <LinearGradient
             colors={['#5C4DFF', '#4338CA']}
@@ -111,44 +111,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3F4F6',
     paddingHorizontal: 16,
   },
-  headerRow: {
-    marginTop: 8,
-    marginBottom: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#111827',
-  },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  iconBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#DBEAFE',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: '#4F46E5',
-    fontSize: 11,
-    fontWeight: '700',
-  },
   content: {
+    paddingTop: 16,
     paddingBottom: 24,
   },
   totalCard: {
